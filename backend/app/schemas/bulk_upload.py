@@ -7,7 +7,7 @@ class BulkUploadResponse(BaseModel):
     upload_id: UUID
     company_id: UUID
     company_name: str
-    uploaded_by: UUID
+    uploaded_by: Optional[UUID]
     uploaded_by_name: str
     file_name: str
     upload_type: str

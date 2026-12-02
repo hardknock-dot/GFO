@@ -20,7 +20,8 @@ from app.services.company_settings_service import get_or_create_company_settings
 def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = None) -> List[OperationalAlert]:
     """
     Derive deterministic operational alerts and exceptions for a company (or Master All Data).
-    Strictly respects CompanySettings configuration persisted in PostgreSQL.
+    Strictly prioritizes alerts into P1 Critical, P2 High, P3 Medium, and P4 Routine tiers,
+    classifying into exceptions, reminders, and validation notices.
     """
     today = date.today()
 
@@ -112,10 +113,13 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                 if s.start_date <= l.requested_date <= s_end:
                     eng_name = eng.engineer_name if eng else "Engineer"
                     c_id, c_name = get_comp_info(eng)
+                    is_active_now = s.start_date <= today <= s_end
                     alerts.append(OperationalAlert(
                         id=f"alert-leave-{s.schedule_id}-{l.leave_id}",
                         type="leave",
-                        severity="info",
+                        severity="warning" if is_active_now else "info",
+                        priority="P2" if is_active_now else "P3",
+                        alert_class="validation",
                         title="PTO Requested During Active Deployment",
                         message=f"PTO requested on {l.requested_date} for {eng_name} during active deployment ({s.start_date} to {s.end_date or 'ongoing'}).",
                         engineer_id=str(s.engineer_id),
@@ -155,10 +159,13 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                     if is_overlap:
                         eng_name = eng.engineer_name if eng else "Engineer"
                         c_id, c_name = get_comp_info(eng)
+                        is_active_overlap = (s1.start_date <= today <= (s1.end_date or today)) or (s2.start_date <= today <= (s2.end_date or today))
                         alerts.append(OperationalAlert(
                             id=f"alert-overlap-{s1.schedule_id}-{s2.schedule_id}",
                             type="schedule",
-                            severity="warning",
+                            severity="critical" if is_active_overlap else "warning",
+                            priority="P1" if is_active_overlap else "P2",
+                            alert_class="exception",
                             title="Potential Overlapping Schedules",
                             message=f"Schedule '{s1.support_type}' ({s1.start_date} to {s1.end_date or 'ongoing'}) overlaps with schedule '{s2.support_type}' ({s2.start_date} to {s2.end_date or 'ongoing'}) for {eng_name}.",
                             engineer_id=str(eng_id),
@@ -167,7 +174,7 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                             company_name=c_name
                         ))
 
-    # 3. Visa Validation per Schedule (Controlled by visa_alerts_enabled and visa_expiration_days)
+    # 3. Visa & Work-Permit Validation per Schedule (Controlled by visa_alerts_enabled and visa_expiration_days)
     for s in schedules:
         eng = eng_map.get(s.engineer_id)
         c_settings = get_comp_settings(eng.company_id) if eng else None
@@ -181,13 +188,18 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
         eng_name = eng.engineer_name if eng else "Engineer"
         c_id, c_name = get_comp_info(eng)
 
+        days_to_start = (s.start_date - today).days if s.start_date else 999
+        is_active_or_imminent = s.start_date <= today or days_to_start <= 7
+
         if not eng_visas:
             alerts.append(OperationalAlert(
                 id=f"alert-visa-missing-{s.schedule_id}",
                 type="visa",
-                severity="warning",
-                title="Visa information requires review",
-                message=f"No visa record found for {eng_name} in assignment country '{s.country}'.",
+                severity="critical" if is_active_or_imminent else "warning",
+                priority="P1" if is_active_or_imminent else "P2",
+                alert_class="exception",
+                title="Visa / Work-Permit Required",
+                message=f"No visa or work-permit record found for {eng_name} in assignment country '{s.country}'.",
                 engineer_id=str(s.engineer_id),
                 schedule_id=str(s.schedule_id),
                 company_id=c_id,
@@ -195,14 +207,32 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
             ))
         else:
             for v in eng_visas:
+                permit_type = v.visa_type or "Visa / Work-Permit"
                 if v.visa_end_date:
+                    days_remaining = (v.visa_end_date - today).days
                     if v.visa_end_date < today:
                         alerts.append(OperationalAlert(
                             id=f"alert-visa-expired-{v.visa_id}",
                             type="visa",
+                            severity="critical",
+                            priority="P1",
+                            alert_class="exception",
+                            title=f"{permit_type} Expired",
+                            message=f"{permit_type} for {eng_name} in {v.country} expired on {v.visa_end_date}.",
+                            engineer_id=str(s.engineer_id),
+                            schedule_id=str(s.schedule_id),
+                            company_id=c_id,
+                            company_name=c_name
+                        ))
+                    elif days_remaining <= 14:
+                        alerts.append(OperationalAlert(
+                            id=f"alert-visa-urgent-expiring-{v.visa_id}",
+                            type="visa",
                             severity="warning",
-                            title="Visa validity requires review",
-                            message=f"Visa for {eng_name} in {v.country} expired on {v.visa_end_date}.",
+                            priority="P2",
+                            alert_class="exception",
+                            title=f"Urgent {permit_type} Expiration (<14d)",
+                            message=f"{permit_type} for {eng_name} in {v.country} expires in {days_remaining} day(s) on {v.visa_end_date}.",
                             engineer_id=str(s.engineer_id),
                             schedule_id=str(s.schedule_id),
                             company_id=c_id,
@@ -212,9 +242,11 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                         alerts.append(OperationalAlert(
                             id=f"alert-visa-expiring-soon-{v.visa_id}",
                             type="visa",
-                            severity="warning",
-                            title="Visa Expiring Soon",
-                            message=f"Visa for {eng_name} in {v.country} expires on {v.visa_end_date} (within configured {visa_warning_days} day limit).",
+                            severity="info",
+                            priority="P3",
+                            alert_class="reminder",
+                            title=f"Upcoming {permit_type} Renewal Reminder",
+                            message=f"{permit_type} for {eng_name} in {v.country} expires in {days_remaining} day(s) on {v.visa_end_date}.",
                             engineer_id=str(s.engineer_id),
                             schedule_id=str(s.schedule_id),
                             company_id=c_id,
@@ -225,37 +257,78 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                             id=f"alert-visa-short-{v.visa_id}",
                             type="visa",
                             severity="warning",
-                            title="Visa dates may not cover schedule",
-                            message=f"Visa for {eng_name} expires on {v.visa_end_date}, before schedule completion date {s.end_date}.",
+                            priority="P2",
+                            alert_class="exception",
+                            title=f"{permit_type} Does Not Cover Schedule",
+                            message=f"{permit_type} for {eng_name} expires on {v.visa_end_date}, before schedule completion date {s.end_date}.",
                             engineer_id=str(s.engineer_id),
                             schedule_id=str(s.schedule_id),
                             company_id=c_id,
                             company_name=c_name
                         ))
 
-    # 4. Travel Booking Validation (Controlled by travel_alerts_enabled)
+    # 4. Travel Booking Validation & Upcoming Departure Reminders (Controlled by travel_alerts_enabled)
     for s in schedules:
         eng = eng_map.get(s.engineer_id)
         c_settings = get_comp_settings(eng.company_id) if eng else None
         if c_settings and not c_settings.travel_alerts_enabled:
             continue
 
-        if s.schedule_id not in sch_travel_map:
-            eng_name = eng.engineer_name if eng else "Engineer"
-            c_id, c_name = get_comp_info(eng)
-            alerts.append(OperationalAlert(
-                id=f"alert-travel-missing-{s.schedule_id}",
-                type="travel",
-                severity="info",
-                title="Travel information not added",
-                message=f"No travel arrangement recorded for {eng_name}'s schedule in {s.country} ({s.fab_site or 'Fab Site'}).",
-                engineer_id=str(s.engineer_id),
-                schedule_id=str(s.schedule_id),
-                company_id=c_id,
-                company_name=c_name
-            ))
+        eng_name = eng.engineer_name if eng else "Engineer"
+        c_id, c_name = get_comp_info(eng)
+        days_to_start = (s.start_date - today).days if s.start_date else 999
 
-    # 5. Performance Validation (Controlled by performance_alerts_enabled)
+        if s.schedule_id not in sch_travel_map:
+            # Exception if starts within 7 days or already started
+            if days_to_start <= 7:
+                alerts.append(OperationalAlert(
+                    id=f"alert-travel-missing-{s.schedule_id}",
+                    type="travel",
+                    severity="critical" if days_to_start <= 3 else "warning",
+                    priority="P1" if days_to_start <= 3 else "P2",
+                    alert_class="exception",
+                    title="Missing Travel Booking (Imminent Deployment)",
+                    message=f"Deployment begins in {max(0, days_to_start)} days for {eng_name} in {s.country} ({s.fab_site or 'Fab Site'}) but no travel is arranged.",
+                    engineer_id=str(s.engineer_id),
+                    schedule_id=str(s.schedule_id),
+                    company_id=c_id,
+                    company_name=c_name
+                ))
+            elif days_to_start <= 30:
+                alerts.append(OperationalAlert(
+                    id=f"alert-travel-pending-{s.schedule_id}",
+                    type="travel",
+                    severity="info",
+                    priority="P3",
+                    alert_class="reminder",
+                    title="Travel Booking Reminder",
+                    message=f"Travel arrangement pending for {eng_name}'s upcoming assignment in {s.country} ({s.start_date}).",
+                    engineer_id=str(s.engineer_id),
+                    schedule_id=str(s.schedule_id),
+                    company_id=c_id,
+                    company_name=c_name
+                ))
+        else:
+            # Check confirmed upcoming flight departure reminder
+            trv = sch_travel_map[s.schedule_id]
+            if trv.travel_date:
+                days_to_flight = (trv.travel_date - today).days
+                if 0 <= days_to_flight <= 7:
+                    alerts.append(OperationalAlert(
+                        id=f"alert-travel-upcoming-{trv.travel_id}",
+                        type="travel",
+                        severity="info",
+                        priority="P3",
+                        alert_class="reminder",
+                        title="Upcoming Travel Departure Reminder",
+                        message=f"Flight departure scheduled in {days_to_flight} day(s) ({trv.travel_date}) for {eng_name} to {s.country}.",
+                        engineer_id=str(s.engineer_id),
+                        schedule_id=str(s.schedule_id),
+                        company_id=c_id,
+                        company_name=c_name
+                    ))
+
+    # 5. Performance & Feedback Validation (Controlled by performance_alerts_enabled)
     for s in schedules:
         eng = eng_map.get(s.engineer_id)
         c_settings = get_comp_settings(eng.company_id) if eng else None
@@ -270,8 +343,10 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                     id=f"alert-perf-missing-{s.schedule_id}",
                     type="performance",
                     severity="info",
-                    title="Performance not recorded",
-                    message=f"Performance record has not been recorded for {eng_name}'s schedule '{s.support_type}'.",
+                    priority="P3",
+                    alert_class="reminder",
+                    title="Deployment Performance & Feedback Pending",
+                    message=f"Performance record and feedback have not been logged for {eng_name}'s completed schedule '{s.support_type}'.",
                     engineer_id=str(s.engineer_id),
                     schedule_id=str(s.schedule_id),
                     company_id=c_id,
@@ -284,8 +359,24 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                     id=f"alert-perf-escalation-{p.performance_id}",
                     type="performance",
                     severity="warning",
-                    title="Escalation reason missing",
-                    message=f"Performance record for {eng_name} has escalation enabled, but escalation reason is missing.",
+                    priority="P2",
+                    alert_class="exception",
+                    title="Escalation Reason Required",
+                    message=f"Performance record for {eng_name} has escalation flag active, but escalation root cause is missing.",
+                    engineer_id=str(s.engineer_id),
+                    schedule_id=str(s.schedule_id),
+                    company_id=c_id,
+                    company_name=c_name
+                ))
+            elif s.end_date and s.end_date < today and not (p.feedback or '').strip() and p.score is None:
+                alerts.append(OperationalAlert(
+                    id=f"alert-perf-feedback-empty-{p.performance_id}",
+                    type="performance",
+                    severity="info",
+                    priority="P3",
+                    alert_class="reminder",
+                    title="Customer Feedback Awaiting Submission",
+                    message=f"Customer feedback and rating are missing for {eng_name}'s completed deployment.",
                     engineer_id=str(s.engineer_id),
                     schedule_id=str(s.schedule_id),
                     company_id=c_id,
@@ -307,7 +398,9 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                 id=f"alert-missed-{m.missed_schedule_id}",
                 type="missed_schedule",
                 severity="warning",
-                title="Missed schedule exception",
+                priority="P2",
+                alert_class="exception",
+                title="Missed Schedule Reported",
                 message=f"Missed schedule exception recorded for {eng_name}: {m.reason or 'Schedule delay reported'}.",
                 engineer_id=str(s.engineer_id),
                 schedule_id=str(s.schedule_id),
@@ -327,7 +420,9 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                 id=f"alert-skills-missing-{eng.engineer_id}",
                 type="skills",
                 severity="info",
-                title="Skill information unavailable",
+                priority="P4",
+                alert_class="validation",
+                title="Skill Matrix Unavailable",
                 message=f"No skill matrix or tool certifications recorded for engineer {eng.engineer_name}.",
                 engineer_id=str(eng.engineer_id),
                 company_id=c_id,
@@ -366,7 +461,9 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                 id=f"alert-pto-conflict-{c_id}-{cntry}",
                 type="pto_conflict",
                 severity="warning",
-                title="⚠️ Multiple PTO Requests",
+                priority="P2",
+                alert_class="exception",
+                title="Multiple Concurrent PTO Requests",
                 message=f"{len(pto_list)} engineers are requesting PTO in {cntry}: {', '.join(eng_summary)}.",
                 company_id=str(c_id) if c_id else None,
                 company_name=comp_name
@@ -390,6 +487,8 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
             id=f"alert-del-request-{dr.request_id}",
             type="deletion_request",
             severity="warning",
+            priority="P2",
+            alert_class="validation",
             title="Engineer Deletion Requested",
             message=f"Deletion request pending for engineer {dr_eng_name}.",
             engineer_id=str(dr.engineer_id) if dr.engineer_id else None,
@@ -398,7 +497,6 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
         ))
 
     # 10. Unaddressed Field Engineer Comment Alerts (Controlled by operational_remark_alerts_enabled)
-    # Strictly maintains comment_adressal = FALSE condition
     for s in schedules:
         eng = eng_map.get(s.engineer_id)
         c_settings = get_comp_settings(eng.company_id) if eng else None
@@ -409,11 +507,16 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
         if s.remarks and s.remarks.strip() and is_pending:
             eng_name = eng.engineer_name if eng else "Engineer"
             c_id, c_name = get_comp_info(eng)
+            created_d = s.created_at.date() if s.created_at else s.start_date
+            days_pending = max(0, (today - created_d).days)
+            priority = "P2" if days_pending >= 3 else "P3"
             alerts.append(OperationalAlert(
                 id=f"alert-sch-comment-unaddressed-{s.schedule_id}",
                 type="schedule_comment",
-                severity="info",
-                title="Unaddressed Schedule Remark",
+                severity="warning" if days_pending >= 3 else "info",
+                priority=priority,
+                alert_class="exception" if days_pending >= 3 else "reminder",
+                title=f"Unaddressed Field Remark ({days_pending}d)",
                 message=f"Schedule comment from {eng_name} requires review: '{s.remarks}'.",
                 engineer_id=str(s.engineer_id),
                 schedule_id=str(s.schedule_id),
@@ -434,6 +537,8 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                 id=f"alert-visa-comment-unaddressed-{v.visa_id}",
                 type="visa_comment",
                 severity="info",
+                priority="P3",
+                alert_class="reminder",
                 title="Unaddressed Visa Comment",
                 message=f"Visa comment from {eng_name} requires review: '{v.comments}'.",
                 engineer_id=str(v.engineer_id),
@@ -470,6 +575,10 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
             if alert.type == 'performance' and not st.performance_alerts_enabled:
                 continue
         filtered_alerts.append(alert)
+
+    # Sort alerts by priority (P1 Critical -> P2 High -> P3 Medium -> P4 Routine)
+    prio_order = {"P1": 0, "P2": 1, "P3": 2, "P4": 3}
+    filtered_alerts.sort(key=lambda a: (prio_order.get(a.priority, 9), a.severity != "critical", a.title))
 
     return filtered_alerts
 

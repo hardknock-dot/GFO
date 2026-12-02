@@ -60,7 +60,7 @@ export const updateScheduleCommentStatus = async (scheduleId: string, commentAdr
   if (commentAdressal === null || commentAdressal === true) {
     return markScheduleCommentAddressed(scheduleId);
   }
-  const payload = { 
+  const payload = {
     comment_adressal: false,
     comment_status: 'UNADDRESSED'
   };
@@ -219,3 +219,27 @@ export const deleteSchedule = async (id: string): Promise<{ success: boolean }> 
   await api.delete(`/schedules/${id}`);
   return { success: true };
 };
+
+export interface ScheduleReadinessData {
+  schedule_id: string;
+  engineer_id: string;
+  engineer_name: string;
+  is_ready: boolean;
+  mobility_cleared: boolean;
+  onboarding_cleared: boolean;
+  blockers: string[];
+  warnings: string[];
+  details: {
+    visa_status: string;
+    travel_status: string;
+    engineer_status: string;
+    skill_status: string;
+    leave_status: string;
+  };
+}
+
+export const getScheduleReadiness = async (scheduleId: string): Promise<ScheduleReadinessData> => {
+  const res = await api.get(`/schedules/${scheduleId}/readiness`);
+  return res.data;
+};
+

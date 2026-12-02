@@ -374,3 +374,15 @@ def update_schedule_comment_status(
     db.refresh(sch)
     return sch
 
+@router.get("/{schedule_id}/readiness")
+def read_schedule_readiness(
+    schedule_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Retrieve onboarding-readiness and mobility validation details for a schedule.
+    """
+    get_schedule_and_verify(db, schedule_id, current_user)
+    return schedule_service.get_schedule_readiness(db, schedule_id=schedule_id)
+

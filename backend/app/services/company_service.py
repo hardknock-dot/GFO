@@ -102,6 +102,7 @@ def update_company(db: Session, company_id: UUID, data: CompanyUpdate) -> Compan
     return comp
 
 
+from fastapi import HTTPException, status
 from sqlalchemy import text
 
 def delete_company(db: Session, company_id: UUID) -> None:
@@ -111,55 +112,75 @@ def delete_company(db: Session, company_id: UUID) -> None:
 
     cid_param = {"cid": company_id}
 
-    # Drop NOT NULL constraint on users.company_id if present
+    blocking_queries = {
+        "schedules": "SELECT COUNT(*) FROM schedules s JOIN engineers e ON e.engineer_id = s.engineer_id WHERE e.company_id = :cid",
+        "visa_details": "SELECT COUNT(*) FROM visa_details v JOIN engineers e ON e.engineer_id = v.engineer_id WHERE e.company_id = :cid",
+        "travel_arrangements": "SELECT COUNT(*) FROM travel_arrangements t JOIN schedules s ON s.schedule_id = t.schedule_id JOIN engineers e ON e.engineer_id = s.engineer_id WHERE e.company_id = :cid",
+        "missed_schedules": "SELECT COUNT(*) FROM missed_schedules m JOIN schedules s ON s.schedule_id = m.schedule_id JOIN engineers e ON e.engineer_id = s.engineer_id WHERE e.company_id = :cid",
+        "review_tasks": "SELECT COUNT(*) FROM review_tasks WHERE company_id = :cid OR engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)",
+        "delete_requests": "SELECT COUNT(*) FROM delete_requests WHERE company_id = :cid",
+        "bulk_uploads": "SELECT COUNT(*) FROM bulk_uploads WHERE company_id = :cid",
+        "engineer_status_change_requests": "SELECT COUNT(*) FROM engineer_status_change_requests WHERE company_id = :cid",
+        "engineer_deletion_requests_requested_by": "SELECT COUNT(*) FROM engineer_deletion_requests r JOIN users u ON u.user_id = r.requested_by WHERE u.company_id = :cid AND u.role NOT IN ('Main Admin', 'Global Admin') AND NOT EXISTS (SELECT 1 FROM user_companies WHERE user_companies.user_id = u.user_id AND user_companies.company_id <> :cid)",
+        "engineer_status_change_requests_requested_by": "SELECT COUNT(*) FROM engineer_status_change_requests r JOIN users u ON u.user_id = r.requested_by WHERE u.company_id = :cid AND u.role NOT IN ('Main Admin', 'Global Admin') AND NOT EXISTS (SELECT 1 FROM user_companies WHERE user_companies.user_id = u.user_id AND user_companies.company_id <> :cid)",
+        "deployment_diary": "SELECT COUNT(*) FROM deployment_diary WHERE company_id = :cid OR engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)",
+        "ion_skill_experiences": "SELECT COUNT(*) FROM ion_skill_experiences WHERE company_id = :cid",
+        "ion_skill_assessments": "SELECT COUNT(*) FROM ion_skill_assessments WHERE company_id = :cid OR engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)",
+    }
+    blockers = []
     try:
-        db.execute(text("ALTER TABLE users ALTER COLUMN company_id DROP NOT NULL;"))
-        db.commit()
+        for name, stmt in blocking_queries.items():
+            count = db.execute(text(stmt), cid_param).scalar_one()
+            if count:
+                blockers.append(f"{name}={count}")
     except Exception:
         db.rollback()
+        logger.exception("Unable to verify company deletion dependencies")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to verify company deletion dependencies.",
+        )
+    if blockers:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Company cannot be deleted because dependent records exist: " + ", ".join(blockers),
+        )
 
-    # Safe cascade deletion queries in dependency order:
+    # Delete only records whose approved policy permits application cleanup.
     cascade_queries = [
-        # 1. Performance evaluations & missed schedules (via schedule_id)
+        # No schedule-linked RESTRICT records remain after the preflight above.
         ("DELETE FROM performances WHERE schedule_id IN (SELECT schedule_id FROM schedules WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid))", cid_param),
-        ("DELETE FROM missed_schedules WHERE schedule_id IN (SELECT schedule_id FROM schedules WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid))", cid_param),
-        
-        # 2. Engineer skills
+        # Application-enforced relationships retain their existing cleanup.
         ("DELETE FROM skills WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)", cid_param),
-        
-        # 3. Operational entities by engineer_id or company_id
-        ("DELETE FROM travel_arrangements WHERE schedule_id IN (SELECT schedule_id FROM schedules WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid))", cid_param),
-        ("DELETE FROM schedules WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)", cid_param),
-        ("DELETE FROM visa_details WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)", cid_param),
         ("DELETE FROM leaves WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)", cid_param),
-        ("DELETE FROM bulk_uploads WHERE company_id = :cid", cid_param),
-        ("DELETE FROM delete_requests WHERE company_id = :cid", cid_param),
+        # Approved CASCADE relationships.
         ("DELETE FROM engineer_deletion_requests WHERE company_id = :cid", cid_param),
+        # Delete only users whose primary company is being removed and who have
+        # no membership in another company. Multi-company users are retained.
+        ("DELETE FROM users WHERE company_id = :cid AND role NOT IN ('Main Admin', 'Global Admin') AND NOT EXISTS (SELECT 1 FROM user_companies WHERE user_companies.user_id = users.user_id AND user_companies.company_id <> :cid)", cid_param),
+        # users.company_id is approved SET NULL for retained users.
+        ("UPDATE users SET company_id = NULL WHERE company_id = :cid", cid_param),
         ("DELETE FROM user_companies WHERE company_id = :cid", cid_param),
         ("DELETE FROM company_theme_settings WHERE company_id = :cid", cid_param),
         ("DELETE FROM company_settings WHERE company_id = :cid", cid_param),
-        
-        # 4. Engineers
+        # Engineers.company_id remains application-enforced.
         ("UPDATE users SET engineer_id = NULL WHERE engineer_id IN (SELECT engineer_id FROM engineers WHERE company_id = :cid)", cid_param),
         ("DELETE FROM engineers WHERE company_id = :cid", cid_param),
-        
-        # 5. Users associated with company (Delete non-admins, set company_id=NULL for admins)
-        ("DELETE FROM users WHERE company_id = :cid AND role NOT IN ('Main Admin', 'Global Admin')", cid_param),
-        ("UPDATE users SET company_id = NULL WHERE company_id = :cid", cid_param),
     ]
 
-    for stmt, params in cascade_queries:
-        try:
+    try:
+        for stmt, params in cascade_queries:
             db.execute(text(stmt), params)
-            db.commit()
-        except Exception as err:
-            logger.warning("Cascade delete query failed (%s): %s", stmt, str(err))
-            db.rollback()
-
-    # 6. Hard delete the company record itself
-    comp = db.get(Company, company_id)
-    if comp:
-        db.delete(comp)
+        comp = db.get(Company, company_id)
+        if comp:
+            db.delete(comp)
         db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Company deletion failed; transaction rolled back")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Company deletion failed; no changes were committed.",
+        )
 
 

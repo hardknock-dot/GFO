@@ -15,7 +15,10 @@ class CompanyThemeSettings(Base):
         SQLAlchemyUUID, primary_key=True, default=uuid.uuid4
     )
     company_id: Mapped[UUID] = mapped_column(
-        SQLAlchemyUUID, ForeignKey("companies.company_id"), nullable=False, unique=True
+        SQLAlchemyUUID,
+        ForeignKey("companies.company_id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
     )
     theme_key: Mapped[str] = mapped_column(
         String(50), nullable=False, default="default"

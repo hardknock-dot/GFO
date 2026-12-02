@@ -64,9 +64,14 @@ import {
   MessageSquare,
   Camera,
   Award,
+  ShieldCheck,
+  CheckCircle2,
+  ExternalLink,
 } from 'lucide-react';
 import { ION_COMPANY_ID } from '../config/ionSkillLevels';
 import { EngineerIonSkillMatrixTab } from '../components/ionSkills/EngineerIonSkillMatrixTab';
+import { completeEngineerTraining } from '../services/engineers';
+import { useTierProgressionTasks } from '../hooks/useTierProgression';
 
 export const EngineerProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -92,7 +97,28 @@ export const EngineerProfilePage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'profile' | 'ion-skills' | 'skills' | 'schedule' | 'travel' | 'visa' | 'performance' | 'leaves' | 'reports'>(initialTab);
 
+  // Tier progression tasks for this engineer
+  const { data: allTierTasks = [] } = useTierProgressionTasks('PENDING');
+  const engineerTierTask = allTierTasks.find((t) => t.engineer_id === (engineer?.id || engineerId));
 
+  // Training completion action state
+  const [isCompletingTraining, setIsCompletingTraining] = useState(false);
+  const [trainingSuccessMsg, setTrainingSuccessMsg] = useState<string | null>(null);
+
+  const handleCompleteTraining = async () => {
+    if (!engineer?.id) return;
+    setIsCompletingTraining(true);
+    setTrainingSuccessMsg(null);
+    try {
+      const res = await completeEngineerTraining(engineer.id);
+      setTrainingSuccessMsg(res.message || 'Engineer certified and ready for primary role.');
+      refetch();
+    } catch (e: any) {
+      alert(e.message || 'Failed to complete training workflow.');
+    } finally {
+      setIsCompletingTraining(false);
+    }
+  };
 
   // Engineer Profile Mutation & Edit Modal State
   const updateEngineerMutation = useUpdateEngineer();
@@ -1701,11 +1727,25 @@ export const EngineerProfilePage: React.FC = () => {
                     {engineer.orbitId}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-[var(--color-secondary)] flex items-center space-x-2">
-                  <span>{engineer.level}</span>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <p className="text-xs font-semibold text-[var(--color-secondary)] flex items-center space-x-1.5">
+                    <span>{engineer.level}</span>
+                    <span>•</span>
+                    <span>{engineer.primaryTool}</span>
+                  </p>
                   <span>•</span>
-                  <span>{engineer.primaryTool}</span>
-                </p>
+                  {engineer.status === 'Training' || engineer.ready_for_primary_role === false ? (
+                    <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      <AlertTriangle className="w-3 h-3 text-amber-600" />
+                      <span>In Training</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                      <span>Certified Ready for Primary Role</span>
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center space-x-4 text-xs text-slate-500 pt-1">
                   <span className="flex items-center space-x-1">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
@@ -1734,6 +1774,17 @@ export const EngineerProfilePage: React.FC = () => {
               </div>
               {(canEdit || isEngineerUser) && (
                 <div className="flex items-center space-x-2">
+                  {(engineer.status === 'Training' || engineer.ready_for_primary_role === false) && canEdit && (
+                    <Button
+                      size="sm"
+                      onClick={handleCompleteTraining}
+                      loading={isCompletingTraining}
+                      icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
+                      title="Certify training completion and update readiness record"
+                    >
+                      Complete Training
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -1754,6 +1805,45 @@ export const EngineerProfilePage: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* Training Success Notification Banner */}
+          {trainingSuccessMsg && (
+            <div className="mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span>{trainingSuccessMsg}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTrainingSuccessMsg(null)}
+                className="text-xs font-semibold hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* Tier Progression Review Alert Banner */}
+          {engineerTierTask && (
+            <div className="mt-4 p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200 text-xs flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <Award className="w-5 h-5 text-indigo-600 flex-shrink-0" />
+                <div>
+                  <span className="font-bold">Automated Tier Progression Review Pending:</span>{' '}
+                  Eligible for promotion from <span className="font-semibold">{engineerTierTask.current_tier}</span> to{' '}
+                  <span className="font-extrabold text-indigo-700 dark:text-indigo-300">{engineerTierTask.target_tier}</span>.
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate('/weekly-review')}
+                icon={<ExternalLink className="w-3.5 h-3.5 text-indigo-500" />}
+              >
+                Review Task
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

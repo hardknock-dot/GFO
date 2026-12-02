@@ -7,8 +7,10 @@ export interface ApiError {
   details?: any;
 }
 
+const metaEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ? `${import.meta.env.VITE_API_BASE_URL}/api` : 'http://127.0.0.1:8000/api',
+  baseURL: metaEnv?.VITE_API_BASE_URL ? `${metaEnv.VITE_API_BASE_URL}/api` : 'http://127.0.0.1:8000/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -32,7 +34,7 @@ api.interceptors.request.use(
       config.headers['X-Company-ID'] = companyId;
     }
 
-    if (import.meta.env.VITE_ENABLE_LOGGING === 'true') {
+    if (metaEnv?.VITE_ENABLE_LOGGING === 'true') {
       console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, config.params || '');
     }
 
@@ -43,7 +45,7 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => {
-    if (import.meta.env.VITE_ENABLE_LOGGING === 'true') {
+    if (metaEnv?.VITE_ENABLE_LOGGING === 'true') {
       console.log(`[API Response] Success ${response.config.method?.toUpperCase()} ${response.config.url}`);
     }
     return response;
@@ -70,7 +72,7 @@ api.interceptors.response.use(
       parsedError.message = error.message || 'Network request failed.';
     }
 
-    if (import.meta.env.VITE_ENABLE_LOGGING === 'true') {
+    if (metaEnv?.VITE_ENABLE_LOGGING === 'true') {
       console.error('[API Error]:', parsedError.message, error);
     }
 

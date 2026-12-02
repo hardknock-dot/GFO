@@ -4,6 +4,8 @@ export interface OperationalAlert {
   id: string;
   type: 'schedule' | 'leave' | 'visa' | 'travel' | 'performance' | 'skills' | 'missed_schedule' | 'pto_conflict' | 'schedule_comment' | 'visa_comment' | 'deletion_request' | (string & {});
   severity: 'info' | 'warning' | 'critical';
+  priority?: 'P1' | 'P2' | 'P3' | 'P4';
+  alert_class?: 'REMINDER' | 'EXCEPTION' | 'NOTICE';
   title: string;
   message: string;
   engineer_id?: string;

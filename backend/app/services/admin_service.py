@@ -14,6 +14,7 @@ from app.models.engineer import Engineer
 from app.models.delete_request import DeleteRequest
 from app.models.audit_log import AuditLog
 from app.services.security import get_password_hash
+from app.services.user_service import normalize_username
 from app.services.audit_service import log_audit, object_to_dict, get_audit_logs
 
 logger = logging.getLogger(__name__)
@@ -81,41 +82,45 @@ def get_all_users(db: Session) -> List[Dict[str, Any]]:
     return res
 
 def create_user_admin(db: Session, admin_user: User, payload: Dict[str, Any]) -> Dict[str, Any]:
-    email = payload.get("email")
-    if db.scalar(select(User).where(func.lower(User.email) == email.lower())):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email address is already registered.")
+    from app.services.user_service import create_user_account
 
-    raw_password = payload.get("password") or "OrbitAdmin123!"
-    user_id = uuid.uuid4()
-    
-    new_user = User(
-        user_id=user_id,
-        company_id=UUID(payload["company_id"]) if payload.get("company_id") and payload["company_id"] != "all-data" else admin_user.company_id,
-        engineer_id=UUID(payload["engineer_id"]) if payload.get("engineer_id") else None,
-        full_name=payload["full_name"],
-        email=email,
-        password_hash=get_password_hash(raw_password),
-        role=payload.get("role", "Engineer"),
-        is_active=payload.get("is_active", True),
-        created_at=datetime.utcnow()
-    )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    cid = None
+    if payload.get("company_id") and payload["company_id"] != "all-data":
+        try:
+            cid = UUID(str(payload["company_id"]))
+        except (ValueError, TypeError):
+            cid = None
 
-    # Audit log
-    new_dict = object_to_dict(new_user)
-    log_audit(
+    eid = None
+    if payload.get("engineer_id"):
+        try:
+            eid = UUID(str(payload["engineer_id"]))
+        except (ValueError, TypeError):
+            eid = None
+
+    cids = None
+    if payload.get("company_ids"):
+        cids = []
+        for c in payload["company_ids"]:
+            try:
+                cids.append(UUID(str(c)) if isinstance(c, (str, UUID)) else c)
+            except (ValueError, TypeError):
+                pass
+
+    new_user, _ = create_user_account(
         db=db,
-        user_id=admin_user.user_id,
-        company_id=new_user.company_id,
-        action="USER_CREATED",
-        entity_type="User",
-        entity_id=new_user.user_id,
-        description=f"User created: {new_user.full_name} ({new_user.role})",
-        new_values=new_dict
+        admin_user=admin_user,
+        email=payload.get("email", ""),
+        full_name=payload.get("full_name", ""),
+        role=payload.get("role", "Engineer"),
+        username=payload.get("username"),
+        password=payload.get("password"),
+        company_id=cid,
+        company_ids=cids,
+        engineer_id=eid,
+        is_active=payload.get("is_active", True)
     )
-    
+
     return {
         "user_id": str(new_user.user_id),
         "full_name": new_user.full_name,
@@ -139,6 +144,21 @@ def update_user_admin(db: Session, admin_user: User, user_id: UUID, payload: Dic
         target_user.full_name = payload["full_name"]
     if "email" in payload:
         target_user.email = payload["email"]
+    if "username" in payload:
+        normalized_username = normalize_username(payload["username"])
+        if normalized_username:
+            existing_username = db.scalar(
+                select(User.user_id).where(
+                    func.lower(User.username) == normalized_username,
+                    User.user_id != user_id,
+                )
+            )
+            if existing_username:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Username '{normalized_username}' is already taken.",
+                )
+        target_user.username = normalized_username
     if "role" in payload and payload["role"] != target_user.role:
         target_user.role = payload["role"]
         role_changed = True

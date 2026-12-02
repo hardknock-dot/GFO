@@ -2,14 +2,12 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import engine, Base
-from sqlalchemy import text
 from app.routers import (
     health, companies, engineers, skills, schedules, visa, travel,
     performance, leave, missed_schedule, dashboard, operational,
     reports, auth, users, upload, engineer_me, engineer_deletion_requests,
     admin, delete_requests, settings as settings_router, deployment_diary, company_theme,
-    ion_skills, client
+    ion_skills, client, weekly_review, tier_progression
 )
 
 # Setup logging
@@ -18,62 +16,6 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
-
-# Startup table initialization & safe column migrations
-try:
-    Base.metadata.create_all(bind=engine)
-    with engine.connect() as conn:
-        conn.execute(text("ALTER TABLE schedules ADD COLUMN IF NOT EXISTS comment_adressal BOOLEAN NULL;"))
-        try:
-            conn.execute(text("ALTER TABLE schedules ALTER COLUMN comment_adressal DROP DEFAULT;"))
-        except Exception:
-            pass
-        try:
-            conn.execute(text("ALTER TABLE schedules ALTER COLUMN comment_adressal DROP NOT NULL;"))
-        except Exception:
-            pass
-        conn.execute(text("UPDATE schedules SET comment_adressal = FALSE WHERE remarks IS NOT NULL AND TRIM(remarks) != '' AND comment_adressal IS NULL AND (comment_status IS NULL OR comment_status = 'UNADDRESSED');"))
-        conn.execute(text("ALTER TABLE schedules ADD COLUMN IF NOT EXISTS comment_status VARCHAR(30) DEFAULT 'UNADDRESSED';"))
-        conn.execute(text("ALTER TABLE visa_details ADD COLUMN IF NOT EXISTS comment_status VARCHAR(30) DEFAULT 'UNADDRESSED';"))
-        conn.execute(text("ALTER TABLE engineer_deletion_requests ALTER COLUMN engineer_id DROP NOT NULL;"))
-        conn.execute(text("ALTER TABLE engineers ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(1000);"))
-        conn.execute(text("ALTER TABLE missed_schedules ADD COLUMN IF NOT EXISTS delay_reason TEXT;"))
-        conn.execute(text("ALTER TABLE missed_schedules ADD COLUMN IF NOT EXISTS delay_responsible TEXT;"))
-        conn.execute(text("ALTER TABLE missed_schedules ADD COLUMN IF NOT EXISTS delay_comment TEXT;"))
-        conn.execute(text("""
-            DO $$ 
-            BEGIN 
-                IF NOT EXISTS (
-                    SELECT 1 FROM pg_constraint WHERE conname = 'chk_missed_schedules_delay_responsible'
-                ) THEN 
-                    ALTER TABLE missed_schedules 
-                    ADD CONSTRAINT chk_missed_schedules_delay_responsible 
-                    CHECK (delay_responsible IS NULL OR delay_responsible IN ('Engineer', 'Operations Team'));
-                END IF;
-            END $$;
-        """))
-        
-        # Add performance indexes
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_engineers_company_id ON engineers(company_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_engineers_orbit_id ON engineers(orbit_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_schedules_engineer_id ON schedules(engineer_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_skills_engineer_id ON skills(engineer_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_visa_details_engineer_id ON visa_details(engineer_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_leaves_engineer_id ON leaves(engineer_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_travel_arrangements_schedule_id ON travel_arrangements(schedule_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_performances_schedule_id ON performances(schedule_id);"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_missed_schedules_schedule_id ON missed_schedules(schedule_id);"))
-
-        # Safe update for company_theme_settings check constraint
-        try:
-            conn.execute(text("ALTER TABLE company_theme_settings DROP CONSTRAINT IF EXISTS company_theme_settings_theme_key_check;"))
-            conn.execute(text("ALTER TABLE company_theme_settings ADD CONSTRAINT company_theme_settings_theme_key_check CHECK (theme_key IN ('lam', 'axcelis', 'vishay', 'default', 'cobalt', 'emerald', 'copper', 'amethyst'));"))
-        except Exception as e:
-            logger.warning("Theme constraint migration notice: %s", e)
-
-        conn.commit()
-except Exception as err:
-    logger.warning("Startup DB table initialization notice: %s", err)
 
 # Initialize FastAPI Application
 app = FastAPI(
@@ -117,6 +59,8 @@ app.include_router(deployment_diary.router, prefix="/api")
 app.include_router(company_theme.router, prefix="/api")
 app.include_router(ion_skills.router, prefix="/api")
 app.include_router(client.router, prefix="/api")
+app.include_router(weekly_review.router, prefix="/api")
+app.include_router(tier_progression.router, prefix="/api")
 
 
 from fastapi.responses import JSONResponse

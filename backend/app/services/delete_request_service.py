@@ -51,10 +51,10 @@ def resolve_entity_company_id(db: Session, entity_type: str, entity_id: UUID) ->
             eng = db.get(Engineer, l.engineer_id)
             return eng.company_id if eng else None
     elif entity_type == "Travel":
-        from app.models.travel import TravelArrangement
+        from app.models.travel import Travel
         from app.models.schedule import Schedule
         from app.models.engineer import Engineer
-        tr = db.get(TravelArrangement, entity_id)
+        tr = db.get(Travel, entity_id)
         if tr:
             sch = db.get(Schedule, tr.schedule_id)
             eng = db.get(Engineer, sch.engineer_id) if sch else None
@@ -261,18 +261,32 @@ def approve_delete_request(db: Session, request_id: UUID, reviewer: User) -> dic
     if req.status != "PENDING":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Request is already {req.status}.")
 
+    old_data = None
+    supported_entity_types = {
+        "Engineer", "Skill", "Schedule", "Visa", "Leave", "Travel",
+        "Performance", "MissedSchedule", "IonSkillExperience", "IonExperience",
+        "IonSkill", "IonSkillAssessment", "IonAssessment",
+    }
+    if req.entity_type not in supported_entity_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported delete request entity type: {req.entity_type}.",
+        )
     # Execute actual deletion based on entity_type
     if req.entity_type == "Engineer":
         from app.models.engineer import Engineer
         from app.models.engineer_deletion_request import EngineerDeletionRequest
         eng = db.get(Engineer, req.entity_id)
-        if eng:
-            old_data = object_to_dict(eng)
-            db.delete(eng)
-        edr = db.scalar(
-            select(EngineerDeletionRequest).where(
-                and_(EngineerDeletionRequest.engineer_id == req.entity_id, EngineerDeletionRequest.status == "PENDING")
-            )
+        if not eng:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer to delete was not found.")
+        old_data = object_to_dict(eng)
+        edr = db.get(EngineerDeletionRequest, req.request_id)
+        from app.services.engineer_service import delete_engineer
+        delete_engineer(
+            db,
+            req.entity_id,
+            commit=False,
+            exclude_request_id=req.request_id,
         )
         if edr:
             edr.status = "APPROVED"
@@ -287,10 +301,23 @@ def approve_delete_request(db: Session, request_id: UUID, reviewer: User) -> dic
             db.delete(sk)
     elif req.entity_type == "Schedule":
         from app.models.schedule import Schedule
+        from app.models.travel import Travel
+        from app.models.performance import Performance
+        from app.models.missed_schedule import MissedSchedule
         sch = db.get(Schedule, req.entity_id)
-        if sch:
-            old_data = object_to_dict(sch)
-            db.delete(sch)
+        if not sch:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Schedule to delete was not found.")
+        blockers = []
+        for label, model in (("travel arrangements", Travel), ("performances", Performance), ("missed schedules", MissedSchedule)):
+            if db.scalar(select(model).where(model.schedule_id == req.entity_id).limit(1)) is not None:
+                blockers.append(label)
+        if blockers:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Schedule cannot be deleted because dependent records exist: " + ", ".join(blockers),
+            )
+        old_data = object_to_dict(sch)
+        db.delete(sch)
     elif req.entity_type == "Visa":
         from app.models.visa import Visa
         v = db.get(Visa, req.entity_id)
@@ -304,8 +331,8 @@ def approve_delete_request(db: Session, request_id: UUID, reviewer: User) -> dic
             old_data = object_to_dict(l)
             db.delete(l)
     elif req.entity_type == "Travel":
-        from app.models.travel import TravelArrangement
-        tr = db.get(TravelArrangement, req.entity_id)
+        from app.models.travel import Travel
+        tr = db.get(Travel, req.entity_id)
         if tr:
             old_data = object_to_dict(tr)
             db.delete(tr)
@@ -334,13 +361,15 @@ def approve_delete_request(db: Session, request_id: UUID, reviewer: User) -> dic
             old_data = object_to_dict(ass)
             db.delete(ass)
 
+    if old_data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"{req.entity_type} to delete was not found.",
+        )
+
     req.status = "APPROVED"
     req.reviewed_by = reviewer.user_id
     req.reviewed_at = datetime.utcnow()
-    db.commit()
-    db.refresh(req)
-
-    # Audit log
     log_audit(
         db=db,
         user_id=reviewer.user_id,
@@ -350,8 +379,19 @@ def approve_delete_request(db: Session, request_id: UUID, reviewer: User) -> dic
         entity_id=req.entity_id,
         description=f"Delete request approved by {reviewer.full_name} for {req.entity_type} ({req.entity_id})",
         old_values=old_data,
-        new_values={"status": "APPROVED", "reviewed_by": str(reviewer.user_id)}
+        new_values={"status": "APPROVED", "reviewed_by": str(reviewer.user_id)},
+        commit=False,
     )
+    try:
+        db.commit()
+        db.refresh(req)
+    except Exception:
+        db.rollback()
+        logger.exception("Delete request approval failed; transaction rolled back")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Delete request could not be approved because the deletion was blocked; no changes were committed.",
+        )
 
     # Return summary dict
     req_list = get_delete_requests(db, company_ids=[req.company_id])

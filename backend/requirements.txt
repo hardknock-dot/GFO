@@ -10,3 +10,4 @@ openpyxl
 python-multipart
 pytest
 httpx
+alembic==1.20.0

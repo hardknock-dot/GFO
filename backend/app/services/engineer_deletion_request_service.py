@@ -238,33 +238,48 @@ def approve_deletion_request(
     eng_orbit_id = eng.orbit_id
     target_eng_id = req.engineer_id
 
-    # Mark request APPROVED first
-    req.status = "APPROVED"
-    req.reviewed_by = reviewer.user_id
-    req.reviewed_at = datetime.utcnow()
-    req.updated_at = datetime.utcnow()
-    req.engineer_id = None
-
-    # Also update unified delete_requests table
-    from app.models.delete_request import DeleteRequest
-    del_req = db.get(DeleteRequest, request_id)
-    if not del_req:
-        del_req = db.scalar(
-            select(DeleteRequest).where(
-                and_(DeleteRequest.entity_type == "Engineer", DeleteRequest.entity_id == target_eng_id)
-            )
+    try:
+        # Delete the engineer and detach all request references in the same
+        # session transaction. The helper does not commit in this path.
+        from app.services.engineer_service import delete_engineer
+        delete_engineer(
+            db,
+            target_eng_id,
+            current_user_id=reviewer.user_id,
+            commit=False,
         )
-    if del_req:
-        del_req.status = "APPROVED"
-        del_req.reviewed_by = reviewer.user_id
-        del_req.reviewed_at = datetime.utcnow()
 
-    db.flush()
+        req.status = "APPROVED"
+        req.reviewed_by = reviewer.user_id
+        req.reviewed_at = datetime.utcnow()
+        req.updated_at = datetime.utcnow()
+        req.engineer_id = None
 
-    # Delete engineer and all child records using delete_engineer helper
-    from app.services.engineer_service import delete_engineer
-    delete_engineer(db, target_eng_id, current_user_id=reviewer.user_id)
-    db.refresh(req)
+        # Also update the unified delete_requests table.
+        from app.models.delete_request import DeleteRequest
+        del_req = db.get(DeleteRequest, request_id)
+        if not del_req:
+            del_req = db.scalar(
+                select(DeleteRequest).where(
+                    and_(DeleteRequest.entity_type == "Engineer", DeleteRequest.entity_id == target_eng_id)
+                )
+            )
+        if del_req:
+            del_req.status = "APPROVED"
+            del_req.reviewed_by = reviewer.user_id
+            del_req.reviewed_at = datetime.utcnow()
+
+        db.commit()
+        db.refresh(req)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Engineer deletion approval failed; no changes were committed.",
+        )
 
     usr = db.get(User, req.requested_by)
     comp = db.get(Company, req.company_id)

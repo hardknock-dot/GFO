@@ -45,6 +45,7 @@ class UserResponse(BaseModel):
     goes_by: Optional[str] = None
     avatar_url: Optional[str] = None
     email: str
+    username: Optional[str] = None
     role: str
     engineer_id: Optional[UUID] = None
     is_active: bool
@@ -55,16 +56,19 @@ class UserResponse(BaseModel):
 class UserCreateRequest(BaseModel):
     email: str
     full_name: str
+    username: Optional[str] = None
     goes_by: Optional[str] = None
     avatar_url: Optional[str] = None
     company_id: Optional[UUID] = None
     company_ids: Optional[List[UUID]] = None
     role: str
-    password: str
+    password: Optional[str] = None
+    must_change_password: Optional[bool] = None
     engineer_id: Optional[UUID] = None
 
 class UserUpdateRequest(BaseModel):
     full_name: Optional[str] = None
+    username: Optional[str] = None
     goes_by: Optional[str] = None
     avatar_url: Optional[str] = None
     role: Optional[str] = None

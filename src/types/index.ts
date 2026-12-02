@@ -158,6 +158,8 @@ export interface Engineer {
   joinDate: string;
   company_id?: string;
   companyId?: string;
+  ready_for_primary_role?: boolean;
+  readyForPrimaryRole?: boolean;
 }
 
 export interface Skill {
@@ -522,3 +524,77 @@ export interface DeploymentDiaryUpdatePayload {
 }
 
 export * from './ionSkill';
+
+export interface ReviewTask {
+  id: string;
+  task_id?: string;
+  engineer_id: string;
+  engineer_name: string;
+  task_type: 'TIER_PROGRESSION' | 'ONBOARDING_READINESS' | 'COMPLIANCE_EXCEPTION' | (string & {});
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEFERRED' | (string & {});
+  current_tier?: string | null;
+  target_tier?: string | null;
+  proposed_tier?: string | null;
+  eligibility_details?: string | null;
+  metadata?: {
+    criteria_breakdown?: {
+      tenure_years?: number;
+      required_tenure?: number;
+      avg_feedback_score?: number;
+      required_feedback?: number;
+      certified_skills?: number;
+      required_certs?: number;
+      completed_schedules?: number;
+      required_deployments?: number;
+    };
+    [key: string]: any;
+  } | null;
+  reviewer_id?: string | null;
+  reviewer_name?: string | null;
+  reviewer_notes?: string | null;
+  created_at: string;
+  reviewed_at?: string | null;
+  company_id?: string | null;
+}
+
+export interface MissingFeedbackItem {
+  schedule_id: string;
+  engineer_id: string;
+  engineer_name: string;
+  customer?: string | null;
+  customer_fab?: string | null;
+  fab_site?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  days_overdue: number;
+}
+
+export interface OverdueActionItem {
+  id: string;
+  action_type: 'unaddressed_remark' | 'unbooked_travel' | 'expiring_permit' | 'pending_request' | 'SCHEDULE_REMARK_UNADDRESSED' | 'UNBOOKED_TRAVEL' | 'EXPIRING_VISA' | 'PENDING_DELETION' | (string & {});
+  priority?: 'P1' | 'P2' | 'P3' | 'P4';
+  title: string;
+  description: string;
+  due_date?: string | null;
+  engineer_id?: string;
+  engineer_name?: string;
+  schedule_id?: string;
+  target_route?: string;
+  days_overdue: number;
+}
+
+export interface WeeklyReviewKPIs {
+  compliance_health_score: number;
+  missing_feedback_count: number;
+  overdue_actions_count: number;
+  tier_tasks_count: number;
+}
+
+export interface WeeklyReviewResponse {
+  week_start: string;
+  kpis: WeeklyReviewKPIs;
+  missing_feedback: MissingFeedbackItem[];
+  overdue_actions: OverdueActionItem[];
+  tier_progression_tasks: ReviewTask[];
+}
+

@@ -9,7 +9,11 @@ class Visa(Base):
     __tablename__ = "visa_details"
 
     visa_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True)
-    engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, nullable=False)
+    engineer_id: Mapped[UUID] = mapped_column(
+        SQLAlchemyUUID,
+        ForeignKey("engineers.engineer_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
     owner_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
 
     owner_user = relationship("User", foreign_keys=[owner_id], lazy="selectin")

@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func, text
 
 from app.database import get_db
 from app.models.user import User
@@ -13,6 +13,7 @@ from app.models.company import Company
 from app.models.user_company import UserCompany
 from app.schemas.user import UserResponse, UserCreateRequest, UserUpdateRequest, CompanySummary, UserProfileUpdateRequest, UserMeResponse
 from app.services.security import get_password_hash
+from app.services.user_service import normalize_username
 from app.services.auth_service import get_current_user, is_main_admin, get_user_company_summaries, get_user_authorized_company_ids
 from app.services.audit_service import log_audit
 
@@ -160,68 +161,34 @@ def create_new_user(req: UserCreateRequest, current_user: User = Depends(get_cur
     Provision a new user account with multi-company access support.
     """
     check_global_admin(current_user)
-    existing = db.scalar(select(User).where(User.email == req.email))
-    if existing:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User with this email already exists.")
-    
-    target_company_ids = req.company_ids if req.company_ids else ([req.company_id] if req.company_id else [])
-    if not target_company_ids:
-        all_comps = db.scalars(select(Company.company_id)).all()
-        if not all_comps:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No active companies exist.")
-        target_company_ids = [all_comps[0]]
 
-    primary_company_id = req.company_id if req.company_id else target_company_ids[0]
-    primary_company = db.get(Company, primary_company_id)
-    if not primary_company:
-        primary_company_id = target_company_ids[0]
-        primary_company = db.get(Company, primary_company_id)
-
-    new_user_id = uuid.uuid4()
-    new_user = User(
-        user_id=new_user_id,
-        company_id=primary_company_id,
-        engineer_id=req.engineer_id,
-        full_name=req.full_name,
+    from app.services.user_service import create_user_account
+    new_user, _ = create_user_account(
+        db=db,
+        admin_user=current_user,
         email=req.email,
-        password_hash=get_password_hash(req.password),
+        full_name=req.full_name,
         role=req.role,
-        is_active=True,
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow()
+        username=req.username,
+        password=req.password,
+        must_change_password=req.must_change_password,
+        company_id=req.company_id,
+        company_ids=req.company_ids,
+        engineer_id=req.engineer_id,
+        goes_by=req.goes_by,
+        avatar_url=req.avatar_url
     )
-    db.add(new_user)
-    db.flush()
-
-    # Persist all user_companies relationships
-    for cid in set(target_company_ids):
-        comp = db.get(Company, cid)
-        if comp:
-            uc = UserCompany(user_id=new_user_id, company_id=cid)
-            db.add(uc)
-
-    db.commit()
-    db.refresh(new_user)
 
     summaries = get_user_company_summaries(db, new_user)
+    comp = db.get(Company, new_user.company_id) if new_user.company_id else None
 
-    log_audit(
-        db=db,
-        user_id=current_user.user_id,
-        company_id=primary_company_id,
-        action="USER_CREATED",
-        entity_type="User",
-        entity_id=new_user.user_id,
-        description=f"User account created: {new_user.full_name} ({new_user.role}) with {len(summaries)} company scope(s)",
-        new_values={"email": new_user.email, "role": new_user.role, "companies": [s["company_name"] for s in summaries]}
-    )
-    
     return UserResponse(
         user_id=new_user.user_id,
         company_id=new_user.company_id,
-        company_name=primary_company.company_name if primary_company else "Unknown",
+        company_name=comp.company_name if comp else "Unknown",
         full_name=new_user.full_name,
         email=new_user.email,
+        username=new_user.username,
         role=new_user.role,
         engineer_id=new_user.engineer_id,
         is_active=bool(new_user.is_active),
@@ -245,6 +212,21 @@ def update_user_details(target_user_id: UUID, req: UserUpdateRequest, current_us
 
     if req.full_name is not None:
         target_user.full_name = req.full_name
+    if req.username is not None:
+        normalized_username = normalize_username(req.username)
+        if normalized_username:
+            existing_username = db.scalar(
+                select(User.user_id).where(
+                    func.lower(User.username) == normalized_username,
+                    User.user_id != target_user_id,
+                )
+            )
+            if existing_username:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Username '{normalized_username}' is already taken.",
+                )
+        target_user.username = normalized_username
     if req.role is not None:
         target_user.role = req.role
     if req.engineer_id is not None:
@@ -319,6 +301,7 @@ def update_user_details(target_user_id: UUID, req: UserUpdateRequest, current_us
         company_name=comp.company_name if comp else "Unknown",
         full_name=target_user.full_name,
         email=target_user.email,
+        username=target_user.username,
         role=target_user.role,
         engineer_id=target_user.engineer_id,
         is_active=bool(target_user.is_active),
@@ -336,21 +319,45 @@ def delete_user_account(target_user_id: UUID, current_user: User = Depends(get_c
     target_user = db.get(User, target_user_id)
     if not target_user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
-    
-    from sqlalchemy import text
+
+    # The legacy table is intentionally outside the Fresh-RDS schema. Refuse
+    # this workflow explicitly when its contract cannot be verified instead of
+    # swallowing a failed cleanup and reporting success.
     try:
-        db.execute(text("ALTER TABLE bulk_uploads ALTER COLUMN uploaded_by DROP NOT NULL;"))
-        db.commit()
+        legacy_table = db.execute(
+            text("SELECT to_regclass('public.general_delete_requests')")
+        ).scalar_one_or_none()
     except Exception:
         db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User deletion is unavailable because the legacy deletion contract could not be verified.",
+        )
+    if legacy_table is None:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="User deletion is unavailable on this deployment until the legacy deletion contract is resolved.",
+        )
+    
+    legacy_queries = [
+        ("UPDATE general_delete_requests SET requested_by = NULL WHERE requested_by = :uid", {"uid": target_user_id}),
+        ("UPDATE general_delete_requests SET reviewed_by = NULL WHERE reviewed_by = :uid", {"uid": target_user_id}),
+    ]
+    try:
+        for stmt, params in legacy_queries:
+            db.execute(text(stmt), params)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User deletion is unavailable because legacy deletion cleanup could not be completed.",
+        )
 
     safe_queries = [
         ("UPDATE bulk_uploads SET uploaded_by = NULL WHERE uploaded_by = :uid", {"uid": target_user_id}),
         ("UPDATE schedules SET owner_id = NULL WHERE owner_id = :uid", {"uid": target_user_id}),
         ("UPDATE visa_details SET owner_id = NULL WHERE owner_id = :uid", {"uid": target_user_id}),
-        ("UPDATE general_delete_requests SET requested_by = NULL WHERE requested_by = :uid", {"uid": target_user_id}),
-        ("UPDATE general_delete_requests SET reviewed_by = NULL WHERE reviewed_by = :uid", {"uid": target_user_id}),
-        ("DELETE FROM user_company_access WHERE user_id = :uid", {"uid": target_user_id}),
+        ("DELETE FROM user_companies WHERE user_id = :uid", {"uid": target_user_id}),
     ]
 
     for stmt, params in safe_queries:

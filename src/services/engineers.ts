@@ -58,17 +58,17 @@ const mapApiEngineerToFrontend = (apiEng: any): Engineer => {
     apiEng.customer_experience !== undefined && apiEng.customer_experience !== null
       ? parseStr(apiEng.customer_experience)
       : apiEng.lam_experience !== undefined && apiEng.lam_experience !== null
-      ? parseStr(apiEng.lam_experience)
-      : apiEng.customerExperience !== undefined && apiEng.customerExperience !== null
-      ? parseStr(apiEng.customerExperience)
-      : '';
+        ? parseStr(apiEng.lam_experience)
+        : apiEng.customerExperience !== undefined && apiEng.customerExperience !== null
+          ? parseStr(apiEng.customerExperience)
+          : '';
 
   const indExp =
     apiEng.industry_experience !== undefined && apiEng.industry_experience !== null
       ? parseStr(apiEng.industry_experience)
       : apiEng.yearsExperience !== undefined && apiEng.yearsExperience !== null
-      ? parseStr(apiEng.yearsExperience)
-      : '';
+        ? parseStr(apiEng.yearsExperience)
+        : '';
 
   return {
     id: apiEng.engineer_id,
@@ -332,6 +332,18 @@ export interface EngineerMatchResponseData {
 
 export const matchEngineersApi = async (payload: EngineerMatchRequestPayload): Promise<EngineerMatchResponseData> => {
   const response = await api.post('/engineers/match', payload);
+  return response.data;
+};
+
+export const completeEngineerTraining = async (
+  engineerId: string,
+  skillId?: string,
+  scheduleId?: string
+): Promise<{ success: boolean; message: string; new_status: string; old_status: string }> => {
+  const params: Record<string, string> = {};
+  if (skillId) params.skill_id = skillId;
+  if (scheduleId) params.schedule_id = scheduleId;
+  const response = await api.post(`/engineers/${engineerId}/training-complete`, null, { params });
   return response.data;
 };
 

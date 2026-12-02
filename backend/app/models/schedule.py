@@ -9,7 +9,11 @@ class Schedule(Base):
     __tablename__ = "schedules"
 
     schedule_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True)
-    engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, nullable=False)
+    engineer_id: Mapped[UUID] = mapped_column(
+        SQLAlchemyUUID,
+        ForeignKey("engineers.engineer_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
     senior_engineer_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id", ondelete="SET NULL"), nullable=True)
     owner_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
 

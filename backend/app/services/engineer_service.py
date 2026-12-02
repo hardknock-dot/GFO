@@ -588,7 +588,30 @@ def update_engineer(db: Session, engineer_id: UUID, engineer_data: EngineerUpdat
 
     return db_engineer
 
-def delete_engineer(db: Session, engineer_id: UUID, current_user_id: Optional[UUID] = None) -> None:
+def _engineer_deletion_blockers(db: Session, engineer_id: UUID) -> Dict[str, int]:
+    queries = {
+        "schedules": "SELECT COUNT(*) FROM schedules WHERE engineer_id = :eid",
+        "visa_details": "SELECT COUNT(*) FROM visa_details WHERE engineer_id = :eid",
+        "review_tasks": "SELECT COUNT(*) FROM review_tasks WHERE engineer_id = :eid",
+        "deployment_diary": "SELECT COUNT(*) FROM deployment_diary WHERE engineer_id = :eid",
+        "ion_skill_assessments": "SELECT COUNT(*) FROM ion_skill_assessments WHERE engineer_id = :eid",
+    }
+    blockers = {}
+    for name, stmt in queries.items():
+        count = db.execute(text(stmt), {"eid": engineer_id}).scalar_one()
+        if count:
+            blockers[name] = count
+    return blockers
+
+
+def delete_engineer(
+    db: Session,
+    engineer_id: UUID,
+    current_user_id: Optional[UUID] = None,
+    *,
+    commit: bool = True,
+    exclude_request_id: Optional[UUID] = None,
+) -> None:
     db_engineer = db.get(Engineer, engineer_id)
     if db_engineer is None:
         raise HTTPException(
@@ -600,42 +623,62 @@ def delete_engineer(db: Session, engineer_id: UUID, current_user_id: Optional[UU
     company_id = db_engineer.company_id
     engineer_email = db_engineer.email
 
-    schedule_ids = db.scalars(
-        select(Schedule.schedule_id).where(Schedule.engineer_id == engineer_id)
-    ).all()
+    try:
+        blockers = _engineer_deletion_blockers(db, engineer_id)
+    except Exception:
+        db.rollback()
+        logger.exception("Unable to verify engineer deletion dependencies")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to verify engineer deletion dependencies.",
+        )
+    if blockers:
+        detail = ", ".join(f"{name}={count}" for name, count in blockers.items())
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Engineer cannot be deleted because dependent records exist: {detail}",
+        )
 
-    if schedule_ids:
-        s_id_list = list(schedule_ids)
-        db.execute(text("DELETE FROM travel_arrangements WHERE schedule_id = ANY(:sids)"), {"sids": s_id_list})
-        db.execute(text("DELETE FROM performances WHERE schedule_id = ANY(:sids)"), {"sids": s_id_list})
-        db.execute(text("DELETE FROM missed_schedules WHERE schedule_id = ANY(:sids)"), {"sids": s_id_list})
+    try:
+        db.execute(text("DELETE FROM skills WHERE engineer_id = :eid"), {"eid": engineer_id})
+        db.execute(text("DELETE FROM leaves WHERE engineer_id = :eid"), {"eid": engineer_id})
+        db.execute(text("UPDATE engineer_deletion_requests SET engineer_id = NULL WHERE engineer_id = :eid"), {"eid": engineer_id})
+        request_params = {"eid": engineer_id}
+        request_filter = ""
+        if exclude_request_id:
+            request_filter = " AND request_id != :rid"
+            request_params["rid"] = exclude_request_id
+        db.execute(
+            text(f"DELETE FROM delete_requests WHERE entity_type = 'Engineer' AND entity_id = :eid AND status = 'PENDING'{request_filter}"),
+            request_params,
+        )
+        if engineer_email:
+            db.execute(text("DELETE FROM users WHERE email = :email AND role IN ('Field Engineer', 'Engineer')"), {"email": engineer_email})
+        db.execute(text("DELETE FROM users WHERE engineer_id = :eid AND role IN ('Field Engineer', 'Engineer')"), {"eid": engineer_id})
+        db.execute(text("UPDATE users SET engineer_id = NULL WHERE engineer_id = :eid"), {"eid": engineer_id})
+        db.delete(db_engineer)
 
-    db.execute(text("DELETE FROM skills WHERE engineer_id = :eid"), {"eid": engineer_id})
-    db.execute(text("DELETE FROM visa_details WHERE engineer_id = :eid"), {"eid": engineer_id})
-    db.execute(text("DELETE FROM leaves WHERE engineer_id = :eid"), {"eid": engineer_id})
-    db.execute(text("DELETE FROM schedules WHERE engineer_id = :eid"), {"eid": engineer_id})
-    db.execute(text("DELETE FROM engineer_deletion_requests WHERE engineer_id = :eid AND status = 'PENDING'"), {"eid": engineer_id})
-    db.execute(text("DELETE FROM delete_requests WHERE entity_type = 'Engineer' AND entity_id = :eid AND status = 'PENDING'"), {"eid": engineer_id})
-
-    if engineer_email:
-        db.execute(text("DELETE FROM users WHERE email = :email AND role IN ('Field Engineer', 'Engineer')"), {"email": engineer_email})
-    db.execute(text("DELETE FROM users WHERE engineer_id = :eid AND role IN ('Field Engineer', 'Engineer')"), {"eid": engineer_id})
-    db.execute(text("UPDATE users SET engineer_id = NULL WHERE engineer_id = :eid"), {"eid": engineer_id})
-
-    db.delete(db_engineer)
-    db.commit()
-
-    if current_user_id:
-        log_audit(
-            db=db,
-            user_id=current_user_id,
-            company_id=company_id,
-            action="DELETE",
-            entity_type="Engineer",
-            entity_id=engineer_id,
-            description=f"Engineer deleted: {old_dict.get('engineer_name', '')} ({old_dict.get('orbit_id', '')})",
-            old_values=old_dict,
-            new_values=None
+        if current_user_id:
+            log_audit(
+                db=db,
+                user_id=current_user_id,
+                company_id=company_id,
+                action="DELETE",
+                entity_type="Engineer",
+                entity_id=engineer_id,
+                description=f"Engineer deleted: {old_dict.get('engineer_name', '')} ({old_dict.get('orbit_id', '')})",
+                old_values=old_dict,
+                new_values=None,
+                commit=False,
+            )
+        if commit:
+            db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Engineer deletion failed; transaction rolled back")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Engineer deletion failed; no changes were committed.",
         )
 
 def get_engineer_report_data(

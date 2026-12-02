@@ -21,7 +21,8 @@ from app.services import (
     performance_service,
     leave_service,
     missed_schedule_service,
-    company_service
+    company_service,
+    readiness_service
 )
 from app.services.auth_service import (
     get_current_user,
@@ -682,6 +683,31 @@ def get_engineer_photo(
     raise HTTPException(
         status_code=http_status.HTTP_404_NOT_FOUND,
         detail="Engineer photo image is not stored locally."
+    )
+
+@router.post("/{engineer_id}/training-complete")
+def complete_engineer_training(
+    engineer_id: UUID,
+    skill_id: Optional[UUID] = Query(None, description="Optional Skill UUID to mark ready for primary role"),
+    schedule_id: Optional[UUID] = Query(None, description="Optional training Schedule UUID to mark completed"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Mark an engineer's training complete and update their readiness record:
+      - Sets Skill.ready_for_primary_role = True
+      - Transitions Engineer.status from 'Training' -> 'Active' (Available for deployment)
+      - Marks training schedule 'Completed'
+      - Records audit trail event
+    """
+    enforce_write_permission(current_user)
+    get_engineer_and_verify(db, engineer_id, current_user)
+    return readiness_service.complete_engineer_training_workflow(
+        db=db,
+        engineer_id=engineer_id,
+        skill_id=skill_id,
+        schedule_id=schedule_id,
+        user_id=current_user.user_id
     )
 
 

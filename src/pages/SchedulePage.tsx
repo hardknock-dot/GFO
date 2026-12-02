@@ -23,11 +23,27 @@ import { DatePicker } from '../components/forms/DatePicker';
 import { Modal } from '../components/forms/Modal';
 import { SearchableDropdown } from '../components/forms/SearchableDropdown';
 import type { Schedule, MissedSchedule } from '../types';
-import { Plus, MapPin, Building2, Edit, Trash2, CalendarX, MessageSquare, Info, Star, UserCheck } from 'lucide-react';
+import {
+  Plus,
+  MapPin,
+  Building2,
+  Edit,
+  Trash2,
+  CalendarX,
+  MessageSquare,
+  Info,
+  Star,
+  UserCheck,
+  ShieldCheck,
+  AlertCircle,
+  AlertTriangle,
+} from 'lucide-react';
 import { notifyScheduleCommentAdded } from '../utils/notifications';
 import { AddPerformanceModal } from '../components/common/AddPerformanceModal';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { FindEngineerMatchDrawer } from '../components/engineers/FindEngineerMatchDrawer';
+import { getScheduleReadiness } from '../services/schedule';
+import type { ScheduleReadinessData } from '../services/schedule';
 
 
 export const SchedulePage: React.FC = () => {
@@ -65,6 +81,25 @@ export const SchedulePage: React.FC = () => {
   // Query leaves and visas for cross-module informational indicators
   const { data: leavesRes } = useLeaves({ companyId });
   const { data: visaRes } = useVisa({ companyId });
+
+  // Schedule Readiness & Mobility Inspection State
+  const [readinessModalSchedule, setReadinessModalSchedule] = useState<Schedule | null>(null);
+  const [readinessDetails, setReadinessDetails] = useState<ScheduleReadinessData | null>(null);
+  const [isLoadingReadiness, setIsLoadingReadiness] = useState(false);
+
+  const handleOpenReadinessModal = async (s: Schedule) => {
+    setReadinessModalSchedule(s);
+    setIsLoadingReadiness(true);
+    setReadinessDetails(null);
+    try {
+      const data = await getScheduleReadiness(s.id);
+      setReadinessDetails(data);
+    } catch (e) {
+      console.error('Failed to fetch schedule readiness:', e);
+    } finally {
+      setIsLoadingReadiness(false);
+    }
+  };
 
   // Mutations
   const createScheduleMutation = useCreateSchedule();
@@ -501,6 +536,9 @@ export const SchedulePage: React.FC = () => {
       key: 'readiness',
       header: 'Operational Readiness',
       render: (s) => {
+        const eng = engineersList.find((e) => e.id === s.engineerId);
+        const isTraining = eng?.status === 'Training' || eng?.ready_for_primary_role === false;
+
         const engLeaves = leavesRes?.data?.filter((l) => l.engineerId === s.engineerId) || [];
         const ptoOverlap = engLeaves.find((l) => {
           if (!l.requestedDate || !s.startDate) return false;
@@ -511,26 +549,50 @@ export const SchedulePage: React.FC = () => {
         const hasVisa = engVisas.some(
           (v) => (v.country || '').toLowerCase() === (s.country || '').toLowerCase() && v.status !== 'Expired'
         );
+        const requiresVisa = Boolean(s.country && s.country.trim().toLowerCase() !== (eng?.country || '').trim().toLowerCase());
+
+        const isFullyCleared = !isTraining && (!requiresVisa || hasVisa) && !ptoOverlap;
 
         return (
-          <div className="flex flex-wrap gap-1">
-            {ptoOverlap && (
-              <span
-                title={`PTO scheduled on ${ptoOverlap.requestedDate} during deployment`}
-                className="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200 flex items-center space-x-1"
-              >
-                <Info className="w-3 h-3 text-sky-600 flex-shrink-0" />
-                <span>PTO During Deployment ({ptoOverlap.requestedDate})</span>
-              </span>
-            )}
-            {hasVisa ? (
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                Visa Ready
+          <div
+            className="flex flex-col gap-1 cursor-pointer group"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenReadinessModal(s);
+            }}
+            title="Click to inspect full readiness & mobility report"
+          >
+            {isFullyCleared ? (
+              <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 group-hover:ring-2 group-hover:ring-emerald-400/40 transition-all">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                <span>Full Clearance</span>
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                No Visa
-              </span>
+              <div className="flex flex-wrap gap-1">
+                {isTraining && (
+                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                    <AlertTriangle className="w-3 h-3 text-amber-600" />
+                    <span>In Training</span>
+                  </span>
+                )}
+                {requiresVisa && !hasVisa && (
+                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
+                    <AlertCircle className="w-3 h-3 text-rose-600" />
+                    <span>No Visa</span>
+                  </span>
+                )}
+                {ptoOverlap && (
+                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
+                    <Info className="w-3 h-3 text-sky-600" />
+                    <span>PTO Conflict</span>
+                  </span>
+                )}
+                {requiresVisa && hasVisa && !isTraining && (
+                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span>Visa Ready</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
         );
@@ -817,6 +879,65 @@ export const SchedulePage: React.FC = () => {
               error={formErrors.endDate}
             />
           </div>
+
+          {/* Live Pre-Deployment Readiness & Mobility Inspection */}
+          {(() => {
+            const activeEngId = formData.engineerId || selectedSchedule?.engineerId;
+            const targetEng = engineersList.find((e) => e.id === activeEngId);
+            if (!targetEng) return null;
+
+            const isEngTraining = targetEng.status === 'Training' || targetEng.ready_for_primary_role === false;
+            const engVisas = visaRes?.data?.filter((v) => v.engineerId === activeEngId) || [];
+            const hasCountryVisa = engVisas.some(
+              (v) => (v.country || '').toLowerCase() === (formData.country || '').toLowerCase() && v.status !== 'Expired'
+            );
+            const needsVisa = Boolean(formData.country && formData.country.trim().toLowerCase() !== (targetEng.country || '').trim().toLowerCase());
+
+            const engLeaves = leavesRes?.data?.filter((l) => l.engineerId === activeEngId) || [];
+            const ptoConflict = engLeaves.find((l) => {
+              if (!l.requestedDate || !formData.startDate) return false;
+              return l.requestedDate >= formData.startDate && (!formData.endDate || l.requestedDate <= formData.endDate);
+            });
+
+            return (
+              <div className="p-3.5 rounded-xl border bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center space-x-1.5">
+                    <ShieldCheck className="w-4 h-4 text-indigo-500" />
+                    <span>Pre-Deployment Readiness Check</span>
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    !isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {!isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict ? 'Ready for Deployment' : 'Action / Review Required'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+                  <div className={`p-2 rounded-lg border ${
+                    !isEngTraining ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-amber-50/50 border-amber-200 text-amber-800'
+                  }`}>
+                    <p className="font-semibold">Onboarding &amp; Readiness</p>
+                    <p className="text-[10px] opacity-90">{!isEngTraining ? 'Primary Role Certified' : 'In Training / Incomplete'}</p>
+                  </div>
+                  <div className={`p-2 rounded-lg border ${
+                    !needsVisa || hasCountryVisa ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-rose-50/50 border-rose-200 text-rose-800'
+                  }`}>
+                    <p className="font-semibold">Visa / Work Permit</p>
+                    <p className="text-[10px] opacity-90">{!needsVisa ? 'Domestic / Not Required' : hasCountryVisa ? 'Active Permit Available' : `Missing Visa for ${formData.country}`}</p>
+                  </div>
+                  <div className={`p-2 rounded-lg border ${
+                    !ptoConflict ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-sky-50/50 border-sky-200 text-sky-800'
+                  }`}>
+                    <p className="font-semibold">Leave Availability</p>
+                    <p className="text-[10px] opacity-90">{!ptoConflict ? 'Clear of PTO Conflicts' : `PTO Overlap on ${ptoConflict.requestedDate}`}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="w-full flex flex-col space-y-1.5">
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
@@ -1117,6 +1238,131 @@ export const SchedulePage: React.FC = () => {
         isOpen={isMatchDrawerOpen}
         onClose={() => setIsMatchDrawerOpen(false)}
       />
+
+      {/* Schedule Readiness & Mobility Inspection Modal */}
+      <Modal
+        isOpen={Boolean(readinessModalSchedule)}
+        onClose={() => {
+          setReadinessModalSchedule(null);
+          setReadinessDetails(null);
+        }}
+        title={`Readiness & Mobility Clearance: ${readinessModalSchedule?.engineerName || 'Engineer'}`}
+        subtitle={`Schedule ${readinessModalSchedule?.projectCode || ''} • ${readinessModalSchedule?.siteLocation || readinessModalSchedule?.customerName || ''}`}
+      >
+        <div className="space-y-4">
+          {isLoadingReadiness ? (
+            <div className="p-6 text-center text-xs text-slate-500 animate-pulse">
+              Evaluating engineer certifications, mobility status, travel bookings, and active PTOs...
+            </div>
+          ) : (
+            <>
+              {/* Overall Status Banner */}
+              <div className={`p-4 rounded-xl border flex items-center justify-between ${
+                readinessDetails?.is_ready
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+              }`}>
+                <div className="flex items-center space-x-3">
+                  <ShieldCheck className={`w-6 h-6 ${readinessDetails?.is_ready ? 'text-emerald-600' : 'text-amber-600'}`} />
+                  <div>
+                    <h4 className="font-bold text-sm">
+                      {readinessDetails?.is_ready ? 'Full Operational Clearance' : 'Action Required Prior to Deployment'}
+                    </h4>
+                    <p className="text-xs opacity-80">
+                      {readinessDetails?.is_ready
+                        ? 'All mobility, visa, training, and schedule clearance checks passed.'
+                        : 'Review identified warnings or blockers below.'}
+                    </p>
+                  </div>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                  readinessDetails?.is_ready
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {readinessDetails?.is_ready ? 'CLEARED' : 'NEEDS ATTENTION'}
+                </span>
+              </div>
+
+              {/* Blockers & Warnings */}
+              {readinessDetails?.blockers && readinessDetails.blockers.length > 0 && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl space-y-1">
+                  <p className="text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center space-x-1.5">
+                    <AlertCircle className="w-4 h-4 text-rose-600" />
+                    <span>Deployment Blockers:</span>
+                  </p>
+                  <ul className="list-disc list-inside text-xs text-rose-700 dark:text-rose-400 pl-2 space-y-0.5">
+                    {readinessDetails.blockers.map((b, idx) => (
+                      <li key={idx}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {readinessDetails?.warnings && readinessDetails.warnings.length > 0 && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl space-y-1">
+                  <p className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center space-x-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    <span>Operational Warnings:</span>
+                  </p>
+                  <ul className="list-disc list-inside text-xs text-amber-700 dark:text-amber-400 pl-2 space-y-0.5">
+                    {readinessDetails.warnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Detailed Breakdown Cards */}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                  <span className="text-slate-400 font-medium">Engineer Training / Role</span>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">
+                    {readinessDetails?.details?.engineer_status || 'Active'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">{readinessDetails?.details?.skill_status}</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                  <span className="text-slate-400 font-medium">Visa &amp; Work Permit</span>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">
+                    {readinessDetails?.details?.visa_status || 'N/A'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">Destination: {readinessModalSchedule?.country || 'Domestic'}</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                  <span className="text-slate-400 font-medium">Travel Booking</span>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">
+                    {readinessDetails?.details?.travel_status || 'Pending'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">Flight &amp; itinerary reservation</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                  <span className="text-slate-400 font-medium">Leave &amp; PTO Overlap</span>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">
+                    {readinessDetails?.details?.leave_status || 'Clear'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">Dates: {readinessModalSchedule?.startDate} to {readinessModalSchedule?.endDate || 'Open'}</p>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setReadinessModalSchedule(null);
+                    setReadinessDetails(null);
+                  }}
+                >
+                  Close
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };

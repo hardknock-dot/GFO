@@ -11,8 +11,8 @@ class EngineerStatusChangeRequest(Base):
 
     request_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True, default=uuid.uuid4)
     engineer_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id", ondelete="SET NULL"), nullable=True)
-    requested_by: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
-    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="CASCADE"), nullable=False)
+    requested_by: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("users.user_id", ondelete="RESTRICT"), nullable=False)
+    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=False)
     current_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Active")
     requested_status: Mapped[str] = mapped_column(String(30), nullable=False)
     reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

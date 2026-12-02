@@ -14,7 +14,7 @@ class Engineer(Base):
     goes_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     lam_id: Mapped[Optional[str]] = mapped_column("employee_id", String(50), nullable=True)
     orbit_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    level: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    level: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     date_of_joining: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     primary_tool_type: Mapped[Optional[str]] = mapped_column("primary_tool", String(100), nullable=True)
     lam_experience: Mapped[Optional[str]] = mapped_column("customer_experience", String(100), nullable=True)

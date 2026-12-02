@@ -57,8 +57,9 @@ def log_audit(
     description: Optional[str] = None,
     old_values: Optional[Any] = None,
     new_values: Optional[Any] = None,
-    ip_address: Optional[str] = None
-) -> AuditLog:
+    ip_address: Optional[str] = None,
+    commit: bool = True
+) -> Optional[AuditLog]:
     try:
         clean_old = sanitize_values(old_values)
         clean_new = sanitize_values(new_values)
@@ -77,12 +78,16 @@ def log_audit(
             created_at=datetime.utcnow()
         )
         db.add(audit_entry)
-        db.commit()
-        db.refresh(audit_entry)
+        if commit:
+            db.commit()
+            db.refresh(audit_entry)
+        else:
+            db.flush()
         return audit_entry
     except Exception as e:
         logger.error(f"Failed to record audit log: {e}")
-        db.rollback()
+        if commit:
+            db.rollback()
         return None
 
 def get_audit_logs(

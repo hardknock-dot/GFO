@@ -288,9 +288,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Skyline Orbit Brand Logo above Logout */}
         <div className="px-3 py-2 border-t border-[var(--color-sidebar-border)]/60">
           <div
-            className={`w-full bg-white/95 dark:bg-white/90 rounded-xl flex items-center justify-center p-1.5 shadow-xs border border-black/5 dark:border-white/20 transition-all duration-200 hover:scale-[1.02] ${
-              collapsed && !mobileOpen ? 'h-10 px-1' : 'h-12 px-2.5'
-            }`}
+            className={`w-full bg-white/95 dark:bg-white/90 rounded-xl flex items-center justify-center p-1.5 shadow-xs border border-black/5 dark:border-white/20 transition-all duration-200 hover:scale-[1.02] ${collapsed && !mobileOpen ? 'h-10 px-1' : 'h-12 px-2.5'
+              }`}
             title="Skyline Orbit Semiconductor"
           >
             <img

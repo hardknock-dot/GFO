@@ -2,13 +2,14 @@ import logging
 from typing import Optional, List, Dict, Any
 from uuid import UUID
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_db, verify_local_staging_database
 from app.models.user import User
 from app.services import admin_service, audit_service
 from app.services.auth_service import get_current_user, is_main_admin, enforce_company_isolation
+from app.services.engineer_credential_export_service import batch_provision_and_export_credentials
 
 logger = logging.getLogger(__name__)
 
@@ -103,3 +104,40 @@ def update_user(
     """
     check_main_admin(current_user)
     return admin_service.update_user_admin(db, current_user, user_id, payload)
+
+@router.post("/engineers/export-credentials")
+def export_engineer_credentials(
+    payload: Optional[Dict[str, Any]] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Generate engineer accounts and export credentials to an Excel workbook (Main Admin only).
+    """
+    check_main_admin(current_user)
+    verify_local_staging_database(db)
+    engineer_ids = None
+    company_id = None
+    if payload:
+        if payload.get("engineer_ids"):
+            engineer_ids = [UUID(str(eid)) for eid in payload["engineer_ids"]]
+        if payload.get("company_id"):
+            company_id = UUID(str(payload["company_id"]))
+
+    excel_bytes, summary = batch_provision_and_export_credentials(
+        db=db,
+        admin_user=current_user,
+        engineer_ids=engineer_ids,
+        company_id=company_id
+    )
+
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": "attachment; filename=engineer_credentials_export.xlsx",
+            "X-ORMP-Export-Created": str(summary["created_count"]),
+            "X-ORMP-Export-Skipped": str(summary["skipped_count"])
+        }
+    )
+

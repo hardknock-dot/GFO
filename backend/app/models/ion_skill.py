@@ -21,7 +21,7 @@ class IonSkillExperience(Base):
 
     experience_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True, default=uuid4)
     engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id", ondelete="CASCADE"), nullable=False)
-    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="CASCADE"), nullable=False)
+    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=False)
     where_location: Mapped[str] = mapped_column(Text, nullable=False)
     start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -38,8 +38,8 @@ class IonSkillAssessment(Base):
 
     assessment_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True, default=uuid4)
     experience_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("ion_skill_experiences.experience_id", ondelete="CASCADE"), nullable=False)
-    engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id", ondelete="CASCADE"), nullable=False)
-    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="CASCADE"), nullable=False)
+    engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id", ondelete="RESTRICT"), nullable=False)
+    company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=False)
     tool_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("ion_skill_tools.tool_id", ondelete="RESTRICT"), nullable=False)
     skill_level: Mapped[int] = mapped_column(Integer, nullable=False)
     assessment_comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

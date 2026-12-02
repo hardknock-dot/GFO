@@ -268,10 +268,10 @@ def get_leave_and_verify(db: Session, leave_id: UUID, current_user: User) -> Any
     return lv
 
 def get_travel_and_verify(db: Session, travel_id: UUID, current_user: User) -> Any:
-    from app.models.travel import TravelArrangement
+    from app.models.travel import Travel
     from app.models.schedule import Schedule
     from app.models.engineer import Engineer
-    tr = db.get(TravelArrangement, travel_id)
+    tr = db.get(Travel, travel_id)
     if not tr:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Travel arrangement not found")
     sch = db.get(Schedule, tr.schedule_id)

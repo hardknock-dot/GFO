@@ -1,8 +1,27 @@
 import bcrypt
 import jwt
+import secrets
+import string
 from datetime import datetime, timedelta
 from typing import Optional
 from app.config import settings
+
+def generate_temporary_password(length: int = 16) -> str:
+    """
+    Generate a cryptographically secure, random temporary password.
+    Ensures inclusion of uppercase, lowercase, digits, and special characters.
+    """
+    if length < 12:
+        length = 12
+    specials = "!@#$%^&*()-_=+"
+    alphabet = string.ascii_letters + string.digits + specials
+    while True:
+        pwd = "".join(secrets.choice(alphabet) for _ in range(length))
+        if (any(c.islower() for c in pwd)
+                and any(c.isupper() for c in pwd)
+                and any(c.isdigit() for c in pwd)
+                and any(c in specials for c in pwd)):
+            return pwd
 
 def get_password_hash(password: str) -> str:
     pwd_bytes = password.encode('utf-8')

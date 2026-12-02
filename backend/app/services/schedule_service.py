@@ -11,6 +11,7 @@ from app.models.travel import Travel
 from app.models.performance import Performance
 from app.models.missed_schedule import MissedSchedule
 from app.schemas.schedule import ScheduleCreate, ScheduleUpdate
+from app.services.readiness_service import validate_schedule_readiness_and_mobility
 from fastapi import HTTPException, status
 
 from sqlalchemy.orm import Session, aliased
@@ -241,6 +242,13 @@ def create_schedule(db: Session, engineer_id: UUID, schedule_data: ScheduleCreat
         db_schedule._senior_engineer_name = senior_eng_obj.engineer_name
         db_schedule._senior_engineer_orbit_id = senior_eng_obj.orbit_id
         db_schedule._senior_engineer_goes_by = senior_eng_obj.goes_by
+
+    # Trigger Onboarding-Readiness and Mobility Checks
+    try:
+        db_schedule.readiness_check = validate_schedule_readiness_and_mobility(db, db_schedule, engineer)
+    except Exception:
+        db_schedule.readiness_check = None
+
     return db_schedule
 
 def update_schedule(db: Session, schedule_id: UUID, schedule_data: ScheduleUpdate) -> Schedule:
@@ -353,7 +361,26 @@ def update_schedule(db: Session, schedule_id: UUID, schedule_data: ScheduleUpdat
         db_schedule._senior_engineer_name = None
         db_schedule._senior_engineer_orbit_id = None
         db_schedule._senior_engineer_goes_by = None
+
+    # Trigger Onboarding-Readiness and Mobility Checks
+    try:
+        db_schedule.readiness_check = validate_schedule_readiness_and_mobility(db, db_schedule)
+    except Exception:
+        db_schedule.readiness_check = None
+
     return db_schedule
+
+def get_schedule_readiness(db: Session, schedule_id: UUID) -> Dict[str, Any]:
+    """
+    Get onboarding-readiness and mobility check details for a schedule.
+    """
+    db_schedule = db.get(Schedule, schedule_id)
+    if db_schedule is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Schedule not found"
+        )
+    return validate_schedule_readiness_and_mobility(db, db_schedule)
 
 def delete_schedule(db: Session, schedule_id: UUID) -> None:
     """

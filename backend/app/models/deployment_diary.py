@@ -11,7 +11,7 @@ class DeploymentDiary(Base):
     id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True)
     engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("engineers.engineer_id"), nullable=False)
     company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, ForeignKey("companies.company_id"), nullable=False)
-    schedule_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("schedules.schedule_id"), nullable=True)
+    schedule_id: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, ForeignKey("schedules.schedule_id", ondelete="SET NULL"), nullable=True)
     entry_date: Mapped[date] = mapped_column(Date, nullable=False)
     entry: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

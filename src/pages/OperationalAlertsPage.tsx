@@ -25,7 +25,7 @@ export const OperationalAlertsPage: React.FC = () => {
   const filteredAlerts = (opAlerts || []).filter((alert) => {
     const matchesSeverity = severityFilter === 'All' || alert.severity === severityFilter;
     const matchesType = typeFilter === 'All' || alert.type === typeFilter;
-    
+
     const query = searchQuery.toLowerCase().trim();
     const matchesSearch =
       !query ||
@@ -114,11 +114,10 @@ export const OperationalAlertsPage: React.FC = () => {
               >
                 {/* Visual Accent Indicator */}
                 <div
-                  className={`absolute left-0 top-0 bottom-0 w-1 ${
-                    isWarning ? 'bg-amber-500' : 'bg-blue-500'
-                  }`}
+                  className={`absolute left-0 top-0 bottom-0 w-1 ${isWarning ? 'bg-amber-500' : 'bg-blue-500'
+                    }`}
                 />
-                
+
                 <div className="space-y-2 pl-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center space-x-1.5">
@@ -132,11 +131,10 @@ export const OperationalAlertsPage: React.FC = () => {
                       </span>
                     </div>
                     <span
-                      className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded-full font-bold border flex-shrink-0 ${
-                        isWarning
+                      className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded-full font-bold border flex-shrink-0 ${isWarning
                           ? 'bg-amber-100 text-amber-800 border-amber-200/60 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-900/40'
                           : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-100 dark:text-slate-300 dark:border-slate-200'
-                      }`}
+                        }`}
                     >
                       {alert.type}
                     </span>

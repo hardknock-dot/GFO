@@ -1,0 +1,17 @@
+.env
+.env.*
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+uploads/
+reports/
+generated/
+app/temp_reports/
+app/generated/
+app/uploads/
+tests/
+test_*.py
+scratch/

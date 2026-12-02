@@ -22,7 +22,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:3000"
     ]
-    JWT_SECRET_KEY: str = "ormp_super_secret_signing_key_production_grade_998877!"
+    # Required in every deployment; never fall back to a source-code secret.
+    JWT_SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     # SharePoint / Microsoft Graph Integration Settings
