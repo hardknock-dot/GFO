@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Edit2, Plus, UserX } from 'lucide-react';
+import { Check, Edit2, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Dropdown } from '../components/forms/Dropdown';
@@ -37,6 +37,7 @@ export const SiteAccessPage: React.FC = () => {
   const [selectedAccessLevel, setSelectedAccessLevel] = useState<'READ' | 'WRITE'>('READ');
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
 
   const selectedEligibleUsers = eligibleUsers.filter((candidate) => selectedUsers.includes(candidate.user_id));
@@ -146,17 +147,23 @@ export const SiteAccessPage: React.FC = () => {
   };
 
   const revoke = async (item: SiteAccessAssignment) => {
-    if (!window.confirm(`Revoke site access for ${item.user_name}?`)) return;
+    if (!window.confirm(`Delete site access for ${item.user_name} at ${item.site_code}? This will deactivate the assignment.`)) return;
+    setDeletingId(item.access_id);
+    setError('');
+    setSuccessMessage('');
     try {
       await revokeSiteAccess(item.access_id);
       await load();
+      setSuccessMessage(`Site access deleted for ${item.user_name} at ${item.site_code}.`);
     } catch (err: any) {
       const status = responseStatus(err);
       setError(status === 403
         ? 'You are not authorized to revoke this assignment.'
         : status === 404
           ? 'The site access endpoint is unavailable on the current backend deployment.'
-          : 'Unable to revoke site access.');
+          : 'Unable to delete site access.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -170,7 +177,7 @@ export const SiteAccessPage: React.FC = () => {
     { key: 'access_level', header: 'Access', render: (item) => <span className="font-semibold">{item.access_level}</span> },
     { key: 'is_active', header: 'Status', render: (item) => <span className={item.is_active ? 'text-emerald-600' : 'text-stone-500'}>{item.is_active ? 'Active' : 'Inactive'}</span> },
     { key: 'updated_at', header: 'Updated', render: (item) => new Date(item.updated_at).toLocaleString() },
-    { key: 'actions', header: 'Actions', render: (item) => <div className="flex gap-1"><Button size="sm" variant="ghost" icon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => openEdit(item)}>Edit</Button>{item.is_active && <Button size="sm" variant="ghost" icon={<UserX className="w-3.5 h-3.5" />} onClick={() => void revoke(item)}>Revoke</Button>}</div> },
+    { key: 'actions', header: 'Actions', render: (item) => <div className="flex gap-1"><Button size="sm" variant="ghost" icon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => openEdit(item)}>Edit</Button><Button size="sm" variant="ghost" loading={deletingId === item.access_id} icon={<Trash2 className="w-3.5 h-3.5 text-rose-600" />} onClick={() => void revoke(item)}>Delete</Button></div> },
   ];
 
   return (

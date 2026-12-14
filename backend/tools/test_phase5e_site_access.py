@@ -31,6 +31,7 @@ def test_site_access_routes_are_registered_on_the_application():
     paths = {route.path for route in app.routes}
     assert "/api/sites/access" in paths
     assert "/api/sites/access/eligible-users" in paths
+    assert "/api/sites/access/{access_id}" in paths
 
 
 def test_client_and_viewer_cannot_inspect_assignments(monkeypatch):
@@ -112,3 +113,32 @@ def test_eligible_user_query_requires_active_vishay_association(monkeypatch):
 def test_site_access_service_does_not_duplicate_database_audit_trigger():
     source = Path(__file__).parents[1].joinpath("app", "services", "site_access_service.py").read_text()
     assert "log_audit" not in source
+
+
+def test_delete_site_access_soft_deactivates_and_records_actor(monkeypatch):
+    access_id = uuid4()
+    actor_id = uuid4()
+    access = SimpleNamespace(
+        user_site_access_id=access_id,
+        site_id=uuid4(),
+        is_active=True,
+        updated_by=None,
+        updated_at=None,
+    )
+
+    class FakeDb:
+        def get(self, model, key):
+            return access if key == access_id else None
+
+        def commit(self):
+            return None
+
+        def refresh(self, value):
+            return None
+
+    actor = user("Manager")
+    actor.user_id = actor_id
+    monkeypatch.setattr(site_access_service, "_authorized_admin_for_site", lambda *args, **kwargs: access)
+    site_access_service.revoke_site_access(FakeDb(), actor, access_id)
+    assert access.is_active is False
+    assert access.updated_by == actor_id
