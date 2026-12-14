@@ -14,7 +14,7 @@ from app.models.skill import Skill
 from app.models.leave import Leave
 from app.models.ion_skill import IonSkillTool, IonSkillExperience, IonSkillAssessment
 from app.models.user import User
-from app.services.auth_service import get_user_authorized_company_ids, enforce_company_isolation
+from app.services.auth_service import get_user_authorized_company_ids, enforce_company_isolation, get_authorized_vishay_site_ids, get_vishay_company_ids
 from app.services.engineer_matching import TAXONOMY_MAP
 from app.schemas.client import (
     ClientAuthorizedCompany,
@@ -236,6 +236,24 @@ def get_authorized_scope(
     return validated
 
 
+def _site_scoped_engineers(db: Session, current_user: User, engineers: List[Engineer], scope_cids: List[UUID]) -> List[Engineer]:
+    vishay_ids = get_vishay_company_ids(db, scope_cids)
+    if not vishay_ids:
+        return engineers
+    site_ids = set(get_authorized_vishay_site_ids(db, current_user, scope_cids))
+    return [e for e in engineers if e.company_id not in vishay_ids or e.primary_site_id in site_ids]
+
+
+def _site_scoped_schedules(db: Session, current_user: User, schedules: List[Schedule], scope_cids: List[UUID]) -> List[Schedule]:
+    vishay_ids = get_vishay_company_ids(db, scope_cids)
+    if not vishay_ids:
+        return schedules
+    site_ids = set(get_authorized_vishay_site_ids(db, current_user, scope_cids))
+    engineer_ids = [s.engineer_id for s in schedules]
+    company_by_engineer = {e.engineer_id: e.company_id for e in db.scalars(select(Engineer).where(Engineer.engineer_id.in_(engineer_ids))).all()} if engineer_ids else {}
+    return [s for s in schedules if company_by_engineer.get(s.engineer_id) not in vishay_ids or s.site_id in site_ids]
+
+
 def get_client_authorized_companies(db: Session, current_user: User) -> List[ClientAuthorizedCompany]:
     auth_cids = get_user_authorized_company_ids(db, current_user)
     if not auth_cids:
@@ -290,6 +308,7 @@ def get_client_overview(
     engineers = list(db.scalars(
         select(Engineer).where(Engineer.company_id.in_(scope_cids))
     ).all())
+    engineers = _site_scoped_engineers(db, current_user, engineers, scope_cids)
     eng_id_to_comp = {e.engineer_id: e.company_id for e in engineers}
     eng_ids = list(eng_id_to_comp.keys())
 
@@ -312,6 +331,8 @@ def get_client_overview(
     schedules = list(db.scalars(
         select(Schedule).where(Schedule.engineer_id.in_(eng_ids))
     ).all()) if eng_ids else []
+    schedules = _site_scoped_schedules(db, current_user, schedules, scope_cids)
+    schedules = _site_scoped_schedules(db, current_user, schedules, scope_cids)
 
     # KPI Calculation
     companies_served = len(companies)
@@ -497,6 +518,7 @@ def get_client_workforce(
     engineers = list(db.scalars(
         select(Engineer).where(Engineer.company_id.in_(scope_cids))
     ).all())
+    engineers = _site_scoped_engineers(db, current_user, engineers, scope_cids)
     eng_ids = [e.engineer_id for e in engineers]
 
     # Fetch skills for specific tool capability counts
@@ -554,6 +576,7 @@ def get_client_workforce(
     schedules = list(db.scalars(
         select(Schedule).where(Schedule.engineer_id.in_(eng_ids))
     ).all()) if eng_ids else []
+    schedules = _site_scoped_schedules(db, current_user, schedules, scope_cids)
 
     active_sched_map: Dict[UUID, Schedule] = {}
     for s in schedules:
@@ -657,6 +680,7 @@ def get_client_expertise(
     engineers = list(db.scalars(
         select(Engineer).where(Engineer.company_id.in_(scope_cids))
     ).all())
+    engineers = _site_scoped_engineers(db, current_user, engineers, scope_cids)
     eng_ids = [e.engineer_id for e in engineers]
 
     # 1. Aggregate Standard / LAM Taxonomy
@@ -789,11 +813,13 @@ def get_client_deployments(
     engineers = list(db.scalars(
         select(Engineer).where(Engineer.company_id.in_(scope_cids))
     ).all())
+    engineers = _site_scoped_engineers(db, current_user, engineers, scope_cids)
     eng_ids = [e.engineer_id for e in engineers]
 
     schedules = list(db.scalars(
         select(Schedule).where(Schedule.engineer_id.in_(eng_ids))
     ).all()) if eng_ids else []
+    schedules = _site_scoped_schedules(db, current_user, schedules, scope_cids)
 
     total_deployments = len(schedules)
     completed_cnt = 0
@@ -907,11 +933,13 @@ def get_client_geography(
     engineers = list(db.scalars(
         select(Engineer).where(Engineer.company_id.in_(scope_cids))
     ).all())
+    engineers = _site_scoped_engineers(db, current_user, engineers, scope_cids)
     eng_ids = [e.engineer_id for e in engineers]
 
     schedules = list(db.scalars(
         select(Schedule).where(Schedule.engineer_id.in_(eng_ids))
     ).all()) if eng_ids else []
+    schedules = _site_scoped_schedules(db, current_user, schedules, scope_cids)
 
     country_counts: Dict[str, int] = defaultdict(int)
     total_valid = 0

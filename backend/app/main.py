@@ -7,7 +7,8 @@ from app.routers import (
     performance, leave, missed_schedule, dashboard, operational,
     reports, auth, users, upload, engineer_me, engineer_deletion_requests,
     admin, delete_requests, settings as settings_router, deployment_diary, company_theme,
-    ion_skills, client, weekly_review, tier_progression
+    ion_skills, client, weekly_review, tier_progression, sites,
+    engineer_site_transfer_requests,
 )
 
 # Setup logging
@@ -61,13 +62,20 @@ app.include_router(ion_skills.router, prefix="/api")
 app.include_router(client.router, prefix="/api")
 app.include_router(weekly_review.router, prefix="/api")
 app.include_router(tier_progression.router, prefix="/api")
+app.include_router(sites.router, prefix="/api")
+app.include_router(engineer_site_transfer_requests.router, prefix="/api")
 
 
 from fastapi.responses import JSONResponse
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
-    logger.error(f"Unhandled server error: {exc}", exc_info=True)
+    logger.error(
+        "Unhandled server error on %s %s: %s",
+        request.method,
+        request.url.path,
+        type(exc).__name__,
+    )
     origin = request.headers.get("origin") or "*"
     headers = {
         "Access-Control-Allow-Origin": origin,
@@ -77,7 +85,7 @@ async def global_exception_handler(request, exc):
     }
     return JSONResponse(
         status_code=500,
-        content={"detail": f"An internal server error occurred: {str(exc)}"},
+        content={"detail": "An internal server error occurred"},
         headers=headers
     )
 

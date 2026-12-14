@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.models.engineer import Engineer
+from app.models.schedule import Schedule
 from app.schemas.deployment_diary import (
     DeploymentDiaryCreate,
     DeploymentDiaryUpdate,
@@ -21,7 +22,8 @@ from app.services.auth_service import (
     enforce_company_isolation,
     enforce_write_permission,
     enforce_delete_permission,
-    is_engineer_user
+    is_engineer_user,
+    get_authorized_vishay_site_ids, get_vishay_company_ids, enforce_record_site_access
 )
 from app.services.audit_service import log_audit, object_to_dict
 from app.routers.engineer_me import get_current_engineer_profile
@@ -51,6 +53,7 @@ def read_deployment_diaries(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
 
         target_engineer_id = engineer_id
         if is_engineer_user(current_user):
@@ -68,6 +71,8 @@ def read_deployment_diaries(
             search=search,
             page=page,
             page_size=page_size
+            ,site_ids=get_authorized_vishay_site_ids(db, current_user, scope_cids),
+            vishay_company_ids=get_vishay_company_ids(db, scope_cids)
         )
 
         return PaginatedResponse[DeploymentDiaryResponse](
@@ -98,6 +103,10 @@ def read_single_deployment_diary(
     try:
         diary = deployment_diary_service.get_deployment_diary_by_id(db, diary_id)
         enforce_company_isolation(db, current_user, diary.company_id)
+        eng = db.get(Engineer, diary.engineer_id)
+        if eng:
+            sch = db.get(Schedule, diary.schedule_id) if diary.schedule_id else None
+            enforce_record_site_access(db, current_user, eng.company_id, (sch.site_id if sch else None) or eng.primary_site_id)
         if is_engineer_user(current_user):
             eng = get_current_engineer_profile(db, current_user)
             if diary.engineer_id != eng.engineer_id:
@@ -142,6 +151,10 @@ def create_new_deployment_diary(
             if not eng:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer profile not found")
             enforce_company_isolation(db, current_user, eng.company_id)
+            sch = db.get(Schedule, diary_data.schedule_id) if diary_data.schedule_id else None
+            if sch and sch.engineer_id != eng.engineer_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Schedule does not belong to engineer")
+            enforce_record_site_access(db, current_user, eng.company_id, (sch.site_id if sch else None) or eng.primary_site_id)
             target_company_id = eng.company_id
 
         created = deployment_diary_service.create_deployment_diary(
@@ -186,6 +199,10 @@ def update_existing_deployment_diary(
         enforce_write_permission(current_user)
         diary = deployment_diary_service.get_deployment_diary_by_id(db, diary_id)
         enforce_company_isolation(db, current_user, diary.company_id)
+        eng = db.get(Engineer, diary.engineer_id)
+        sch = db.get(Schedule, diary.schedule_id) if diary.schedule_id else None
+        if eng:
+            enforce_record_site_access(db, current_user, eng.company_id, (sch.site_id if sch else None) or eng.primary_site_id)
 
         if is_engineer_user(current_user):
             eng = get_current_engineer_profile(db, current_user)
@@ -196,6 +213,11 @@ def update_existing_deployment_diary(
                 )
 
         old_dict = object_to_dict(diary)
+        if diary_data.schedule_id is not None:
+            new_sch = db.get(Schedule, diary_data.schedule_id)
+            if not new_sch or new_sch.engineer_id != diary.engineer_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Schedule does not belong to diary engineer")
+            enforce_record_site_access(db, current_user, diary.company_id, new_sch.site_id or eng.primary_site_id)
         updated = deployment_diary_service.update_deployment_diary(db, diary_id, diary_data)
 
         log_audit(
@@ -232,6 +254,10 @@ def delete_existing_deployment_diary(
         enforce_write_permission(current_user)
         diary = deployment_diary_service.get_deployment_diary_by_id(db, diary_id)
         enforce_company_isolation(db, current_user, diary.company_id)
+        eng = db.get(Engineer, diary.engineer_id)
+        sch = db.get(Schedule, diary.schedule_id) if diary.schedule_id else None
+        if eng:
+            enforce_record_site_access(db, current_user, eng.company_id, (sch.site_id if sch else None) or eng.primary_site_id)
 
         if is_engineer_user(current_user):
             eng = get_current_engineer_profile(db, current_user)

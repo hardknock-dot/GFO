@@ -24,11 +24,14 @@ from app.services.tier_progression_service import (
     generate_tier_progression_tasks,
     get_tier_progression_tasks
 )
+from app.services.auth_service import apply_vishay_engineer_site_scope, apply_vishay_schedule_site_scope
 
 def get_weekly_review_summary(
     db: Session,
     company_id: Optional[UUID] = None,
-    review_date: Optional[date] = None
+    review_date: Optional[date] = None,
+    site_ids=None,
+    vishay_company_ids=None
 ) -> WeeklyReviewResponse:
     today = review_date or date.today()
     # Calculate Monday-Sunday of the review week
@@ -41,6 +44,12 @@ def get_weekly_review_summary(
     perf_stmt = select(Performance).join(Schedule, Performance.schedule_id == Schedule.schedule_id).join(Engineer, Schedule.engineer_id == Engineer.engineer_id)
     trv_stmt = select(Travel).join(Schedule, Travel.schedule_id == Schedule.schedule_id).join(Engineer, Schedule.engineer_id == Engineer.engineer_id)
     visa_stmt = select(Visa).join(Engineer, Visa.engineer_id == Engineer.engineer_id)
+
+    eng_stmt = apply_vishay_engineer_site_scope(eng_stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
+    sch_stmt = apply_vishay_schedule_site_scope(sch_stmt, site_ids, vishay_company_ids, Engineer.company_id, Schedule.site_id)
+    perf_stmt = apply_vishay_schedule_site_scope(perf_stmt, site_ids, vishay_company_ids, Engineer.company_id, Schedule.site_id)
+    trv_stmt = apply_vishay_schedule_site_scope(trv_stmt, site_ids, vishay_company_ids, Engineer.company_id, Schedule.site_id)
+    visa_stmt = apply_vishay_engineer_site_scope(visa_stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     if company_id is not None:
         if isinstance(company_id, (list, set, tuple)):

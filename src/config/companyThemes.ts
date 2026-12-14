@@ -275,6 +275,111 @@ export const FIELD_ENGINEER_THEME = {
   statCard4Text: '#FFFFFF',
 };
 
+const COMPANY_IDENTIFIER_THEME_MAP: Record<string, string> = {
+  // UUIDs
+  '11b9d863-b83c-4af3-8db5-b6e773f78235': 'lam',
+  'f81bd16c-2f63-4818-a653-7486fe3f45ec': 'axcelis',
+  '725584e5-1708-40b3-a1d6-3ffbdca21316': 'axcelis',
+  '34d51cd0-fb63-4684-96a3-662477298678': 'vishay',
+  'all-data': 'default',
+  // Company codes / short names / names
+  lam: 'lam',
+  'lam research': 'lam',
+  axcelis: 'axcelis',
+  'axc(ccs)': 'axcelis',
+  axc: 'axcelis',
+  'axcelis(ccs)': 'axcelis',
+  'axcelis(ion)': 'axcelis',
+  'axcelis technologies(ion)': 'axcelis',
+  'axcelis technologies': 'axcelis',
+  vishay: 'vishay',
+  'vishay semiconductor': 'vishay',
+  all: 'default',
+  'master all data': 'default',
+};
+
+/**
+ * Resolve any theme key, company UUID, company code, or company name
+ * to a canonical key in PREDEFINED_THEMES.
+ */
+export function resolveThemeKey(identifier?: string | null): string {
+  if (!identifier) return 'default';
+  const normalized = identifier.trim().toLowerCase();
+  if (!normalized) return 'default';
+  if (PREDEFINED_THEMES[normalized]) return normalized;
+  return COMPANY_IDENTIFIER_THEME_MAP[normalized] || 'default';
+}
+
+export interface CompanyThemeLookup {
+  theme_key?: string | null;
+  company_id?: string | null;
+  id?: string | null;
+  code?: string | null;
+  short_name?: string | null;
+  name?: string | null;
+  company_name?: string | null;
+}
+
+/**
+ * Resolve the effective theme key for a company object, preferring an explicit
+ * valid theme_key and otherwise falling back to UUID, company code, or name.
+ */
+export function resolveCompanyThemeKey(company?: CompanyThemeLookup | null): string {
+  if (!company) return 'default';
+  if (company.theme_key) {
+    const normalizedKey = company.theme_key.trim().toLowerCase();
+    if (PREDEFINED_THEMES[normalizedKey]) return normalizedKey;
+  }
+
+  const candidates = [
+    company.company_id,
+    company.id,
+    company.code,
+    company.short_name,
+    company.name,
+    company.company_name,
+  ];
+  for (const candidate of candidates) {
+    const resolved = resolveThemeKey(candidate);
+    if (resolved !== 'default') return resolved;
+  }
+  return 'default';
+}
+
+/**
+ * Return the Company color token fields corresponding to a theme key or company identifier.
+ */
+export function getThemeCompanyColors(themeKeyOrIdentifier?: string | null) {
+  const key = resolveThemeKey(themeKeyOrIdentifier);
+  const preset = PREDEFINED_THEMES[key] || PREDEFINED_THEMES.default;
+  const isLightPrimary = key === 'axcelis';
+  return {
+    theme_key: key,
+    primaryColor: preset.primary,
+    primaryHover: preset.primaryHover,
+    secondaryColor: preset.secondary,
+    accentColor: preset.accent,
+    accentTransparent:
+      key === 'lam'
+        ? 'rgba(193, 18, 31, 0.15)'
+        : key === 'axcelis'
+          ? 'rgba(162, 210, 255, 0.2)'
+          : key === 'vishay'
+            ? 'rgba(73, 88, 103, 0.15)'
+            : 'rgba(221, 161, 94, 0.15)',
+    backgroundColor: preset.background,
+    cardColor: preset.surface,
+    sidebarColor: preset.sidebarColor,
+    sidebarActiveColor: preset.sidebarActiveColor,
+    textColor: preset.text,
+    textMutedColor: preset.text,
+    textSecondaryAccent: preset.secondary,
+    textOnPrimary: isLightPrimary ? '#1E293B' : '#FFFFFF',
+    textMainReverse: isLightPrimary ? '#1E293B' : '#FFFFFF',
+    borderColor: preset.border,
+  };
+}
+
 export function applyThemePreset(themeKey?: string | null) {
   let isEngineer = false;
   try {
@@ -292,8 +397,8 @@ export function applyThemePreset(themeKey?: string | null) {
     return;
   }
 
-  const key = themeKey && PREDEFINED_THEMES[themeKey] ? themeKey : 'default';
-  const theme = PREDEFINED_THEMES[key];
+  const key = resolveThemeKey(themeKey);
+  const theme = PREDEFINED_THEMES[key] || PREDEFINED_THEMES.default;
   const root = document.documentElement;
 
   // Requirement 10 recommended CSS variables
@@ -468,11 +573,30 @@ export const COMPANY_THEMES: Record<string, CompanyTheme> = {
 export function getCompanyTheme(identifier?: string | null): CompanyTheme {
   if (!identifier) return DEFAULT_THEME;
   const trimmed = identifier.trim().toLowerCase();
-  if (trimmed === 'lam' || identifier === '11b9d863-b83c-4af3-8db5-b6e773f78235') return LAM_THEME;
-  if (trimmed === 'axcelis' || identifier === 'f81bd16c-2f63-4818-a653-7486fe3f45ec' || identifier === '725584e5-1708-40b3-a1d6-3ffbdca21316') return AXCELIS_THEME;
-  if (trimmed === 'vishay' || identifier === '34d51cd0-fb63-4684-96a3-662477298678') return VISHAY_THEME;
+  if (trimmed === '11b9d863-b83c-4af3-8db5-b6e773f78235' || trimmed === 'lam' || trimmed === 'lam research') {
+    return LAM_THEME;
+  }
+  if (trimmed === '725584e5-1708-40b3-a1d6-3ffbdca21316' || trimmed === 'axc(ccs)' || trimmed === 'axcelis(ccs)') {
+    return AXCELIS_CCS_THEME;
+  }
+  if (
+    trimmed === 'f81bd16c-2f63-4818-a653-7486fe3f45ec' ||
+    trimmed === 'axcelis' ||
+    trimmed === 'axc' ||
+    trimmed === 'axcelis(ion)' ||
+    trimmed === 'axcelis technologies(ion)' ||
+    trimmed === 'axcelis technologies'
+  ) {
+    return AXCELIS_THEME;
+  }
+  if (trimmed === '34d51cd0-fb63-4684-96a3-662477298678' || trimmed === 'vishay' || trimmed === 'vishay semiconductor') {
+    return VISHAY_THEME;
+  }
   if (PREDEFINED_THEMES[trimmed]) return presetToCompanyTheme(PREDEFINED_THEMES[trimmed], trimmed);
   if (COMPANY_THEMES[identifier]) return COMPANY_THEMES[identifier];
+  if (COMPANY_THEMES[trimmed]) return COMPANY_THEMES[trimmed];
+  const resolvedKey = resolveThemeKey(trimmed);
+  if (PREDEFINED_THEMES[resolvedKey]) return presetToCompanyTheme(PREDEFINED_THEMES[resolvedKey], resolvedKey);
   return DEFAULT_THEME;
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEngineerDetail, useUpdateEngineer, useEngineers } from '../hooks/useEngineers';
 import { useEngineerMe, useUpdateEngineerMeScheduleComments } from '../hooks/useEngineerSelfService';
@@ -38,6 +38,9 @@ import { CardSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { useAuth } from '../context/AuthContext';
+import { useSite } from '../context/SiteContext';
+import { getSiteCapabilities, type FabWaferCapability } from '../services/sites';
+import { getTransferRequests, type EngineerSiteTransferRequest } from '../services/engineerSiteTransfers';
 
 import type { Skill, Schedule, Visa, Travel, Performance, Leave } from '../types';
 import { EngineerIndividualReportView } from '../components/reports/EngineerIndividualReportView';
@@ -78,14 +81,26 @@ export const EngineerProfilePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, canEdit } = useAuth();
+  const { isVishay, sites, selectedSiteId } = useSite();
 
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
+  const canEditPrimarySite = isVishay && (user?.role === 'Main Admin' || user?.role === 'Global Admin' || user?.role === 'Manager' || user?.role === 'Company Admin');
   const { data: meEngineer } = useEngineerMe();
 
   const engineerId = isEngineerUser && meEngineer ? meEngineer.id : (id || 'eng-101');
   const { data: engineerData, isLoading, isError, refetch } = useEngineerDetail(engineerId);
 
   const engineer = isEngineerUser && meEngineer ? meEngineer : engineerData;
+  const [pendingTransfer, setPendingTransfer] = useState<EngineerSiteTransferRequest | null>(null);
+  useEffect(() => {
+    if (!isVishay || !engineer?.id) {
+      setPendingTransfer(null);
+      return;
+    }
+    getTransferRequests({ status: 'PENDING', page: 1, page_size: 100 })
+      .then((result) => setPendingTransfer(result.items.find((item) => item.engineer_id === engineer.id) || null))
+      .catch(() => setPendingTransfer(null));
+  }, [engineer?.id, isVishay]);
   const targetReportEngineerId = engineer?.id || engineerId;
 
   const isIonEngineer = (engineer?.company_id || (engineer as any)?.companyId) === ION_COMPANY_ID;
@@ -138,6 +153,7 @@ export const EngineerProfilePage: React.FC = () => {
     phoneNumber: '',
     country: '',
     city: '',
+    primarySiteId: '',
   });
   const [engineerFormErrors, setEngineerFormErrors] = useState<Record<string, string>>({});
   const [engineerApiError, setEngineerApiError] = useState<string | null>(null);
@@ -160,6 +176,7 @@ export const EngineerProfilePage: React.FC = () => {
       phoneNumber: engineer.phoneNumber || '',
       country: engineer.country || '',
       city: engineer.city || '',
+      primarySiteId: engineer.primarySiteId || '',
     });
     setEngineerFormErrors({});
     setEngineerApiError(null);
@@ -204,6 +221,7 @@ export const EngineerProfilePage: React.FC = () => {
       country: engineerFormData.country,
       city: engineerFormData.city,
     };
+    if (!isVishay) payload.primarySiteId = engineerFormData.primarySiteId || null;
 
     updateEngineerMutation.mutate(
       { id: engineer.id, data: payload },
@@ -491,7 +509,10 @@ export const EngineerProfilePage: React.FC = () => {
     endDate: '',
     scheduleStatus: 'Upcoming',
     remarks: '',
+    siteId: '',
+    waferSize: '',
   });
+  const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
   const [scheduleFormErrors, setScheduleFormErrors] = useState<Record<string, string>>({});
   const [scheduleApiError, setScheduleApiError] = useState<string | null>(null);
@@ -517,6 +538,18 @@ export const EngineerProfilePage: React.FC = () => {
 
   // Photo Upload Modal state
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!isVishay || !scheduleFormData.siteId) {
+      setSiteCapabilities([]);
+      return () => { active = false; };
+    }
+    getSiteCapabilities(scheduleFormData.siteId)
+      .then((items) => active && setSiteCapabilities(items))
+      .catch(() => active && setSiteCapabilities([]));
+    return () => { active = false; };
+  }, [isVishay, scheduleFormData.siteId]);
 
   if (isLoading) return <CardSkeleton />;
   if (isError || !engineer) return <ErrorState onRetry={refetch} message="Engineer profile could not be retrieved." />;
@@ -677,6 +710,8 @@ export const EngineerProfilePage: React.FC = () => {
       endDate: '',
       scheduleStatus: 'Upcoming',
       remarks: '',
+      siteId: selectedSiteId || '',
+      waferSize: '',
     });
     setScheduleFormErrors({});
     setScheduleApiError(null);
@@ -696,6 +731,8 @@ export const EngineerProfilePage: React.FC = () => {
       endDate: sch.endDate || '',
       scheduleStatus: sch.scheduleStatus || 'Upcoming',
       remarks: sch.remarks || '',
+      siteId: sch.siteId || '',
+      waferSize: sch.waferSize ? String(sch.waferSize) : '',
     });
     setScheduleFormErrors({});
     setScheduleApiError(null);
@@ -717,6 +754,8 @@ export const EngineerProfilePage: React.FC = () => {
     if (!scheduleFormData.supportType.trim()) errors.supportType = 'Support Type is required';
     if (!scheduleFormData.country.trim()) errors.country = 'Country is required';
     if (!scheduleFormData.startDate) errors.startDate = 'Start Date is required';
+    if (isVishay && !selectedSchedule && !scheduleFormData.siteId) errors.siteId = 'Select an authorized schedule site';
+    if (isVishay && !selectedSchedule && !scheduleFormData.waferSize) errors.waferSize = 'Select a supported wafer size';
 
     if (scheduleFormData.startDate && scheduleFormData.endDate) {
       if (new Date(scheduleFormData.endDate) < new Date(scheduleFormData.startDate)) {
@@ -745,6 +784,8 @@ export const EngineerProfilePage: React.FC = () => {
       scheduleStatus: scheduleFormData.scheduleStatus,
       remarks: scheduleFormData.remarks,
       senior_engineer_id: scheduleFormData.seniorEngineerId || null,
+      siteId: scheduleFormData.siteId || null,
+      waferSize: scheduleFormData.waferSize ? Number(scheduleFormData.waferSize) : null,
     };
 
     if (selectedSchedule) {
@@ -1759,6 +1800,17 @@ export const EngineerProfilePage: React.FC = () => {
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     <span>{engineer.country}</span>
                   </span>
+                  {isVishay && (
+                    <span className="flex items-center space-x-1 font-semibold text-[var(--color-primary)]">
+                      <span>Primary site:</span>
+                      <span>{sites.find((site) => site.site_id === engineer.primarySiteId)?.site_code || 'Unassigned'}</span>
+                    </span>
+                  )}
+                  {isVishay && pendingTransfer && (
+                    <span className="font-semibold text-amber-700">
+                      Transfer pending: {pendingTransfer.source_site_code} → {pendingTransfer.destination_site_code}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1801,6 +1853,16 @@ export const EngineerProfilePage: React.FC = () => {
                   >
                     Edit Profile
                   </Button>
+                  {isVishay && !isEngineerUser && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigate(`/engineer-transfers?engineer_id=${engineer.id}`)}
+                      icon={<MapPin className="w-3.5 h-3.5 text-[var(--color-primary)]" />}
+                    >
+                      {pendingTransfer ? 'View Pending Transfer' : 'Request Transfer'}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -2178,6 +2240,22 @@ export const EngineerProfilePage: React.FC = () => {
             />
           </div>
 
+          {isVishay && (
+            <div className="w-full flex flex-col space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Primary Vishay Site</label>
+              <select
+                value={engineerFormData.primarySiteId}
+                onChange={(e) => setEngineerFormData({ ...engineerFormData, primarySiteId: e.target.value })}
+                disabled={isVishay || isEngineerUser || !canEditPrimarySite}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm px-3.5 py-2 disabled:opacity-60"
+              >
+                <option value="">Unassigned / historical</option>
+                {sites.map((site) => <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.country}</option>)}
+              </select>
+              {isVishay && <span className="text-[11px] text-slate-400">Permanent changes must be submitted through the transfer approval workflow.</span>}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <Dropdown
               label="Wafer Size"
@@ -2370,6 +2448,28 @@ export const EngineerProfilePage: React.FC = () => {
             searchPlaceholder="Search senior engineer name or Orbit ID..."
             error={scheduleFormErrors.seniorEngineerId}
           />
+
+          {isVishay && (
+            <div className="grid grid-cols-2 gap-4">
+              <Dropdown
+                label="Schedule Site"
+                value={scheduleFormData.siteId}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, siteId: e.target.value, waferSize: '' })}
+                options={[{ value: '', label: 'Select authorized site' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} — ${site.country}` }))]}
+                error={scheduleFormErrors.siteId}
+                required
+              />
+              <Dropdown
+                label="Wafer Size"
+                value={scheduleFormData.waferSize}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, waferSize: e.target.value })}
+                options={[{ value: '', label: 'Select supported size' }, ...siteCapabilities.map((capability) => ({ value: String(capability.wafer_size_mm), label: `${capability.wafer_size_mm}mm` }))]}
+                disabled={!scheduleFormData.siteId || siteCapabilities.length === 0}
+                error={scheduleFormErrors.waferSize}
+                required
+              />
+            </div>
+          )}
 
           <TextInput
             label="Support Type"

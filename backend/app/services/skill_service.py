@@ -9,11 +9,14 @@ from app.models.skill import Skill
 from app.models.engineer import Engineer
 from app.schemas.skill import SkillCreate, SkillUpdate
 from fastapi import HTTPException, status
+from app.services.auth_service import apply_vishay_engineer_site_scope
 
 def get_skills_paginated(
     db: Session,
     company_id: Optional[Union[UUID, List[UUID]]] = None,
     engineer_id: Optional[UUID] = None,
+    site_ids=None,
+    vishay_company_ids=None,
     search: Optional[str] = None,
     category: Optional[str] = None,
     page: int = 1,
@@ -33,6 +36,8 @@ def get_skills_paginated(
 
     if category:
         conditions.append(Skill.tool_type.ilike(f"%{category}%"))
+
+    stmt = apply_vishay_engineer_site_scope(stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     if search:
         search_pattern = f"%{search.strip()}%"

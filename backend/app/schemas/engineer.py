@@ -30,6 +30,7 @@ def validate_phone_val(v: str | None) -> str | None:
 
 class EngineerCreate(BaseModel):
     company_id: UUID
+    primary_site_id: UUID | None = None
     engineer_name: str
     goes_by: str | None = None
     employee_id: str | None = None
@@ -56,6 +57,7 @@ class EngineerCreate(BaseModel):
 
 class EngineerUpdate(BaseModel):
     company_id: UUID | None = None
+    primary_site_id: UUID | None = None
     engineer_name: str | None = None
     goes_by: str | None = None
     employee_id: str | None = None
@@ -83,6 +85,7 @@ class EngineerUpdate(BaseModel):
 class EngineerResponse(BaseModel):
     engineer_id: UUID
     company_id: UUID
+    primary_site_id: UUID | None = None
     engineer_name: str
     goes_by: str | None = None
     employee_id: str | None = None

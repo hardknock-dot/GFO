@@ -26,12 +26,24 @@ def apply_comp_filter(stmt, col, company_id):
         return stmt.where(col == company_id)
     return stmt
 
+
+def apply_site_filter(stmt, site_ids, vishay_company_ids, schedule_site_col=None):
+    if site_ids is None or not vishay_company_ids:
+        return stmt
+    if schedule_site_col is None:
+        return stmt.where(or_(~Engineer.company_id.in_(vishay_company_ids), Engineer.primary_site_id.in_(site_ids)))
+    return stmt.where(or_(~Engineer.company_id.in_(vishay_company_ids), schedule_site_col.in_(site_ids)))
+
 def get_reports_summary(
     db: Session,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> ReportsSummaryResponse:
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
     company_name = "All Companies"
     if company_id is not None and not isinstance(company_id, (list, set, tuple)):
         comp = db.get(Company, company_id)
@@ -40,10 +52,12 @@ def get_reports_summary(
 
     # Engineers Query
     eng_stmt = apply_comp_filter(select(func.count(Engineer.engineer_id)), Engineer.company_id, company_id)
+    eng_stmt = apply_site_filter(eng_stmt, site_ids, vishay_company_ids)
     total_engineers = db.scalar(eng_stmt) or 0
 
     # Schedules Query
     sch_stmt = apply_comp_filter(select(Schedule).join(Engineer, Schedule.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    sch_stmt = apply_site_filter(sch_stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         sch_stmt = sch_stmt.where(Schedule.start_date >= start_date)
     if end_date:
@@ -57,14 +71,17 @@ def get_reports_summary(
 
     # Skills Query
     sk_stmt = apply_comp_filter(select(func.count(Skill.skill_id)).join(Engineer, Skill.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    sk_stmt = apply_site_filter(sk_stmt, site_ids, vishay_company_ids)
     total_skills = db.scalar(sk_stmt) or 0
 
     # Visas Query
     visa_stmt = apply_comp_filter(select(func.count(Visa.visa_id)).join(Engineer, Visa.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    visa_stmt = apply_site_filter(visa_stmt, site_ids, vishay_company_ids)
     total_visas = db.scalar(visa_stmt) or 0
 
     # Leaves Query
     leave_stmt = apply_comp_filter(select(Leave).join(Engineer, Leave.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    leave_stmt = apply_site_filter(leave_stmt, site_ids, vishay_company_ids)
     if start_date:
         leave_stmt = leave_stmt.where(Leave.requested_date >= start_date)
     if end_date:
@@ -74,6 +91,7 @@ def get_reports_summary(
 
     # Travel Query
     trv_stmt = apply_comp_filter(select(Travel).join(Schedule, Travel.schedule_id == Schedule.schedule_id).join(Engineer, Schedule.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    trv_stmt = apply_site_filter(trv_stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         trv_stmt = trv_stmt.where(Travel.travel_date >= start_date)
     if end_date:
@@ -83,6 +101,7 @@ def get_reports_summary(
 
     # Performance Query
     perf_stmt = apply_comp_filter(select(Performance).join(Schedule, Performance.schedule_id == Schedule.schedule_id).join(Engineer, Schedule.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    perf_stmt = apply_site_filter(perf_stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         perf_stmt = perf_stmt.where(Performance.actual_start_date >= start_date)
     if end_date:
@@ -95,6 +114,7 @@ def get_reports_summary(
 
     # Missed Schedule Query
     ms_stmt = apply_comp_filter(select(MissedSchedule).join(Schedule, MissedSchedule.schedule_id == Schedule.schedule_id).join(Engineer, Schedule.engineer_id == Engineer.engineer_id), Engineer.company_id, company_id)
+    ms_stmt = apply_site_filter(ms_stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         ms_stmt = ms_stmt.where(MissedSchedule.requested_start_date >= start_date)
     if end_date:
@@ -103,7 +123,7 @@ def get_reports_summary(
     total_missed_schedules = len(missed_schedules)
 
     # Operational Alerts Integration
-    alerts = get_company_operational_alerts(db, company_id=company_id)
+    alerts = get_company_operational_alerts(db, company_id=company_id, site_ids=site_ids)
     total_alerts = len(alerts)
     warning_alerts = sum(1 for a in alerts if a.severity == 'warning')
 
@@ -130,8 +150,12 @@ def get_category_report(
     category: str,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> CategoryReportResponse:
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
     company_name = "All Companies"
     if company_id is not None:
         comp = db.get(Company, company_id)
@@ -153,6 +177,7 @@ def get_category_report(
         eng_stmt = select(Engineer)
         if company_id:
             eng_stmt = eng_stmt.where(Engineer.company_id == company_id)
+        eng_stmt = apply_site_filter(eng_stmt, site_ids, vishay_company_ids)
         engineers = list(db.scalars(eng_stmt).all())
         total_count = len(engineers)
 
@@ -164,6 +189,8 @@ def get_category_report(
         if company_id:
             avg_ind_stmt = avg_ind_stmt.where(Engineer.company_id == company_id)
             avg_cust_stmt = avg_cust_stmt.where(Engineer.company_id == company_id)
+        avg_ind_stmt = apply_site_filter(avg_ind_stmt, site_ids, vishay_company_ids)
+        avg_cust_stmt = apply_site_filter(avg_cust_stmt, site_ids, vishay_company_ids)
         avg_ind = db.scalar(avg_ind_stmt)
         avg_cust = db.scalar(avg_cust_stmt)
 
@@ -207,6 +234,7 @@ def get_category_report(
         sch_stmt = select(Schedule, Engineer).join(Engineer, Schedule.engineer_id == Engineer.engineer_id)
         if company_id:
             sch_stmt = sch_stmt.where(Engineer.company_id == company_id)
+        sch_stmt = apply_site_filter(sch_stmt, site_ids, vishay_company_ids, Schedule.site_id)
         if start_date:
             sch_stmt = sch_stmt.where(Schedule.start_date >= start_date)
         if end_date:
@@ -267,6 +295,7 @@ def get_category_report(
         sk_stmt = select(Skill, Engineer).join(Engineer, Skill.engineer_id == Engineer.engineer_id)
         if company_id:
             sk_stmt = sk_stmt.where(Engineer.company_id == company_id)
+        sk_stmt = apply_site_filter(sk_stmt, site_ids, vishay_company_ids)
         results = db.execute(sk_stmt).all()
         total_count = len(results)
 
@@ -324,6 +353,7 @@ def get_category_report(
         visa_stmt = select(Visa, Engineer).join(Engineer, Visa.engineer_id == Engineer.engineer_id)
         if company_id:
             visa_stmt = visa_stmt.where(Engineer.company_id == company_id)
+        visa_stmt = apply_site_filter(visa_stmt, site_ids, vishay_company_ids)
         results = db.execute(visa_stmt).all()
         total_count = len(results)
 
@@ -375,6 +405,7 @@ def get_category_report(
         leave_stmt = select(Leave, Engineer).join(Engineer, Leave.engineer_id == Engineer.engineer_id)
         if company_id:
             leave_stmt = leave_stmt.where(Engineer.company_id == company_id)
+        leave_stmt = apply_site_filter(leave_stmt, site_ids, vishay_company_ids)
         if start_date:
             leave_stmt = leave_stmt.where(Leave.requested_date >= start_date)
         if end_date:
@@ -422,6 +453,7 @@ def get_category_report(
         )
         if company_id:
             trv_stmt = trv_stmt.where(Engineer.company_id == company_id)
+        trv_stmt = apply_site_filter(trv_stmt, site_ids, vishay_company_ids, Schedule.site_id)
         if start_date:
             trv_stmt = trv_stmt.where(Travel.travel_date >= start_date)
         if end_date:
@@ -482,6 +514,7 @@ def get_category_report(
         )
         if company_id:
             perf_stmt = perf_stmt.where(Engineer.company_id == company_id)
+        perf_stmt = apply_site_filter(perf_stmt, site_ids, vishay_company_ids, Schedule.site_id)
         if start_date:
             perf_stmt = perf_stmt.where(Performance.actual_start_date >= start_date)
         if end_date:
@@ -549,6 +582,7 @@ def get_category_report(
         )
         if company_id:
             ms_stmt = ms_stmt.where(Engineer.company_id == company_id)
+        ms_stmt = apply_site_filter(ms_stmt, site_ids, vishay_company_ids, Schedule.site_id)
         if start_date:
             ms_stmt = ms_stmt.where(MissedSchedule.requested_start_date >= start_date)
         if end_date:
@@ -592,7 +626,7 @@ def get_category_report(
         }
 
     elif category_lower in ('operational', 'operational-exceptions', 'alerts', 'exceptions'):
-        alerts = get_company_operational_alerts(db, company_id=company_id)
+        alerts = get_company_operational_alerts(db, company_id=company_id, site_ids=site_ids)
         total_count = len(alerts)
 
         severity_counts: Dict[str, int] = {}
@@ -673,9 +707,10 @@ def export_report_csv(
     category: str,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> str:
-    rep = get_category_report(db, category, company_id, start_date, end_date)
+    rep = get_category_report(db, category, company_id, start_date, end_date, site_ids=site_ids)
     output = io.StringIO()
     writer = csv.writer(output)
 
@@ -696,8 +731,12 @@ def get_feedback_report(
     db: Session,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> Dict[str, Any]:
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
     stmt = select(Performance, Engineer.engineer_name, Company.company_name)\
         .join(Schedule, Performance.schedule_id == Schedule.schedule_id)\
         .join(Engineer, Schedule.engineer_id == Engineer.engineer_id)\
@@ -705,6 +744,7 @@ def get_feedback_report(
     
     if company_id:
         stmt = stmt.where(Engineer.company_id == company_id)
+    stmt = apply_site_filter(stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         stmt = stmt.where(Performance.actual_start_date >= start_date)
     if end_date:
@@ -752,8 +792,12 @@ def get_escalations_report(
     db: Session,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> Dict[str, Any]:
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
     stmt = select(Performance, Engineer.engineer_name, Company.company_name, Schedule.country)\
         .join(Schedule, Performance.schedule_id == Schedule.schedule_id)\
         .join(Engineer, Schedule.engineer_id == Engineer.engineer_id)\
@@ -762,6 +806,7 @@ def get_escalations_report(
 
     if company_id:
         stmt = stmt.where(Engineer.company_id == company_id)
+    stmt = apply_site_filter(stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         stmt = stmt.where(Performance.actual_start_date >= start_date)
     if end_date:
@@ -798,14 +843,19 @@ def get_deployments_by_country_report(
     db: Session,
     company_id: Optional[UUID] = None,
     start_date: Optional[date] = None,
-    end_date: Optional[date] = None
+    end_date: Optional[date] = None,
+    site_ids: Optional[List[UUID]] = None
 ) -> Dict[str, Any]:
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
     stmt = select(Schedule, Engineer.engineer_name, Engineer.engineer_id, Company.company_name)\
         .join(Engineer, Schedule.engineer_id == Engineer.engineer_id)\
         .join(Company, Engineer.company_id == Company.company_id)
 
     if company_id:
         stmt = stmt.where(Engineer.company_id == company_id)
+    stmt = apply_site_filter(stmt, site_ids, vishay_company_ids, Schedule.site_id)
     if start_date:
         stmt = stmt.where(Schedule.start_date >= start_date)
     if end_date:

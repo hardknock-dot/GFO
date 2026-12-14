@@ -15,18 +15,17 @@ interface CompanyThemeSectionProps {
 export const CompanyThemeSection: React.FC<CompanyThemeSectionProps> = ({ companyId, canModify }) => {
   const { currentCompany, updateCompanyThemeState } = useCompany();
   const targetCid = companyId || currentCompany.company_id || currentCompany.id;
+  const isAllData = targetCid === 'all-data';
   const { data: themeData, isLoading } = useCompanyTheme(targetCid);
   const updateMutation = useUpdateCompanyTheme();
 
-  const savedKey = themeData?.theme_key || currentCompany.theme_key || 'default';
+  const savedKey = (isAllData ? currentCompany.theme_key : themeData?.theme_key) || currentCompany.theme_key || 'default';
   const [selectedKey, setSelectedKey] = useState<string>(savedKey);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (themeData?.theme_key) {
-      setSelectedKey(themeData.theme_key);
-    }
-  }, [themeData]);
+    setSelectedKey(savedKey);
+  }, [savedKey, targetCid]);
 
   const hasChanges = selectedKey !== savedKey;
   const currentPreview: ThemePreset = PREDEFINED_THEMES[selectedKey] || PREDEFINED_THEMES.default;
@@ -44,6 +43,12 @@ export const CompanyThemeSection: React.FC<CompanyThemeSectionProps> = ({ compan
 
   const handleSave = () => {
     if (!canModify) return;
+    if (isAllData) {
+      updateCompanyThemeState('all-data', selectedKey);
+      setSuccessMsg('Master All Data theme saved successfully!');
+      setTimeout(() => setSuccessMsg(null), 4000);
+      return;
+    }
     updateMutation.mutate(
       { data: { theme_key: selectedKey }, companyId: targetCid },
       {
@@ -57,7 +62,7 @@ export const CompanyThemeSection: React.FC<CompanyThemeSectionProps> = ({ compan
   };
 
 
-  if (isLoading) {
+  if (isLoading && !isAllData) {
     return (
       <div className="p-6 bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl animate-pulse space-y-4">
         <div className="h-6 bg-[var(--color-border)] rounded w-1/3" />

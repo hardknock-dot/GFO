@@ -2,9 +2,10 @@ import logging
 import os
 import re
 import io
+import json
 import time
 import uuid as uuid_pkg
-from datetime import datetime, date
+from datetime import datetime, date, timedelta, timezone
 from uuid import UUID
 from typing import Optional, List, Dict, Any
 from decimal import Decimal
@@ -20,11 +21,12 @@ from app.models.company import Company
 from app.models.engineer import Engineer
 from app.models.skill import Skill
 from app.models.schedule import Schedule
+from app.models.company_site import CompanySite
 from app.models.visa import Visa
 from app.models.travel import Travel
 from app.models.performance import Performance
 from app.models.leave import Leave
-from app.services.auth_service import get_current_user, enforce_company_isolation, enforce_write_permission
+from app.services.auth_service import get_current_user, enforce_company_isolation, enforce_write_permission, get_authorized_vishay_site_ids, get_vishay_company_ids, is_main_admin, is_vishay_company
 from app.services.audit_service import log_audit
 from app.services import bulk_upload_service
 from app.schemas.bulk_upload import BulkUploadResponse
@@ -36,6 +38,131 @@ router = APIRouter(prefix="/upload", tags=["upload"], dependencies=[Depends(get_
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 TEMP_REPORTS_DIR = "backend/app/temp_reports"
+REPORT_OWNERSHIP_SUFFIX = ".owner.json"
+REPORT_MAX_AGE = timedelta(hours=24)
+
+
+def _report_metadata_path(report_name: str) -> str:
+    clean_name = os.path.basename(report_name)
+    return os.path.join(TEMP_REPORTS_DIR, f"{clean_name}{REPORT_OWNERSHIP_SUFFIX}")
+
+
+def register_report_ownership(report_name: str, user_id: UUID, company_id: UUID, site_ids: List[UUID]) -> None:
+    """Write non-sensitive ownership metadata beside a generated report."""
+    os.makedirs(TEMP_REPORTS_DIR, exist_ok=True)
+    metadata = {
+        "report_name": os.path.basename(report_name),
+        "created_by": str(user_id),
+        "company_id": str(company_id),
+        "site_ids": [str(site_id) for site_id in site_ids],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "expires_at": (datetime.now(timezone.utc) + REPORT_MAX_AGE).isoformat(),
+    }
+    with open(_report_metadata_path(report_name), "w", encoding="utf-8") as metadata_file:
+        json.dump(metadata, metadata_file)
+
+
+def _upload_row_value(row: dict, *names: str):
+    for name in names:
+        value = row.get(normalize_header(name))
+        if value is not None and str(value).strip() != "":
+            return value
+    return None
+
+
+def validate_vishay_upload_rows(
+    db: Session,
+    workbook_bytes: bytes,
+    target_company_id: UUID,
+    module_id: str,
+    authorized_site_ids: List[UUID],
+) -> List[dict]:
+    """Preflight all explicit engineer/schedule/site references in a Vishay upload.
+
+    Errors intentionally avoid returning names, IDs, or other data from records
+    the caller is not authorized to inspect.
+    """
+    if not authorized_site_ids:
+        return [{"row": 0, "field": "site", "error": "No authorized site write scope"}]
+
+    try:
+        workbook = openpyxl.load_workbook(io.BytesIO(workbook_bytes), read_only=True, data_only=True)
+    except Exception:
+        return [{"row": 0, "field": "file", "error": "Upload file could not be validated"}]
+
+    allowed_sites = set(authorized_site_ids)
+    errors: List[dict] = []
+    for worksheet in workbook.worksheets:
+        rows = worksheet.iter_rows(values_only=True)
+        try:
+            headers = next(rows)
+        except StopIteration:
+            continue
+        header_names = [normalize_header(value) for value in headers]
+        if not any(header_names):
+            continue
+
+        for row_number, values in enumerate(rows, start=2):
+            row = {header_names[index]: value for index, value in enumerate(values) if index < len(header_names) and header_names[index]}
+            if not any(value is not None and str(value).strip() for value in row.values()):
+                continue
+
+            engineer = None
+            raw_engineer_id = _upload_row_value(row, "engineer_id", "engineerid", "uuid", "guid")
+            raw_orbit_id = _upload_row_value(row, "orbit_id", "orbitid", "orbit")
+            if raw_engineer_id:
+                try:
+                    engineer = db.get(Engineer, UUID(str(raw_engineer_id).strip()))
+                except (ValueError, TypeError):
+                    errors.append({"row": row_number, "field": "engineer_id", "error": "Invalid engineer reference"})
+            elif raw_orbit_id:
+                engineer = db.scalar(select(Engineer).where(
+                    Engineer.company_id == target_company_id,
+                    func.lower(Engineer.orbit_id) == str(raw_orbit_id).strip().lower(),
+                ))
+
+            if raw_engineer_id or raw_orbit_id:
+                if engineer is None or engineer.company_id != target_company_id:
+                    errors.append({"row": row_number, "field": "engineer", "error": "Engineer reference is not authorized"})
+
+            schedule = None
+            raw_schedule_id = _upload_row_value(row, "schedule_id", "scheduleid")
+            if raw_schedule_id:
+                try:
+                    schedule = db.get(Schedule, UUID(str(raw_schedule_id).strip()))
+                except (ValueError, TypeError):
+                    errors.append({"row": row_number, "field": "schedule_id", "error": "Invalid schedule reference"})
+                if schedule is None:
+                    errors.append({"row": row_number, "field": "schedule", "error": "Schedule reference is not authorized"})
+                else:
+                    schedule_engineer = db.get(Engineer, schedule.engineer_id)
+                    if schedule_engineer is None or schedule_engineer.company_id != target_company_id:
+                        errors.append({"row": row_number, "field": "schedule", "error": "Schedule reference is not authorized"})
+                    elif engineer is not None and schedule.engineer_id != engineer.engineer_id:
+                        errors.append({"row": row_number, "field": "schedule_id", "error": "Schedule and engineer do not match"})
+                    elif schedule.site_id not in allowed_sites:
+                        errors.append({"row": row_number, "field": "schedule_site", "error": "Schedule site is not authorized"})
+
+            raw_site_id = _upload_row_value(row, "site_id", "siteid", "primary_site_id", "primarysiteid", "destination_site_id")
+            supplied_site = None
+            if raw_site_id:
+                try:
+                    supplied_site = db.get(CompanySite, UUID(str(raw_site_id).strip()))
+                except (ValueError, TypeError):
+                    errors.append({"row": row_number, "field": "site_id", "error": "Invalid site reference"})
+                if supplied_site is None or supplied_site.company_id != target_company_id or not supplied_site.is_active:
+                    errors.append({"row": row_number, "field": "site_id", "error": "Site reference is not authorized"})
+                elif supplied_site.site_id not in allowed_sites:
+                    errors.append({"row": row_number, "field": "site_id", "error": "Site reference is not authorized"})
+
+            if schedule is not None and supplied_site is not None and schedule.site_id != supplied_site.site_id:
+                errors.append({"row": row_number, "field": "site_id", "error": "Site does not match schedule"})
+
+            effective_site_id = supplied_site.site_id if supplied_site is not None else (schedule.site_id if schedule is not None else (engineer.primary_site_id if engineer else None))
+            if engineer is not None and effective_site_id not in allowed_sites:
+                errors.append({"row": row_number, "field": "engineer_site", "error": "Engineer site is not authorized"})
+
+    return errors
 
 def parse_date(v):
     if isinstance(v, datetime):
@@ -633,6 +760,34 @@ async def bulk_upload(
         )
 
     enforce_company_isolation(db, current_user, target_company_id)
+    vishay_ids = get_vishay_company_ids(db, [target_company_id])
+    if target_company_id in vishay_ids:
+        # A Vishay bulk write must have an active site scope.  Row-level
+        # engineer/schedule validation below remains authoritative; this guard
+        # prevents an empty site scope from becoming unrestricted upload access.
+        site_ids = get_authorized_vishay_site_ids(db, current_user, [target_company_id], required_level="WRITE")
+        if not site_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No authorized Vishay site write scope")
+    generation_site_ids = site_ids if target_company_id in vishay_ids else []
+
+    # Security preflight runs before creating the upload history row or any
+    # parser-side inserts.  This prevents unauthorized Vishay references from
+    # reaching the module-specific import loops.
+    workbook_bytes = await file.read()
+    await file.seek(0)
+    if target_company_id in vishay_ids:
+        preflight_errors = validate_vishay_upload_rows(
+            db=db,
+            workbook_bytes=workbook_bytes,
+            target_company_id=target_company_id,
+            module_id=module_id,
+            authorized_site_ids=generation_site_ids,
+        )
+        if preflight_errors:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={"message": "Upload contains unauthorized site references", "row_errors": preflight_errors},
+            )
 
     upload_type = "engineers"
     if module_id == "up-skills":
@@ -1130,6 +1285,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -1595,6 +1751,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -2005,6 +2162,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -2440,6 +2598,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -2922,6 +3081,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -3337,6 +3497,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -3820,6 +3981,7 @@ async def bulk_upload(
             report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
             report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
             report_wb.save(report_path)
+            register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
 
             final_status = "COMPLETED"
             if len(errors_list) > 0 or len(duplicates_list) > 0:
@@ -3884,16 +4046,55 @@ async def bulk_upload(
 @router.get("/download-report/{report_name}")
 def download_report(
     report_name: str,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """
     Download a validation report Excel file.
     """
-    # Prevent path traversal
+    enforce_write_permission(current_user)
+    # Prevent path traversal and require an ownership sidecar created by the
+    # upload transaction.  A guessed report filename therefore has no usable
+    # authorization metadata.
     clean_name = os.path.basename(report_name)
     report_path = os.path.join(TEMP_REPORTS_DIR, clean_name)
+    metadata_path = _report_metadata_path(clean_name)
+
+    if clean_name != report_name or not os.path.isfile(metadata_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Validation report not found or expired.")
+
+    try:
+        with open(metadata_path, "r", encoding="utf-8") as metadata_file:
+            metadata = json.load(metadata_file)
+        expires_at = datetime.fromisoformat(metadata["expires_at"])
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) >= expires_at:
+            for expired_path in (report_path, metadata_path):
+                try:
+                    os.remove(expired_path)
+                except FileNotFoundError:
+                    pass
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Validation report not found or expired.")
+
+        owner_id = UUID(str(metadata["created_by"]))
+        company_id = UUID(str(metadata["company_id"]))
+        generation_sites = {UUID(str(site_id)) for site_id in metadata.get("site_ids", [])}
+    except HTTPException:
+        raise
+    except (KeyError, ValueError, TypeError, json.JSONDecodeError):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Validation report not found or expired.")
+
+    if current_user.user_id != owner_id and not is_main_admin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorized to download this report")
+    enforce_company_isolation(db, current_user, company_id)
+
+    if is_vishay_company(db, company_id):
+        current_sites = set(get_authorized_vishay_site_ids(db, current_user, [company_id]))
+        if not generation_sites or not (current_sites & generation_sites):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorized to download this report")
     
-    if not os.path.exists(report_path):
+    if not os.path.isfile(report_path):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Validation report not found or expired."

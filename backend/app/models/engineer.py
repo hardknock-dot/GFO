@@ -1,8 +1,8 @@
 from datetime import date, datetime
 from typing import Optional
 from uuid import UUID
-from sqlalchemy import String, DateTime, Date, Numeric, UUID as SQLAlchemyUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import String, DateTime, Date, ForeignKey, ForeignKeyConstraint, Numeric, UniqueConstraint, UUID as SQLAlchemyUUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 class Engineer(Base):
@@ -10,6 +10,11 @@ class Engineer(Base):
 
     engineer_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, primary_key=True)
     company_id: Mapped[UUID] = mapped_column(SQLAlchemyUUID, nullable=False)
+    primary_site_id: Mapped[Optional[UUID]] = mapped_column(
+        SQLAlchemyUUID,
+        nullable=True,
+        index=True,
+    )
     engineer_name: Mapped[str] = mapped_column(String(150), nullable=False)
     goes_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     lam_id: Mapped[Optional[str]] = mapped_column("employee_id", String(50), nullable=True)
@@ -25,6 +30,15 @@ class Engineer(Base):
     avatar_url: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    primary_site = relationship("CompanySite", back_populates="primary_engineers")
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["company_id", "primary_site_id"],
+            ["company_sites.company_id", "company_sites.site_id"],
+        ),
+        UniqueConstraint("company_id", "engineer_id", name="uq_engineers_company_engineer"),
+    )
 
     @property
     def employee_id(self) -> Optional[str]:

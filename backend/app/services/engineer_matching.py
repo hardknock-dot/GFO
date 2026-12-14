@@ -482,7 +482,9 @@ def evaluate_engineer_match(
 def match_engineers(
     db: Session,
     authorized_company_ids: List[UUID],
-    req: EngineerMatchRequest
+    req: EngineerMatchRequest,
+    authorized_site_ids: Optional[List[UUID]] = None,
+    vishay_company_ids: Optional[set[UUID]] = None
 ) -> EngineerMatchResponse:
     """
     Executes multi-tenant deterministic engineer matching.
@@ -521,6 +523,11 @@ def match_engineers(
         )
     )
     all_engineers = list(db.scalars(engineers_stmt).all())
+    if authorized_site_ids is not None and vishay_company_ids:
+        all_engineers = [
+            e for e in all_engineers
+            if e.company_id not in vishay_company_ids or e.primary_site_id in set(authorized_site_ids)
+        ]
     total_candidates_evaluated = len(all_engineers)
 
     eligible_matches: List[EngineerMatchItem] = []
@@ -538,6 +545,8 @@ def match_engineers(
                 )
             )
         )
+        if authorized_site_ids is not None and vishay_company_ids and eng.company_id in vishay_company_ids:
+            overlap_stmt = overlap_stmt.where(Schedule.site_id.in_(authorized_site_ids))
         overlapping_schedule = db.scalars(overlap_stmt).first()
         if overlapping_schedule is not None:
             # Candidate unavailable due to schedule overlap -> Hard Filter Exclude
@@ -545,7 +554,10 @@ def match_engineers(
 
         # Candidate is eligible! Fetch skills, all schedules, visas
         eng_skills = list(db.scalars(select(Skill).where(Skill.engineer_id == eng.engineer_id)).all())
-        eng_schedules = list(db.scalars(select(Schedule).where(Schedule.engineer_id == eng.engineer_id)).all())
+        schedules_stmt = select(Schedule).where(Schedule.engineer_id == eng.engineer_id)
+        if authorized_site_ids is not None and vishay_company_ids and eng.company_id in vishay_company_ids:
+            schedules_stmt = schedules_stmt.where(Schedule.site_id.in_(authorized_site_ids))
+        eng_schedules = list(db.scalars(schedules_stmt).all())
         eng_visas = list(db.scalars(select(Visa).where(Visa.engineer_id == eng.engineer_id)).all())
 
         match_item = evaluate_engineer_match(

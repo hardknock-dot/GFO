@@ -12,6 +12,8 @@ import { useLeaves } from '../hooks/useLeaves';
 import { useVisa } from '../hooks/useVisa';
 import { useCompany } from '../context/CompanyContext';
 import { useAuth } from '../context/AuthContext';
+import { useSite } from '../context/SiteContext';
+import { getSiteCapabilities, type FabWaferCapability } from '../services/sites';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Table } from '../components/common/Table';
 import type { Column } from '../components/common/Table';
@@ -51,6 +53,7 @@ export const SchedulePage: React.FC = () => {
   const location = useLocation();
   const { currentCompany } = useCompany();
   const { user, canEdit } = useAuth();
+  const { isVishay, sites, selectedSiteId } = useSite();
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const companyId = currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id);
 
@@ -123,7 +126,10 @@ export const SchedulePage: React.FC = () => {
     endDate: '',
     scheduleStatus: 'Upcoming',
     remarks: '',
+    siteId: '',
+    waferSize: '',
   });
+  const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
   // Missed Schedule Mutations & State
   const { data: missedSchedulesRes } = useMissedSchedules({ companyId });
@@ -179,6 +185,8 @@ export const SchedulePage: React.FC = () => {
         endDate: reqEndDate || '',
         scheduleStatus: 'Upcoming',
         remarks: '',
+        siteId: selectedSiteId || '',
+        waferSize: '',
       });
       setFormErrors({});
       setApiError(null);
@@ -207,6 +215,8 @@ export const SchedulePage: React.FC = () => {
       endDate: '',
       scheduleStatus: 'Upcoming',
       remarks: '',
+      siteId: selectedSiteId || '',
+      waferSize: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -227,12 +237,26 @@ export const SchedulePage: React.FC = () => {
       endDate: sch.endDate || '',
       scheduleStatus: sch.scheduleStatus || 'Upcoming',
       remarks: sch.remarks || '',
+      siteId: sch.siteId || '',
+      waferSize: sch.waferSize ? String(sch.waferSize) : '',
     });
     setFormErrors({});
     setApiError(null);
     setSuccessMessage(null);
     setIsModalOpen(true);
   };
+
+  useEffect(() => {
+    let active = true;
+    if (!isVishay || !formData.siteId) {
+      setSiteCapabilities([]);
+      return () => { active = false; };
+    }
+    getSiteCapabilities(formData.siteId)
+      .then((items) => active && setSiteCapabilities(items))
+      .catch(() => active && setSiteCapabilities([]));
+    return () => { active = false; };
+  }, [isVishay, formData.siteId]);
 
   const handleOpenDeleteModal = (sch: Schedule) => {
     setSelectedSchedule(sch);
@@ -250,6 +274,8 @@ export const SchedulePage: React.FC = () => {
     if (!formData.supportType.trim()) errors.supportType = 'Support Type is required';
     if (!formData.country.trim()) errors.country = 'Country is required';
     if (!formData.startDate) errors.startDate = 'Start Date is required';
+    if (isVishay && !selectedSchedule && !formData.siteId) errors.siteId = 'Select an authorized schedule site';
+    if (isVishay && !selectedSchedule && !formData.waferSize) errors.waferSize = 'Select a supported wafer size';
 
     if (formData.startDate && formData.endDate) {
       if (new Date(formData.endDate) < new Date(formData.startDate)) {
@@ -279,6 +305,8 @@ export const SchedulePage: React.FC = () => {
       remarks: formData.remarks,
       senior_engineer_id: formData.seniorEngineerId ? formData.seniorEngineerId : null,
       seniorEngineerId: formData.seniorEngineerId ? formData.seniorEngineerId : null,
+      siteId: formData.siteId || null,
+      waferSize: formData.waferSize ? Number(formData.waferSize) : null,
     };
 
     if (selectedSchedule) {
@@ -826,6 +854,28 @@ export const SchedulePage: React.FC = () => {
             searchPlaceholder="Search senior engineer name or Orbit ID..."
             error={formErrors.seniorEngineerId}
           />
+
+          {isVishay && (
+            <div className="grid grid-cols-2 gap-4">
+              <Dropdown
+                label="Schedule Site"
+                value={formData.siteId}
+                onChange={(e) => setFormData({ ...formData, siteId: e.target.value, waferSize: '' })}
+                options={[{ value: '', label: 'Select authorized site' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} — ${site.country}` }))]}
+                required
+                error={formErrors.siteId}
+              />
+              <Dropdown
+                label="Wafer Size"
+                value={formData.waferSize}
+                onChange={(e) => setFormData({ ...formData, waferSize: e.target.value })}
+                options={[{ value: '', label: 'Select supported size' }, ...siteCapabilities.map((capability) => ({ value: String(capability.wafer_size_mm), label: `${capability.wafer_size_mm}mm` }))]}
+                disabled={!formData.siteId || siteCapabilities.length === 0}
+                required
+                error={formErrors.waferSize}
+              />
+            </div>
+          )}
 
           <TextInput
             label="Support Type"

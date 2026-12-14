@@ -26,7 +26,9 @@ def get_schedules_paginated(
     has_comments: Optional[bool] = None,
     comment_adressal: Optional[bool] = None,
     page: int = 1,
-    page_size: int = 20
+    page_size: int = 20,
+    accessible_site_ids: Optional[List[UUID]] = None,
+    vishay_company_ids: Optional[List[UUID]] = None,
 ) -> Dict[str, Any]:
     SeniorEng = aliased(Engineer)
     stmt = (
@@ -51,6 +53,14 @@ def get_schedules_paginated(
 
     if engineer_id:
         conditions.append(Schedule.engineer_id == engineer_id)
+
+    if vishay_company_ids:
+        conditions.append(
+            or_(
+                ~Engineer.company_id.in_(vishay_company_ids),
+                Schedule.site_id.in_(accessible_site_ids or []),
+            )
+        )
 
     if schedule_status:
         conditions.append(Schedule.schedule_status == schedule_status)
@@ -132,7 +142,12 @@ def get_schedules_paginated(
         "total_pages": total_pages
     }
 
-def get_engineer_schedules(db: Session, engineer_id: UUID) -> List[Schedule]:
+def get_engineer_schedules(
+    db: Session,
+    engineer_id: UUID,
+    accessible_site_ids: Optional[List[UUID]] = None,
+    vishay_company: bool = False,
+) -> List[Schedule]:
     """
     Retrieve all schedule records associated with one engineer from PostgreSQL.
     """
@@ -148,6 +163,8 @@ def get_engineer_schedules(db: Session, engineer_id: UUID) -> List[Schedule]:
         .where(Schedule.engineer_id == engineer_id)
         .order_by(Schedule.start_date.desc())
     )
+    if vishay_company:
+        stmt = stmt.where(Schedule.site_id.in_(accessible_site_ids or []))
     rows = db.execute(stmt).all()
     items = []
     for sch, se_name, se_orb_id, se_goes_by in rows:
@@ -226,6 +243,8 @@ def create_schedule(db: Session, engineer_id: UUID, schedule_data: ScheduleCreat
         country=schedule_data.country,
         fab_city=schedule_data.fab_city,
         fab_site=schedule_data.fab_site,
+        site_id=schedule_data.site_id,
+        wafer_size=schedule_data.wafer_size,
         start_date=schedule_data.start_date,
         end_date=schedule_data.end_date,
         schedule_status=schedule_data.schedule_status or "Upcoming",
@@ -311,6 +330,10 @@ def update_schedule(db: Session, schedule_id: UUID, schedule_data: ScheduleUpdat
         db_schedule.fab_city = schedule_data.fab_city
     if schedule_data.fab_site is not None:
         db_schedule.fab_site = schedule_data.fab_site
+    if "site_id" in schedule_data.model_fields_set:
+        db_schedule.site_id = schedule_data.site_id
+    if "wafer_size" in schedule_data.model_fields_set:
+        db_schedule.wafer_size = schedule_data.wafer_size
     if schedule_data.start_date is not None:
         db_schedule.start_date = schedule_data.start_date
     if schedule_data.end_date is not None:

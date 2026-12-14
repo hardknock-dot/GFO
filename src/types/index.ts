@@ -11,6 +11,7 @@ export type UserRole =
   | 'Viewer'
   | 'Global Admin'
   | 'Company Admin'
+  | 'Fab Manager'
   | 'Resource Manager'
   | 'Field Engineer'
   | 'Client'
@@ -158,6 +159,7 @@ export interface Engineer {
   joinDate: string;
   company_id?: string;
   companyId?: string;
+  primarySiteId?: string | null;
   ready_for_primary_role?: boolean;
   readyForPrimaryRole?: boolean;
 }
@@ -223,6 +225,8 @@ export interface Schedule {
   seniorEngineerOrbitId?: string | null;
   seniorEngineerGoesBy?: string | null;
   assignedEngineers?: AssignedEngineerInfo[];
+  siteId?: string | null;
+  waferSize?: number | null;
 }
 
 export interface Travel {

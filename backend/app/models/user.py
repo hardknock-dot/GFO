@@ -30,6 +30,12 @@ class User(Base):
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=True)
 
     user_companies = relationship("UserCompany", cascade="all, delete-orphan", lazy="selectin")
+    site_access = relationship(
+        "UserSiteAccess",
+        foreign_keys="UserSiteAccess.user_id",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         Index(

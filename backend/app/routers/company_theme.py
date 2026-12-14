@@ -29,6 +29,11 @@ def get_company_theme(
     Retrieve saved Company Theme settings for the authenticated user's company context.
     """
     try:
+        if company_id and company_id.strip().lower() == "all-data":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Aggregated 'all-data' view does not have a persisted company theme."
+            )
         eff_cid = resolve_effective_company_id(db, current_user, company_id)
         
         # Enforce tenant isolation for non-main admins
@@ -69,6 +74,11 @@ def update_company_theme(
                 detail="Forbidden: Only Main Admin can modify company theme settings."
             )
 
+        if company_id and company_id.strip().lower() == "all-data":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot persist company theme for aggregated 'all-data' view."
+            )
         eff_cid = resolve_effective_company_id(db, current_user, company_id)
 
         updated_theme = company_theme_service.update_company_theme(

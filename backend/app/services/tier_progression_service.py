@@ -237,7 +237,8 @@ def generate_tier_progression_tasks(db: Session, company_id: Optional[UUID] = No
 def get_tier_progression_tasks(
     db: Session,
     company_id: Optional[UUID] = None,
-    status_filter: Optional[str] = None
+    status_filter: Optional[str] = None,
+    engineer_ids: Optional[List[UUID]] = None
 ) -> List[ReviewTask]:
     stmt = select(ReviewTask).where(ReviewTask.task_type == "TIER_PROGRESSION")
     if company_id:
@@ -247,6 +248,8 @@ def get_tier_progression_tasks(
             stmt = stmt.where(ReviewTask.company_id == company_id)
     if status_filter:
         stmt = stmt.where(ReviewTask.status == status_filter)
+    if engineer_ids is not None:
+        stmt = stmt.where(ReviewTask.engineer_id.in_(engineer_ids))
 
     return list(db.scalars(stmt.order_by(ReviewTask.created_at.desc())).all())
 

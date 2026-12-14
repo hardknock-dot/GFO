@@ -10,9 +10,19 @@ from app.schemas.travel import TravelResponse, TravelCreate
 from app.schemas.performance import PerformanceResponse, PerformanceCreate
 from app.schemas.missed_schedule import MissedScheduleResponse, MissedScheduleCreate
 from app.services import schedule_service, travel_service, performance_service, missed_schedule_service
-from app.services.auth_service import get_current_user, get_schedule_and_verify, enforce_write_permission, enforce_delete_permission, is_engineer_user
+from app.services.auth_service import (
+    get_current_user,
+    get_schedule_and_verify,
+    enforce_write_permission,
+    enforce_delete_permission,
+    is_engineer_user,
+    get_accessible_site_ids,
+    get_vishay_company_ids,
+    validate_schedule_site_access,
+)
 from app.services.audit_service import log_audit, object_to_dict
 from app.models.user import User
+from app.models.engineer import Engineer
 
 
 logger = logging.getLogger(__name__)
@@ -45,6 +55,7 @@ def read_schedules(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
         res = schedule_service.get_schedules_paginated(
             db=db,
             company_id=validated_cids,
@@ -55,7 +66,9 @@ def read_schedules(
             has_comments=has_comments,
             comment_adressal=comment_adressal,
             page=page,
-            page_size=page_size
+            page_size=page_size,
+            accessible_site_ids=get_accessible_site_ids(db, current_user, "READ", scope_cids),
+            vishay_company_ids=list(get_vishay_company_ids(db, scope_cids)),
         )
         logger.info(
             "DEBUG READ_SCHEDULES: user=%s, company_id_param=%s, validated_cids=%s, comment_adressal=%s, items_returned=%d, total=%d",
@@ -94,7 +107,17 @@ def update_existing_schedule(
                 detail="Forbidden: Engineers are not permitted to edit schedule assignment details."
             )
         enforce_write_permission(current_user)
-        get_schedule_and_verify(db, schedule_id, current_user)
+        schedule = get_schedule_and_verify(db, schedule_id, current_user)
+        if "site_id" in schedule_data.model_fields_set or "wafer_size" in schedule_data.model_fields_set:
+            engineer = db.get(Engineer, schedule.engineer_id)
+            validate_schedule_site_access(
+                db,
+                current_user,
+                engineer.company_id,
+                schedule.site_id,
+                schedule_data.site_id if "site_id" in schedule_data.model_fields_set else schedule.site_id,
+                schedule_data.wafer_size if "wafer_size" in schedule_data.model_fields_set else schedule.wafer_size,
+            )
         return schedule_service.update_schedule(db, schedule_id, schedule_data)
     except HTTPException:
         raise

@@ -11,10 +11,12 @@ export const useCompanyTheme = (companyId?: string) => {
   const { user } = useAuth();
   const { currentCompany } = useCompany();
   const effectiveCid = companyId || user?.currentCompanyId || currentCompany?.company_id || currentCompany?.id;
+  const isAllData = effectiveCid === 'all-data';
 
   return useQuery({
     queryKey: ['company-theme', effectiveCid],
     queryFn: () => getCompanyThemeSettings(effectiveCid),
+    enabled: !!effectiveCid && !isAllData,
     staleTime: 1000 * 60 * 5,
   });
 };

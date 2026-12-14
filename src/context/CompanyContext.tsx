@@ -4,6 +4,8 @@ import { getCompanies } from '../services/company';
 import {
   applyThemePreset,
   applyEngineerTheme,
+  resolveCompanyThemeKey,
+  getThemeCompanyColors,
   DEFAULT_THEME,
   LAM_THEME,
   AXCELIS_THEME,
@@ -167,17 +169,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [selectedCompanyIds, setSelectedCompanyIdsState] = useState<string[]>([]);
 
   const applyCompanyTheme = (company?: Company | null) => {
-    let key = company?.theme_key;
-
-    if (!key) {
-      const cid = company?.company_id || company?.id;
-      if (cid === '11b9d863-b83c-4af3-8db5-b6e773f78235') key = 'lam';
-      else if (cid === 'f81bd16c-2f63-4818-a653-7486fe3f45ec') key = 'axcelis';
-      else if (cid === '725584e5-1708-40b3-a1d6-3ffbdca21316') key = 'axcelis';
-      else if (cid === '34d51cd0-fb63-4684-96a3-662477298678') key = 'vishay';
-      else key = 'default';
-    }
-
+    const key = resolveCompanyThemeKey(company);
     applyThemePreset(key);
   };
 
@@ -186,14 +178,18 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [currentCompany]);
 
   const updateCompanyThemeState = (companyId: string, themeKey: string) => {
+    const colorUpdates = getThemeCompanyColors(themeKey);
+    if (companyId === 'all-data') {
+      localStorage.setItem('ormp_all_data_theme_key', colorUpdates.theme_key);
+    }
     setCompanies((prev) =>
       prev.map((c) =>
-        c.company_id === companyId || c.id === companyId ? { ...c, theme_key: themeKey } : c
+        c.company_id === companyId || c.id === companyId ? { ...c, ...colorUpdates } : c
       )
     );
     setCurrentCompany((prev) => {
       if (prev.company_id === companyId || prev.id === companyId) {
-        const updated = { ...prev, theme_key: themeKey };
+        const updated = { ...prev, ...colorUpdates };
         applyCompanyTheme(updated);
         return updated;
       }
@@ -208,10 +204,15 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Build a unified map of companies preserving all presets and authorized user companies
       const companyMap = new Map<string, Company>();
 
-      // 1. Seed with PRESET_COMPANIES
+      // 1. Seed with PRESET_COMPANIES (hydrating 'all-data' local theme preference if saved)
+      const savedAllDataTheme = localStorage.getItem('ormp_all_data_theme_key');
       PRESET_COMPANIES.forEach((c) => {
         const key = (c.company_id || c.id).toLowerCase();
-        companyMap.set(key, c);
+        if (key === 'all-data' && savedAllDataTheme) {
+          companyMap.set(key, { ...c, ...getThemeCompanyColors(savedAllDataTheme) });
+        } else {
+          companyMap.set(key, c);
+        }
       });
 
       // 2. Overlay companies from backend API
@@ -235,13 +236,25 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
               const key = (compSummary.company_id || compSummary.id || '').toLowerCase();
               if (key && !companyMap.has(key)) {
                 const matchingPreset = PRESET_COMPANIES.find(
-                  (p) => (p.company_id || p.id).toLowerCase() === key
+                  (p) =>
+                    (p.company_id || p.id).toLowerCase() === key ||
+                    (compSummary.short_name && p.code.toLowerCase() === compSummary.short_name.toLowerCase()) ||
+                    (compSummary.company_name && p.name.toLowerCase() === compSummary.company_name.toLowerCase())
                 );
                 if (matchingPreset) {
                   companyMap.set(key, matchingPreset);
                 } else {
+                  const defaultPreset = PRESET_COMPANIES[PRESET_COMPANIES.length - 1];
+                  const resolvedKey = resolveCompanyThemeKey({
+                    company_id: compSummary.company_id,
+                    code: compSummary.short_name,
+                    short_name: compSummary.short_name,
+                    name: compSummary.company_name,
+                    company_name: compSummary.company_name,
+                  });
                   companyMap.set(key, {
-                    ...PRESET_COMPANIES[0],
+                    ...defaultPreset,
+                    ...getThemeCompanyColors(resolvedKey),
                     id: compSummary.company_id,
                     company_id: compSummary.company_id,
                     name: compSummary.company_name,

@@ -8,6 +8,8 @@ class ScheduleCreate(BaseModel):
     country: str
     fab_city: str | None = None
     fab_site: str | None = None
+    site_id: UUID | None = None
+    wafer_size: int | None = None
     start_date: date
     end_date: date | None = None
     schedule_status: str | None = "Upcoming"
@@ -28,6 +30,8 @@ class ScheduleUpdate(BaseModel):
     country: str | None = None
     fab_city: str | None = None
     fab_site: str | None = None
+    site_id: UUID | None = None
+    wafer_size: int | None = None
     start_date: date | None = None
     end_date: date | None = None
     schedule_status: str | None = None
@@ -35,6 +39,8 @@ class ScheduleUpdate(BaseModel):
     comment_adressal: bool | None = None
     comment_status: str | None = None
     owner_id: UUID | None = None
+    site_id: UUID | None = None
+    wafer_size: int | None = None
     senior_engineer_id: UUID | None = None
 
     @model_validator(mode="after")

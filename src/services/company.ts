@@ -1,18 +1,30 @@
 import api from './axios';
 import type { Company } from '../types';
 import { PRESET_COMPANIES } from '../context/CompanyContext';
+import { resolveCompanyThemeKey, getThemeCompanyColors } from '../config/companyThemes';
 
 const mapApiCompanyToFrontend = (apiComp: any): Company => {
+  const defaultPreset = PRESET_COMPANIES[PRESET_COMPANIES.length - 1];
   const preset = PRESET_COMPANIES.find(
     (c) =>
       c.company_id === apiComp.company_id ||
       c.id === apiComp.company_id ||
       c.name.toLowerCase() === apiComp.company_name?.toLowerCase() ||
       c.code.toLowerCase() === apiComp.short_name?.toLowerCase()
-  ) || PRESET_COMPANIES[0];
+  ) || defaultPreset;
+
+  const resolvedThemeKey = resolveCompanyThemeKey({
+    theme_key: apiComp.theme_key,
+    company_id: apiComp.company_id,
+    code: apiComp.short_name,
+    short_name: apiComp.short_name,
+    name: apiComp.company_name,
+    company_name: apiComp.company_name,
+  });
 
   return {
     ...preset,
+    ...getThemeCompanyColors(resolvedThemeKey),
     id: apiComp.company_id,
     name: apiComp.company_name,
     code: apiComp.short_name,
@@ -21,7 +33,7 @@ const mapApiCompanyToFrontend = (apiComp: any): Company => {
     short_name: apiComp.short_name,
     logo: apiComp.logo ? (apiComp.logo.startsWith('http') ? apiComp.logo : preset.logo) : preset.logo,
     is_active: apiComp.is_active !== undefined ? apiComp.is_active : true,
-    theme_key: apiComp.theme_key || preset.theme_key || 'default',
+    theme_key: resolvedThemeKey,
   };
 };
 

@@ -2,7 +2,7 @@ from typing import Optional, List
 from uuid import UUID
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from fastapi import HTTPException, status
 
 from app.models.company import Company
@@ -17,7 +17,7 @@ from app.models.skill import Skill
 from app.schemas.operational import OperationalAlert
 from app.services.company_settings_service import get_or_create_company_settings
 
-def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = None) -> List[OperationalAlert]:
+def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = None, site_ids: Optional[List[UUID]] = None) -> List[OperationalAlert]:
     """
     Derive deterministic operational alerts and exceptions for a company (or Master All Data).
     Strictly prioritizes alerts into P1 Critical, P2 High, P3 Medium, and P4 Routine tiers,
@@ -33,6 +33,10 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Company not found"
                 )
+
+    from app.services.auth_service import get_vishay_company_ids
+    target_company_ids = list(company_id) if isinstance(company_id, (list, set, tuple)) else ([company_id] if company_id else None)
+    vishay_company_ids = get_vishay_company_ids(db, target_company_ids)
 
     # Fetch Companies for company_name lookup
     companies = list(db.scalars(select(Company)).all())
@@ -76,6 +80,22 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
             leave_stmt = leave_stmt.where(Engineer.company_id == company_id)
             missed_stmt = missed_stmt.where(Engineer.company_id == company_id)
             skill_stmt = skill_stmt.where(Engineer.company_id == company_id)
+
+    if vishay_company_ids and site_ids is not None:
+        engineer_site_scope = or_(
+            ~Engineer.company_id.in_(vishay_company_ids),
+            Engineer.primary_site_id.in_(site_ids),
+            Engineer.engineer_id.in_(select(Schedule.engineer_id).where(Schedule.site_id.in_(site_ids))),
+        )
+        schedule_site_scope = or_(~Engineer.company_id.in_(vishay_company_ids), Schedule.site_id.in_(site_ids))
+        eng_stmt = eng_stmt.where(engineer_site_scope)
+        sch_stmt = sch_stmt.where(schedule_site_scope)
+        visa_stmt = visa_stmt.where(engineer_site_scope)
+        trv_stmt = trv_stmt.where(schedule_site_scope)
+        perf_stmt = perf_stmt.where(schedule_site_scope)
+        leave_stmt = leave_stmt.where(engineer_site_scope)
+        missed_stmt = missed_stmt.where(schedule_site_scope)
+        skill_stmt = skill_stmt.where(engineer_site_scope)
 
     engineers = list(db.scalars(eng_stmt).all())
     schedules = list(db.scalars(sch_stmt).all())
@@ -582,7 +602,7 @@ def get_company_operational_alerts(db: Session, company_id: Optional[UUID] = Non
 
     return filtered_alerts
 
-def get_engineer_operational_alerts(db: Session, engineer_id: UUID) -> List[OperationalAlert]:
+def get_engineer_operational_alerts(db: Session, engineer_id: UUID, site_ids: Optional[List[UUID]] = None) -> List[OperationalAlert]:
     """
     Derive deterministic operational alerts for a single engineer.
     """
@@ -593,10 +613,10 @@ def get_engineer_operational_alerts(db: Session, engineer_id: UUID) -> List[Oper
             detail="Engineer not found"
         )
 
-    all_company_alerts = get_company_operational_alerts(db, company_id=eng.company_id)
+    all_company_alerts = get_company_operational_alerts(db, company_id=eng.company_id, site_ids=site_ids)
     return [a for a in all_company_alerts if a.engineer_id == str(engineer_id)]
 
-def get_schedule_operational_alerts(db: Session, schedule_id: UUID) -> List[OperationalAlert]:
+def get_schedule_operational_alerts(db: Session, schedule_id: UUID, site_ids: Optional[List[UUID]] = None) -> List[OperationalAlert]:
     """
     Derive deterministic operational alerts for a single schedule.
     """
@@ -609,5 +629,5 @@ def get_schedule_operational_alerts(db: Session, schedule_id: UUID) -> List[Oper
 
     eng = db.get(Engineer, sch.engineer_id)
     company_id = eng.company_id if eng else None
-    all_company_alerts = get_company_operational_alerts(db, company_id=company_id)
+    all_company_alerts = get_company_operational_alerts(db, company_id=company_id, site_ids=site_ids)
     return [a for a in all_company_alerts if a.schedule_id == str(schedule_id)]

@@ -12,6 +12,7 @@ from app.models.deployment_diary import DeploymentDiary
 from app.models.engineer import Engineer
 from app.models.schedule import Schedule
 from app.schemas.deployment_diary import DeploymentDiaryCreate, DeploymentDiaryUpdate
+from app.services.auth_service import apply_vishay_schedule_site_scope, apply_vishay_engineer_site_scope
 
 def get_active_schedules_for_engineer(
     db: Session,
@@ -81,6 +82,7 @@ def get_deployment_diaries(
     search: Optional[str] = None,
     page: int = 1,
     page_size: int = 20
+    ,site_ids=None, vishay_company_ids=None
 ) -> Dict[str, Any]:
     """
     Retrieve paginated deployment diary records with company isolation and filters.
@@ -110,6 +112,15 @@ def get_deployment_diaries(
 
     if schedule_id:
         conditions.append(DeploymentDiary.schedule_id == schedule_id)
+
+    # Diary rows with a schedule use the schedule's site; rows without one use
+    # the engineer's primary site.  Non-Vishay companies remain unchanged.
+    if site_ids is not None and vishay_company_ids is not None:
+        conditions.append(or_(
+            ~Engineer.company_id.in_(vishay_company_ids),
+            Schedule.site_id.in_(site_ids),
+            and_(DeploymentDiary.schedule_id.is_(None), Engineer.primary_site_id.in_(site_ids)),
+        ))
 
     if entry_date:
         conditions.append(DeploymentDiary.entry_date == entry_date)

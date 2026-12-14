@@ -10,11 +10,14 @@ from app.models.engineer import Engineer
 from app.models.user import User
 from app.schemas.visa import VisaCreate, VisaUpdate, UserOwnerSummary
 from fastapi import HTTPException, status
+from app.services.auth_service import apply_vishay_engineer_site_scope
 
 def get_visa_paginated(
     db: Session,
     company_id: Optional[Union[UUID, List[UUID]]] = None,
     engineer_id: Optional[UUID] = None,
+    site_ids=None,
+    vishay_company_ids=None,
     owner_id: Optional[UUID] = None,
     search: Optional[str] = None,
     comment_status: Optional[str] = None,
@@ -38,6 +41,8 @@ def get_visa_paginated(
 
     if comment_status:
         conditions.append(Visa.comment_status == comment_status)
+
+    stmt = apply_vishay_engineer_site_scope(stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     if search:
         search_pattern = f"%{search.strip()}%"

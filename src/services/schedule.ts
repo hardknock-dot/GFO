@@ -39,6 +39,8 @@ const mapApiScheduleToFrontend = (apiSch: any, engineerName?: string, orbitId?: 
     remarks: apiSch.remarks || '',
     commentStatus: commentStatus,
     commentAdressal: commentAdressal,
+    siteId: apiSch.site_id || apiSch.siteId || null,
+    waferSize: apiSch.wafer_size ?? apiSch.waferSize ?? null,
     startDate: apiSch.start_date || '',
     endDate: apiSch.end_date || '',
 
@@ -190,6 +192,8 @@ export const createSchedule = async (engineerId: string, data: Partial<Schedule>
     schedule_status: data.scheduleStatus || 'Upcoming',
     remarks: data.remarks || null,
     senior_engineer_id: seId !== undefined ? (seId || null) : null,
+    site_id: (data as any).siteId || null,
+    wafer_size: (data as any).waferSize ?? null,
   };
   const res = await api.post(`/engineers/${engineerId}/schedules`, payload);
   return mapApiScheduleToFrontend(res.data);
@@ -205,6 +209,8 @@ export const updateSchedule = async (id: string, data: Partial<Schedule>): Promi
   if (data.endDate !== undefined) payload.end_date = data.endDate || null;
   if (data.scheduleStatus !== undefined) payload.schedule_status = data.scheduleStatus || 'Upcoming';
   if (data.remarks !== undefined) payload.remarks = data.remarks || null;
+  if ((data as any).siteId !== undefined) payload.site_id = (data as any).siteId || null;
+  if ((data as any).waferSize !== undefined) payload.wafer_size = (data as any).waferSize ?? null;
 
   const seId = data.senior_engineer_id !== undefined ? data.senior_engineer_id : (data as any).seniorEngineerId;
   if (seId !== undefined) {

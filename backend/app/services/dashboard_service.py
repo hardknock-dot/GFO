@@ -3,7 +3,7 @@ from uuid import UUID
 from datetime import date, datetime, timedelta
 import calendar
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from fastapi import HTTPException, status
 
 from app.models.company import Company
@@ -24,7 +24,8 @@ from app.schemas.dashboard import (
 def get_dashboard_metrics(
     db: Session,
     company_id: Optional[UUID] = None,
-    company_ids: Optional[List[UUID]] = None
+    company_ids: Optional[List[UUID]] = None,
+    site_ids: Optional[List[UUID]] = None,
 ) -> DashboardMetricsResponse:
     """
     Compute operational dashboard metrics backed by real PostgreSQL data.
@@ -47,6 +48,25 @@ def get_dashboard_metrics(
         sch_stmt = sch_stmt.where(Engineer.company_id.in_(target_cids))
         visa_stmt = visa_stmt.where(Engineer.company_id.in_(target_cids))
         trv_stmt = trv_stmt.where(Engineer.company_id.in_(target_cids))
+
+    from app.services.auth_service import get_vishay_company_ids
+    vishay_company_ids = get_vishay_company_ids(db, list(target_cids) if target_cids is not None else None)
+    if vishay_company_ids and site_ids is not None:
+        engineer_site_scope = or_(
+            ~Engineer.company_id.in_(vishay_company_ids),
+            Engineer.primary_site_id.in_(site_ids),
+            Engineer.engineer_id.in_(
+                select(Schedule.engineer_id).where(Schedule.site_id.in_(site_ids))
+            ),
+        )
+        schedule_site_scope = or_(
+            ~Engineer.company_id.in_(vishay_company_ids),
+            Schedule.site_id.in_(site_ids),
+        )
+        eng_stmt = eng_stmt.where(engineer_site_scope)
+        sch_stmt = sch_stmt.where(schedule_site_scope)
+        visa_stmt = visa_stmt.where(engineer_site_scope)
+        trv_stmt = trv_stmt.where(schedule_site_scope)
 
     engineers = list(db.scalars(eng_stmt).all())
     schedules = list(db.scalars(sch_stmt).all())

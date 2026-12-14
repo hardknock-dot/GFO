@@ -10,12 +10,15 @@ from app.models.schedule import Schedule
 from app.models.engineer import Engineer
 from app.schemas.performance import PerformanceCreate, PerformanceUpdate
 from fastapi import HTTPException, status
+from app.services.auth_service import apply_vishay_schedule_site_scope
 
 def get_performance_paginated(
     db: Session,
     company_id: Optional[Union[UUID, List[UUID]]] = None,
     schedule_id: Optional[UUID] = None,
     engineer_id: Optional[UUID] = None,
+    site_ids=None,
+    vishay_company_ids=None,
     escalation_filter: Optional[bool] = None,
     search: Optional[str] = None,
     page: int = 1,
@@ -39,6 +42,8 @@ def get_performance_paginated(
 
     if engineer_id:
         conditions.append(Schedule.engineer_id == engineer_id)
+
+    stmt = apply_vishay_schedule_site_scope(stmt, site_ids, vishay_company_ids, Engineer.company_id, Schedule.site_id)
 
     if escalation_filter is not None:
         conditions.append(Performance.escalation == escalation_filter)

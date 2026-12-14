@@ -33,11 +33,12 @@ class C11ApplicationCompatibilityTests(unittest.TestCase):
         function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "normalize_username")
         self.assertTrue(any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "lower" for n in ast.walk(function)))
 
-    def test_health_diagnostic_uses_imported_engine(self):
+    def test_health_diagnostic_is_not_exposed(self):
         source = _source("backend/app/routers/health.py")
-        self.assertIn("from app.database import engine, get_db", source)
-        self.assertIn("getattr(engine.url, \"host\", \"\")", source)
-        self.assertIn("getattr(engine.url, \"port\", \"\")", source)
+        self.assertNotIn('@router.get("/diagnostic"', source)
+        self.assertNotIn("get_db_diagnostic", source)
+        self.assertNotIn("server_version", source)
+        self.assertNotIn("is_supabase", source)
 
     def test_legacy_user_deletion_contract_fails_closed(self):
         source = _source("backend/app/routers/users.py")

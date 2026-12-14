@@ -92,6 +92,7 @@ const mapApiEngineerToFrontend = (apiEng: any): Engineer => {
     joinDate: apiEng.date_of_joining || '',
     company_id: apiEng.company_id || apiEng.companyId || '',
     companyId: apiEng.company_id || apiEng.companyId || '',
+    primarySiteId: apiEng.primary_site_id || apiEng.primarySiteId || null,
   };
 };
 
@@ -255,6 +256,7 @@ export const createEngineer = async (data: Partial<Engineer>): Promise<Engineer>
     status: data.status,
     email: data.email || null,
     phone_number: data.phoneNumber || null,
+    primary_site_id: (data as any).primarySiteId || null,
   };
   const response = await api.post('/engineers', payload);
   return mapApiEngineerToFrontend(response.data);
@@ -275,6 +277,7 @@ export const updateEngineer = async (id: string, data: Partial<Engineer>): Promi
     email: data.email || null,
     phone_number: data.phoneNumber || null,
     avatar_url: data.avatarUrl !== undefined ? data.avatarUrl : undefined,
+    primary_site_id: (data as any).primarySiteId ?? null,
   };
   const response = await api.put(`/engineers/${id}`, payload);
   return mapApiEngineerToFrontend(response.data);

@@ -9,11 +9,14 @@ from app.models.leave import Leave
 from app.models.engineer import Engineer
 from app.schemas.leave import LeaveCreate, LeaveUpdate
 from fastapi import HTTPException, status
+from app.services.auth_service import apply_vishay_engineer_site_scope
 
 def get_leaves_paginated(
     db: Session,
     company_id: Optional[Union[UUID, List[UUID]]] = None,
     engineer_id: Optional[UUID] = None,
+    site_ids=None,
+    vishay_company_ids=None,
     status_filter: Optional[str] = None,
     page: int = 1,
     page_size: int = 20
@@ -32,6 +35,8 @@ def get_leaves_paginated(
 
     if status_filter:
         conditions.append(Leave.approval_status == status_filter)
+
+    stmt = apply_vishay_engineer_site_scope(stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     if conditions:
         stmt = stmt.where(and_(*conditions))

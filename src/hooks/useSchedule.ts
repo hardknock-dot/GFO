@@ -12,10 +12,12 @@ import type { Schedule } from '../types';
 import { useCompany } from '../context/CompanyContext';
 
 import { useEffect } from 'react';
+import { useSite } from '../context/SiteContext';
 
 export const useSchedule = (params?: any) => {
   const queryClient = useQueryClient();
   const { currentCompany } = useCompany();
+  const { isVishay, selectedSiteId } = useSite();
   const companyId = currentCompany?.company_id || currentCompany?.id;
   const activeCompanyId = (companyId && companyId !== 'all-data') ? companyId : undefined;
 
@@ -44,8 +46,13 @@ export const useSchedule = (params?: any) => {
   };
 
   const query = useQuery({
-    queryKey: ['schedules', targetCompanyId, engineerId, currentPage, pageSize, search, status, hasComments, commentAdressal],
+    queryKey: ['schedules', targetCompanyId, engineerId, currentPage, pageSize, search, status, hasComments, commentAdressal, selectedSiteId],
     queryFn: () => getSchedules(queryParams),
+    select: (result) => {
+      if (!isVishay || !selectedSiteId) return result;
+      const data = result.data.filter((schedule) => schedule.siteId === selectedSiteId);
+      return { ...result, data, total: data.length, totalPages: data.length ? 1 : 0 };
+    },
     placeholderData: keepPreviousData,
     staleTime: 0,
   });

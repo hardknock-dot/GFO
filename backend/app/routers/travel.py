@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 from typing import Optional, List
 from fastapi import Query
 from app.schemas.pagination import PaginatedResponse
-from app.services.auth_service import enforce_company_isolation
+from app.services.auth_service import enforce_company_isolation, get_authorized_vishay_site_ids, get_vishay_company_ids
 
 router = APIRouter(prefix="/travel", tags=["travel"], dependencies=[Depends(get_current_user)])
 
@@ -36,12 +36,15 @@ def read_travel_arrangements(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
         res = travel_service.get_travel_paginated(
             db=db,
             company_id=validated_cids,
             schedule_id=schedule_id,
             engineer_id=engineer_id,
             search=search,
+            site_ids=get_authorized_vishay_site_ids(db, current_user, scope_cids),
+            vishay_company_ids=get_vishay_company_ids(db, scope_cids),
             page=page,
             page_size=page_size
         )

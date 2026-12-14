@@ -16,6 +16,7 @@ from app.models.performance import Performance
 from app.schemas.engineer import EngineerCreate, EngineerUpdate
 from app.services.audit_service import log_audit, object_to_dict
 from fastapi import HTTPException, status
+from app.services.auth_service import apply_vishay_engineer_site_scope, get_vishay_company_ids
 
 from sqlalchemy.orm import Session
 
@@ -23,7 +24,9 @@ logger = logging.getLogger(__name__)
 
 def get_engineer_filter_options(
     db: Session,
-    company_id: Optional[Union[UUID, List[UUID]]] = None
+    company_id: Optional[Union[UUID, List[UUID]]] = None,
+    site_ids=None,
+    vishay_company_ids=None
 ) -> Dict[str, Any]:
     # 1. Distinct Tool Modules (from engineers.primary_tool_type / primary_tool column)
     tm_stmt = select(Engineer.primary_tool_type).where(
@@ -35,6 +38,7 @@ def get_engineer_filter_options(
             tm_stmt = tm_stmt.where(Engineer.company_id.in_(company_id))
         else:
             tm_stmt = tm_stmt.where(Engineer.company_id == company_id)
+    tm_stmt = apply_vishay_engineer_site_scope(tm_stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     try:
         raw_tms = db.scalars(tm_stmt.distinct()).all()
@@ -56,15 +60,16 @@ def get_engineer_filter_options(
     tool_modules = sorted(list(all_tms), key=lambda s: s.lower())
 
     # 2. Distinct Tool Names (from skills.tool_type and engineers.primary_tool_type)
-    tn_stmt = select(Skill.tool_type).where(
+    tn_stmt = select(Skill.tool_type).join(Engineer, Skill.engineer_id == Engineer.engineer_id).where(
         Skill.tool_type.isnot(None),
         Skill.tool_type != ""
     )
     if company_id:
         if isinstance(company_id, list):
-            tn_stmt = tn_stmt.join(Engineer, Skill.engineer_id == Engineer.engineer_id).where(Engineer.company_id.in_(company_id))
+            tn_stmt = tn_stmt.where(Engineer.company_id.in_(company_id))
         else:
-            tn_stmt = tn_stmt.join(Engineer, Skill.engineer_id == Engineer.engineer_id).where(Engineer.company_id == company_id)
+            tn_stmt = tn_stmt.where(Engineer.company_id == company_id)
+    tn_stmt = apply_vishay_engineer_site_scope(tn_stmt, site_ids, vishay_company_ids, Engineer.company_id, Engineer.primary_site_id)
 
     try:
         raw_tns = db.scalars(tn_stmt.distinct()).all()
@@ -211,7 +216,10 @@ def get_engineers_paginated(
     fab_filter: Optional[str] = None,
     fabs: Optional[List[str]] = None,
     page: int = 1,
-    page_size: int = 20
+    page_size: int = 20,
+    accessible_site_ids: Optional[List[UUID]] = None,
+    vishay_company_ids: Optional[List[UUID]] = None,
+    engineer_id_filter: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     stmt = select(Engineer)
     
@@ -221,6 +229,16 @@ def get_engineers_paginated(
             conditions.append(Engineer.company_id.in_(company_id))
         else:
             conditions.append(Engineer.company_id == company_id)
+
+    if engineer_id_filter is not None:
+        conditions.append(Engineer.engineer_id == engineer_id_filter)
+    if vishay_company_ids:
+        conditions.append(
+            or_(
+                ~Engineer.company_id.in_(vishay_company_ids),
+                Engineer.primary_site_id.in_(accessible_site_ids or []),
+            )
+        )
 
     # 1. Primary Search across name, orbit_id, company_id (cast text), goes_by
     effective_search = q if (q is not None and q.strip()) else search
@@ -489,6 +507,7 @@ def create_engineer(db: Session, engineer_data: EngineerCreate, current_user_id:
     db_engineer = Engineer(
         engineer_id=uuid.uuid4(),
         company_id=engineer_data.company_id,
+        primary_site_id=engineer_data.primary_site_id,
         engineer_name=engineer_data.engineer_name,
         goes_by=engineer_data.goes_by,
         lam_id=engineer_data.employee_id,
@@ -568,6 +587,14 @@ def update_engineer(db: Session, engineer_id: UUID, engineer_data: EngineerUpdat
         db_engineer.email = update_dict["email"]
     if "phone_number" in update_dict:
         db_engineer.phone_number = update_dict["phone_number"]
+    if "primary_site_id" in update_dict:
+        from app.services.auth_service import is_vishay_company
+        if update_dict["primary_site_id"] != db_engineer.primary_site_id and is_vishay_company(db, db_engineer.company_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Permanent Vishay primary-site changes require an approved transfer request.",
+            )
+        db_engineer.primary_site_id = update_dict["primary_site_id"]
 
     db_engineer.updated_at = datetime.utcnow()
     db.commit()

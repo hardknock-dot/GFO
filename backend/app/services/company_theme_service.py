@@ -23,6 +23,24 @@ INITIAL_COMPANY_THEME_MAP = {
     UUID("34d51cd0-fb63-4684-96a3-662477298678"): "vishay",
 }
 
+SHORT_NAME_THEME_MAP = {
+    "lam": "lam",
+    "axcelis": "axcelis",
+    "axc(ccs)": "axcelis",
+    "axc": "axcelis",
+    "vishay": "vishay",
+}
+
+
+def _resolve_initial_theme_key(db: Session, company_id: UUID) -> str:
+    """Resolve initial theme_key by UUID map, falling back to company short_name (code)."""
+    if company_id in INITIAL_COMPANY_THEME_MAP:
+        return INITIAL_COMPANY_THEME_MAP[company_id]
+    comp = db.get(Company, company_id)
+    if comp and comp.short_name:
+        return SHORT_NAME_THEME_MAP.get(comp.short_name.strip().lower(), "default")
+    return "default"
+
 def build_company_theme_response(theme: CompanyThemeSettings) -> CompanyThemeResponse:
     """
     Serialize CompanyThemeSettings into CompanyThemeResponse.
@@ -46,7 +64,7 @@ def get_or_create_company_theme(db: Session, company_id: UUID) -> CompanyThemeSe
     )
 
     if not theme:
-        initial_key = INITIAL_COMPANY_THEME_MAP.get(company_id, "default")
+        initial_key = _resolve_initial_theme_key(db, company_id)
         theme = CompanyThemeSettings(
             company_theme_id=uuid.uuid4(),
             company_id=company_id,
@@ -59,7 +77,7 @@ def get_or_create_company_theme(db: Session, company_id: UUID) -> CompanyThemeSe
         db.refresh(theme)
     elif not theme.theme_key or theme.theme_key not in ALLOWED_THEME_KEYS:
         # Fallback invalid/empty theme_key to default or initial preset
-        initial_key = INITIAL_COMPANY_THEME_MAP.get(company_id, "default")
+        initial_key = _resolve_initial_theme_key(db, company_id)
         theme.theme_key = initial_key
         theme.updated_at = datetime.utcnow()
         db.commit()

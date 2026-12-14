@@ -28,6 +28,7 @@ import { DatePicker } from '../components/forms/DatePicker';
 import { Modal } from '../components/forms/Modal';
 import { useCompany } from '../context/CompanyContext';
 import { useAuth } from '../context/AuthContext';
+import { useSite } from '../context/SiteContext';
 import { FindEngineerMatchDrawer } from '../components/engineers/FindEngineerMatchDrawer';
 import {
   UserPlus,
@@ -51,9 +52,11 @@ export const EngineersPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentCompany } = useCompany();
   const { user, canEdit } = useAuth();
+  const { isVishay, sites } = useSite();
   const isGlobalAdmin = user?.role === 'Main Admin' || user?.role === 'Global Admin';
   const isManager = user?.role === 'Manager' || user?.role === 'Company Admin';
   const canApproveDeletion = isGlobalAdmin || isManager;
+  const canEditPrimarySite = isVishay && (isGlobalAdmin || isManager);
 
   const createEngineerMutation = useCreateEngineer();
   const updateEngineerMutation = useUpdateEngineer();
@@ -114,6 +117,7 @@ export const EngineersPage: React.FC = () => {
     statusReason: '',
     email: '',
     phoneNumber: '',
+    primarySiteId: '',
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -255,6 +259,7 @@ export const EngineersPage: React.FC = () => {
       statusReason: '',
       email: '',
       phoneNumber: '',
+      primarySiteId: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -294,6 +299,7 @@ export const EngineersPage: React.FC = () => {
       statusReason: (engineer as any).statusReason || (engineer as any).resignationReason || (engineer as any).reason || '',
       email: engineer.email || '',
       phoneNumber: engineer.phoneNumber || '',
+      primarySiteId: engineer.primarySiteId || '',
     });
     setFormErrors({});
     setApiError(null);
@@ -351,6 +357,7 @@ export const EngineersPage: React.FC = () => {
       resignationReason: formData.statusReason,
       email: formData.email,
       phoneNumber: formData.phoneNumber,
+      primarySiteId: formData.primarySiteId || null,
     };
 
     if (selectedEngineer) {
@@ -476,6 +483,16 @@ export const EngineersPage: React.FC = () => {
       sortable: true,
       render: (item) => <span className="font-mono text-xs text-slate-500">{item.customerId}</span>,
     },
+    ...(isVishay ? [{
+      key: 'primarySiteId',
+      header: 'Primary Site',
+      sortable: true,
+      render: (item: Engineer) => (
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          {sites.find((site) => site.site_id === item.primarySiteId)?.site_code || 'Unassigned'}
+        </span>
+      ),
+    } as Column<Engineer>] : []),
     {
       key: 'status',
       header: 'Status',
@@ -663,6 +680,11 @@ export const EngineersPage: React.FC = () => {
             {canEdit && (
               <Button icon={<UserPlus className="w-4 h-4" />} onClick={handleOpenAddModal}>
                 Add New Engineer
+              </Button>
+            )}
+            {isVishay && (isGlobalAdmin || isManager || user?.role === 'Fab Manager' || user?.role === 'Ops Executive' || user?.role === 'Resource Manager') && (
+              <Button variant="outline" icon={<MapPin className="w-4 h-4" />} onClick={() => navigate('/engineer-transfers')}>
+                Transfer Requests
               </Button>
             )}
           </div>
@@ -1081,6 +1103,24 @@ export const EngineersPage: React.FC = () => {
               <span>{currentCompany.name} ({currentCompany.code})</span>
             </div>
           </div>
+
+          {isVishay && (
+            <div className="w-full flex flex-col space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Primary Vishay Site
+              </label>
+              <select
+                value={formData.primarySiteId}
+                onChange={(e) => setFormData({ ...formData, primarySiteId: e.target.value })}
+                disabled={!!selectedEngineer || !canEditPrimarySite}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm px-3.5 py-2 disabled:opacity-60"
+              >
+                <option value="">Unassigned / historical</option>
+                {sites.map((site) => <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.country}</option>)}
+              </select>
+              {selectedEngineer && <span className="text-[11px] text-slate-400">Permanent Vishay transfers must be submitted and approved from Transfer Requests.</span>}
+            </div>
+          )}
 
           <TextInput
             label="Engineer Name"

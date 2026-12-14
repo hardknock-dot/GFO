@@ -5,6 +5,7 @@ import { CompanyProvider } from './context/CompanyContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { UserProvider } from './context/UserContext';
+import { SiteProvider } from './context/SiteContext';
 
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
@@ -31,6 +32,8 @@ import { OperationalAlertsPage } from './pages/OperationalAlertsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { UserManagementPage } from './pages/UserManagementPage';
+import { SiteAccessPage } from './pages/SiteAccessPage';
+import { EngineerTransferRequestsPage } from './pages/EngineerTransferRequestsPage';
 import { DeleteRequestsPage } from './pages/DeleteRequestsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -69,7 +72,8 @@ export const App: React.FC = () => {
           <ThemeProvider>
             <AuthProvider>
               <UserProvider>
-                <BrowserRouter>
+                <SiteProvider>
+                  <BrowserRouter>
                   <Routes>
                     {/* Public Authentication Routes */}
                     <Route element={<GuestRoute />}>
@@ -141,6 +145,10 @@ export const App: React.FC = () => {
                           {/* Administrative access: user management, audit & settings */}
                           <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin']} />}>
                             <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/site-access" element={<SiteAccessPage />} />
+                          </Route>
+                          <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Fab Manager', 'Ops Executive']} />}>
+                            <Route path="/engineer-transfers" element={<EngineerTransferRequestsPage />} />
                           </Route>
                           <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin']} />}>
                             <Route path="/users" element={<UserManagementPage defaultTab="users" />} />
@@ -157,7 +165,8 @@ export const App: React.FC = () => {
                       </Route>
                     </Route>
                   </Routes>
-                </BrowserRouter>
+                  </BrowserRouter>
+                </SiteProvider>
               </UserProvider>
             </AuthProvider>
           </ThemeProvider>

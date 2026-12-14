@@ -7,7 +7,7 @@ from uuid import UUID
 from app.database import get_db
 from app.schemas.dashboard import DashboardMetricsResponse
 from app.services import dashboard_service
-from app.services.auth_service import get_current_user, enforce_company_isolation
+from app.services.auth_service import get_current_user, enforce_company_isolation, get_authorized_vishay_site_ids
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
@@ -31,4 +31,5 @@ def get_dashboard(
         target_cids = [company_id]
 
     validated_cids = enforce_company_isolation(db, current_user, target_cids)
-    return dashboard_service.get_dashboard_metrics(db, company_ids=validated_cids)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, validated_cids)
+    return dashboard_service.get_dashboard_metrics(db, company_ids=validated_cids, site_ids=site_ids)

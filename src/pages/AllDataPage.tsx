@@ -76,20 +76,20 @@ export const AllDataPage: React.FC = () => {
             className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200"
           />
           <div>
-            <p className="font-semibold text-slate-900 dark:text-white hover:underline">{item.name}</p>
-            <p className="text-[11px] text-slate-400">{item.email}</p>
+            <p className="font-semibold text-[var(--color-text-primary)] hover:underline">{item.name}</p>
+            <p className="text-[11px] text-[var(--color-text-secondary)]">{item.email}</p>
           </div>
         </div>
       ),
     },
-    { key: 'orbitId', header: 'Orbit ID', sortable: true, render: (i) => <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">{i.orbitId}</span> },
-    { key: 'customerId', header: 'Customer Ref', sortable: true, render: (i) => <span className="font-mono text-xs text-slate-500">{i.customerId}</span> },
+    { key: 'orbitId', header: 'Orbit ID', sortable: true, render: (i) => <span className="font-mono text-xs px-2 py-0.5 rounded bg-[var(--color-accent-soft)] text-[var(--color-primary)] font-semibold">{i.orbitId}</span> },
+    { key: 'customerId', header: 'Customer Ref', sortable: true, render: (i) => <span className="font-mono text-xs text-[var(--color-text-secondary)]">{i.customerId}</span> },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
       render: (i) => (
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--color-accent-soft)] text-[var(--color-text-primary)] border border-[var(--color-border)]">
           {i.status}
         </span>
       ),
@@ -223,11 +223,11 @@ export const AllDataPage: React.FC = () => {
       </div>
 
       {/* Control Bar: Global Search & Company Selector */}
-      <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <GlobalSearch onSearch={(q) => setSearch(q)} placeholder="Search across all engineers, fab sites, project codes, flight numbers, or tools..." />
 
         <div className="w-full sm:w-48 flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-slate-400 flex-shrink-0" />
+          <Filter className="w-4 h-4 text-[var(--color-text-secondary)] flex-shrink-0" />
           <Dropdown
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
@@ -237,7 +237,7 @@ export const AllDataPage: React.FC = () => {
       </div>
 
       {/* Module Navigation Tabs */}
-      <div className="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto pb-0.5">
+      <div className="flex items-center space-x-2 border-b border-[var(--color-border)] overflow-x-auto pb-0.5">
         {moduleTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeModule === tab.id;
@@ -247,8 +247,8 @@ export const AllDataPage: React.FC = () => {
               onClick={() => setActiveModule(tab.id as any)}
               className={`flex items-center space-x-2 px-4 py-3 text-xs font-semibold border-b-2 transition-all duration-150 whitespace-nowrap ${
                 isActive
-                  ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white bg-white dark:bg-slate-900 rounded-t-lg shadow-xs'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+                  ? 'border-[var(--color-primary)] text-[var(--color-primary)] bg-[var(--color-card)] rounded-t-lg shadow-xs'
+                  : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
               <Icon className="w-4 h-4" />

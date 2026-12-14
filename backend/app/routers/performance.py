@@ -15,7 +15,7 @@ from typing import Optional, List
 from fastapi import Query
 from app.schemas.pagination import PaginatedResponse
 from app.schemas.performance import PerformanceCreate, PerformanceResponse, PerformanceUpdate
-from app.services.auth_service import get_schedule_and_verify, enforce_company_isolation
+from app.services.auth_service import get_schedule_and_verify, enforce_company_isolation, get_authorized_vishay_site_ids, get_vishay_company_ids
 
 router = APIRouter(prefix="/performance", tags=["performance"], dependencies=[Depends(get_current_user)])
 
@@ -38,6 +38,7 @@ def read_performances(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
         res = performance_service.get_performance_paginated(
             db=db,
             company_id=validated_cids,
@@ -45,6 +46,8 @@ def read_performances(
             engineer_id=engineer_id,
             escalation_filter=escalation,
             search=search,
+            site_ids=get_authorized_vishay_site_ids(db, current_user, scope_cids),
+            vishay_company_ids=get_vishay_company_ids(db, scope_cids),
             page=page,
             page_size=page_size
         )

@@ -22,10 +22,12 @@ import {
   ShieldAlert,
   Search,
   X,
+  MapPin,
 } from 'lucide-react';
 import { switchCompanyTenant } from '../../services/company';
 import type { OperationalAlert } from '../../services/operational';
 import type { Company } from '../../types';
+import { useSite } from '../../context/SiteContext';
 
 interface HeaderProps {
   collapsed?: boolean;
@@ -35,6 +37,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ collapsed = false, onToggleMobileSidebar }) => {
   const { currentCompany, companies, setCompany, reloadCompanies } = useCompany();
   const { user, logout, selectCompany, refreshUser } = useAuth();
+  const { isVishay, sites, selectedSiteId, setSelectedSiteId, isLoading: sitesLoading } = useSite();
   const navigate = useNavigate();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -212,6 +215,24 @@ export const Header: React.FC<HeaderProps> = ({ collapsed = false, onToggleMobil
             </div>
           )}
         </div>
+
+        {isVishay && (
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1.5 max-w-[180px]">
+            <MapPin className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" />
+            <select
+              aria-label="Vishay site"
+              value={selectedSiteId || ''}
+              onChange={(event) => setSelectedSiteId(event.target.value || null)}
+              disabled={sitesLoading || sites.length === 0}
+              className="bg-transparent text-xs font-semibold text-[var(--color-text-primary)] outline-none max-w-[135px]"
+            >
+              {sites.length === 0 && <option value="">No authorized sites</option>}
+              {sites.map((site) => (
+                <option key={site.site_id} value={site.site_id}>{site.site_code} · {site.country}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Global Center Search */}
@@ -371,6 +392,33 @@ export const Header: React.FC<HeaderProps> = ({ collapsed = false, onToggleMobil
                 >
                   <Users className="w-4 h-4 text-[var(--color-primary)]" />
                   <span>User Management</span>
+                </button>
+              )}
+
+              {/* Site Access (Vishay administrators only) */}
+              {(['Main Admin', 'Global Admin', 'Manager', 'Company Admin'] as string[]).includes(user?.role || '') && (
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    navigate('/site-access');
+                  }}
+                  className="w-full text-left px-3.5 py-2 hover:bg-[var(--color-card)] flex items-center space-x-2 text-black transition-colors font-medium"
+                >
+                  <MapPin className="w-4 h-4 text-[var(--color-primary)]" />
+                  <span>Site Access</span>
+                </button>
+              )}
+
+              {(['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Fab Manager', 'Ops Executive', 'Resource Manager'] as string[]).includes(user?.role || '') && (
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    navigate('/engineer-transfers');
+                  }}
+                  className="w-full text-left px-3.5 py-2 hover:bg-[var(--color-card)] flex items-center space-x-2 text-black transition-colors font-medium"
+                >
+                  <MapPin className="w-4 h-4 text-[var(--color-primary)]" />
+                  <span>Transfer Requests</span>
                 </button>
               )}
 

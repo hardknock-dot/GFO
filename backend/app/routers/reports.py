@@ -8,7 +8,7 @@ from datetime import date
 from app.database import get_db
 from app.schemas.reports import ReportsSummaryResponse, CategoryReportResponse
 from app.services import report_service
-from app.services.auth_service import get_current_user, enforce_company_isolation, is_engineer_user
+from app.services.auth_service import get_current_user, enforce_company_isolation, is_engineer_user, get_authorized_vishay_site_ids
 from app.models.user import User
 from fastapi import HTTPException, status
 
@@ -36,7 +36,8 @@ def read_reports_summary(
     """
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
-    return report_service.get_reports_summary(db, company_id=company_id, start_date=start_date, end_date=end_date)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    return report_service.get_reports_summary(db, company_id=company_id, start_date=start_date, end_date=end_date, site_ids=site_ids)
 
 @router.get("/reports/category/{category_name}", response_model=CategoryReportResponse)
 def read_category_report(
@@ -52,7 +53,8 @@ def read_category_report(
     """
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
-    return report_service.get_category_report(db, category=category_name, company_id=company_id, start_date=start_date, end_date=end_date)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    return report_service.get_category_report(db, category=category_name, company_id=company_id, start_date=start_date, end_date=end_date, site_ids=site_ids)
 
 @router.get("/reports/export/csv")
 def export_report_csv(
@@ -68,6 +70,10 @@ def export_report_csv(
     """
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    csv_content = report_service.export_report_csv(db, category, company_id, start_date, end_date, site_ids=site_ids)
+    return Response(content=csv_content, media_type="text/csv", headers={"Content-Disposition": f"attachment; filename={category}-report.csv"})
+
 @router.get("/reports/feedback")
 def read_feedback_report(
     company_id: Optional[UUID] = Query(None),
@@ -78,7 +84,8 @@ def read_feedback_report(
 ):
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
-    return report_service.get_feedback_report(db, company_id=company_id, start_date=start_date, end_date=end_date)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    return report_service.get_feedback_report(db, company_id=company_id, start_date=start_date, end_date=end_date, site_ids=site_ids)
 
 @router.get("/reports/escalations")
 def read_escalations_report(
@@ -90,7 +97,8 @@ def read_escalations_report(
 ):
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
-    return report_service.get_escalations_report(db, company_id=company_id, start_date=start_date, end_date=end_date)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    return report_service.get_escalations_report(db, company_id=company_id, start_date=start_date, end_date=end_date, site_ids=site_ids)
 
 @router.get("/reports/deployments-by-country")
 def read_deployments_by_country_report(
@@ -102,6 +110,7 @@ def read_deployments_by_country_report(
 ):
     check_not_engineer(current_user)
     company_id = enforce_company_isolation(current_user, company_id)
-    return report_service.get_deployments_by_country_report(db, company_id=company_id, start_date=start_date, end_date=end_date)
+    site_ids = get_authorized_vishay_site_ids(db, current_user, company_id)
+    return report_service.get_deployments_by_country_report(db, company_id=company_id, start_date=start_date, end_date=end_date, site_ids=site_ids)
 
 

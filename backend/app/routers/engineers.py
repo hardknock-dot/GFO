@@ -32,9 +32,16 @@ from app.services.auth_service import (
     enforce_delete_permission,
     is_main_admin,
     is_manager,
-    is_engineer_user
+    is_engineer_user,
+    get_accessible_site_ids,
+    get_vishay_company_ids,
+    get_authorized_vishay_site_ids,
+    is_vishay_company,
+    validate_primary_site_change,
+    validate_schedule_site_access,
 )
 from app.models.user import User
+from app.models.engineer import Engineer
 from datetime import date
 from typing import Optional
 from app.schemas.engineer_matching import EngineerMatchRequest, EngineerMatchResponse
@@ -65,7 +72,13 @@ def match_engineers_endpoint(
                 status_code=http_status.HTTP_403_FORBIDDEN,
                 detail="User has no authorized companies for engineer matching"
             )
-        return match_engineers(db=db, authorized_company_ids=authorized_cids, req=req)
+        return match_engineers(
+            db=db,
+            authorized_company_ids=authorized_cids,
+            req=req,
+            authorized_site_ids=get_authorized_vishay_site_ids(db, current_user, authorized_cids),
+            vishay_company_ids=get_vishay_company_ids(db, authorized_cids),
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -89,7 +102,13 @@ def read_engineer_filter_options(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
-        return engineer_service.get_engineer_filter_options(db=db, company_id=validated_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
+        return engineer_service.get_engineer_filter_options(
+            db=db,
+            company_id=validated_cids,
+            site_ids=get_authorized_vishay_site_ids(db, current_user, scope_cids),
+            vishay_company_ids=get_vishay_company_ids(db, scope_cids),
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -132,6 +151,9 @@ def read_engineers(
     try:
         target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
         validated_cids = enforce_company_isolation(db, current_user, target_cids)
+        scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
+        vishay_cids = get_vishay_company_ids(db, scope_cids)
+        site_ids = get_accessible_site_ids(db, current_user, "READ", scope_cids)
         effective_consumer_min = consumer_min if consumer_min is not None else customer_min
         effective_consumer_max = consumer_max if consumer_max is not None else customer_max
 
@@ -155,7 +177,10 @@ def read_engineers(
             fab_filter=fab,
             fabs=fabs,
             page=page,
-            page_size=page_size
+            page_size=page_size,
+            accessible_site_ids=site_ids,
+            vishay_company_ids=list(vishay_cids),
+            engineer_id_filter=current_user.engineer_id if is_engineer_user(current_user) else None,
         )
         return PaginatedResponse[EngineerResponse](
             items=[EngineerResponse.model_validate(item) for item in res["items"]],
@@ -190,6 +215,10 @@ def create_engineer(
             raise HTTPException(
                 status_code=http_status.HTTP_404_NOT_FOUND,
                 detail="Specified company does not exist"
+            )
+        if engineer_data.primary_site_id is not None:
+            validate_primary_site_change(
+                db, current_user, engineer_data.company_id, None, engineer_data.primary_site_id
             )
         return engineer_service.create_engineer(db, engineer_data, current_user_id=current_user.user_id)
     except HTTPException:
@@ -254,6 +283,20 @@ def update_existing_engineer(
                 detail="Engineers can only update their own profile record."
             )
         get_engineer_and_verify(db, engineer_id, current_user)
+        if "primary_site_id" in engineer_data.model_fields_set:
+            existing = db.get(Engineer, engineer_id)
+            if existing and engineer_data.primary_site_id != existing.primary_site_id and is_vishay_company(db, existing.company_id):
+                raise HTTPException(
+                    status_code=http_status.HTTP_409_CONFLICT,
+                    detail="Permanent Vishay primary-site changes require an approved transfer request.",
+                )
+            validate_primary_site_change(
+                db,
+                current_user,
+                existing.company_id if existing else current_user.company_id,
+                existing.primary_site_id if existing else None,
+                engineer_data.primary_site_id,
+            )
         if engineer_data.company_id:
             enforce_company_isolation(current_user, engineer_data.company_id)
         updated = engineer_service.update_engineer(db, engineer_id, engineer_data, current_user_id=current_user.user_id)
@@ -345,8 +388,15 @@ def read_engineer_schedules(
     Retrieve all schedule records associated with one engineer.
     """
     try:
-        get_engineer_and_verify(db, engineer_id, current_user)
-        return schedule_service.get_engineer_schedules(db, engineer_id)
+        engineer = get_engineer_and_verify(db, engineer_id, current_user)
+        scope_cids = [engineer.company_id]
+        vishay_cids = get_vishay_company_ids(db, scope_cids)
+        return schedule_service.get_engineer_schedules(
+            db,
+            engineer_id,
+            accessible_site_ids=get_accessible_site_ids(db, current_user, "READ", scope_cids),
+            vishay_company=engineer.company_id in vishay_cids,
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -368,7 +418,16 @@ def create_engineer_schedule(
     """
     try:
         enforce_write_permission(current_user)
-        get_engineer_and_verify(db, engineer_id, current_user)
+        engineer = get_engineer_and_verify(db, engineer_id, current_user)
+        if schedule_data.site_id is not None or schedule_data.wafer_size is not None:
+            validate_schedule_site_access(
+                db,
+                current_user,
+                engineer.company_id,
+                None,
+                schedule_data.site_id,
+                schedule_data.wafer_size,
+            )
         return schedule_service.create_schedule(db, engineer_id, schedule_data)
     except HTTPException:
         raise
