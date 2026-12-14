@@ -1,7 +1,7 @@
 import api from './axios';
 import type { DashboardMetrics } from '../types';
 
-export const getDashboardMetrics = async (companyIds?: string[] | string): Promise<DashboardMetrics> => {
+export const getDashboardMetrics = async (companyIds?: string[] | string, siteId?: string | null): Promise<DashboardMetrics> => {
   const urlParams = new URLSearchParams();
   if (Array.isArray(companyIds)) {
     const filtered = companyIds.filter((id) => id && id !== 'all-data');
@@ -9,6 +9,7 @@ export const getDashboardMetrics = async (companyIds?: string[] | string): Promi
   } else if (companyIds && companyIds !== 'all-data') {
     urlParams.append('company_id', companyIds);
   }
+  if (siteId) urlParams.append('site_id', siteId);
   const queryString = urlParams.toString();
   const endpoint = queryString ? `/dashboard?${queryString}` : '/dashboard';
   const res = await api.get(endpoint);

@@ -24,7 +24,10 @@ export const LoginPage: React.FC = () => {
       if (loggedInUser?.role === 'Client' || loggedInUser?.role === 'CLIENT') {
         navigate('/client');
       } else {
-        navigate('/company-selection');
+        // Login has already selected the user's current authorized company.
+        // Open the application consistently; the header remains available for
+        // switching workspaces later.
+        navigate('/dashboard');
       }
     } catch (err: any) {
       setLoading(false);

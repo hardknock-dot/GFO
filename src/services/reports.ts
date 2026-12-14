@@ -4,7 +4,8 @@ import type { ReportsSummaryData, CategoryReportData } from '../types';
 export const getReportsSummary = async (
   companyId?: string,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  siteId?: string | null
 ): Promise<ReportsSummaryData> => {
   const params: Record<string, string> = {};
   if (companyId && companyId !== 'all-data') {
@@ -12,6 +13,7 @@ export const getReportsSummary = async (
   }
   if (startDate) params.start_date = startDate;
   if (endDate) params.end_date = endDate;
+  if (siteId) params.site_id = siteId;
 
   const res = await api.get('/reports/summary', { params });
   return res.data;
@@ -21,7 +23,8 @@ export const getCategoryReport = async (
   category: string,
   companyId?: string,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  siteId?: string | null
 ): Promise<CategoryReportData> => {
   const params: Record<string, string> = {};
   if (companyId && companyId !== 'all-data') {
@@ -29,6 +32,7 @@ export const getCategoryReport = async (
   }
   if (startDate) params.start_date = startDate;
   if (endDate) params.end_date = endDate;
+  if (siteId) params.site_id = siteId;
 
   const res = await api.get(`/reports/category/${category}`, { params });
   return res.data;
@@ -38,7 +42,8 @@ export const downloadReportCsv = async (
   category: string,
   companyId?: string,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  siteId?: string | null
 ): Promise<void> => {
   const params: Record<string, string> = { category };
   if (companyId && companyId !== 'all-data') {
@@ -46,6 +51,7 @@ export const downloadReportCsv = async (
   }
   if (startDate) params.start_date = startDate;
   if (endDate) params.end_date = endDate;
+  if (siteId) params.site_id = siteId;
 
   const res = await api.get('/reports/export/csv', {
     params,

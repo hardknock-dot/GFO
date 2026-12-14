@@ -21,7 +21,7 @@ export const EngineerLoginPage: React.FC = () => {
     try {
       await login(userId, password);
       setLoading(false);
-      navigate('/company-selection');
+      navigate('/engineer/dashboard');
     } catch (err: any) {
       setLoading(false);
       setError(err.message || 'Authentication failed. Please check your engineer credentials.');

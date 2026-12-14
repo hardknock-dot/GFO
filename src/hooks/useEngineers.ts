@@ -12,10 +12,12 @@ import type { Engineer } from '../types';
 import { useCompany } from '../context/CompanyContext';
 
 import { useEffect } from 'react';
+import { useSite } from '../context/SiteContext';
 
 export const useEngineers = (params?: EngineerQueryParams) => {
   const queryClient = useQueryClient();
   const { currentCompany } = useCompany();
+  const { isVishay, selectedSiteId } = useSite();
   const rawId = currentCompany?.company_id || currentCompany?.id;
 
   let activeCompanyId: string | undefined = undefined;
@@ -34,6 +36,9 @@ export const useEngineers = (params?: EngineerQueryParams) => {
   const fullParams: EngineerQueryParams = {
     ...params,
     company_id: companyId,
+    operational_site_id: params?.operational_site_id !== undefined
+      ? params.operational_site_id
+      : (isVishay ? (selectedSiteId || undefined) : undefined),
     page: params?.page || 1,
     pageSize: params?.pageSize || params?.limit || 1000,
   };

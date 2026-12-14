@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional, List
 from uuid import UUID
@@ -26,6 +26,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"], dependencies=[Depend
 def get_dashboard(
     company_id: Optional[UUID] = Query(None, description="Single Company UUID for tenant filtering"),
     company_ids: Optional[List[UUID]] = Query(None, description="List of Company UUIDs for multi-tenant aggregation"),
+    site_id: Optional[UUID] = Query(None, description="Optional authorized Vishay site filter"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -40,6 +41,10 @@ def get_dashboard(
 
     validated_cids = enforce_company_isolation(db, current_user, target_cids)
     site_ids = get_authorized_vishay_site_ids(db, current_user, validated_cids)
+    if site_id is not None:
+        if site_id not in set(site_ids):
+            raise HTTPException(status_code=403, detail="You do not have access to this site")
+        site_ids = [site_id]
     return dashboard_service.get_dashboard_metrics(
         db,
         company_ids=validated_cids,

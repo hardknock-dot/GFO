@@ -40,10 +40,11 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const available = (await getMySites()).filter((site) => site.is_active);
       setSites(available);
-      const saved = localStorage.getItem(storageKey);
-      const next = available.some((site) => site.site_id === saved) ? saved : null;
-      setSelectedSiteIdState(next);
-      if (next) localStorage.setItem(storageKey, next);
+      // A company/site session starts at the full authorized scope. A user can
+      // narrow it from the header, but a stale VNL/VSIG choice must not become
+      // the default after login or company changes.
+      setSelectedSiteIdState(null);
+      localStorage.removeItem(storageKey);
     } catch (_err) {
       setSites([]);
       setSelectedSiteIdState(null);
