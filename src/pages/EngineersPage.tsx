@@ -127,6 +127,7 @@ export const EngineersPage: React.FC = () => {
     statusReason: '',
     email: '',
     phoneNumber: '',
+    primarySiteId: '',
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -219,7 +220,8 @@ export const EngineersPage: React.FC = () => {
     tool_modules: toolModules.length > 0 ? toolModules : undefined,
     tool_names: toolNames.length > 0 ? toolNames : undefined,
     fabs: fabs.length > 0 ? fabs : undefined,
-    operational_site_id: isVishay ? (siteFilter || undefined) : undefined,
+    primary_site_id: isVishay && siteFilter !== 'unassigned' ? (siteFilter || undefined) : undefined,
+    primary_site_unassigned: isVishay && siteFilter === 'unassigned',
     page,
     limit: pageSize,
     pageSize,
@@ -271,6 +273,7 @@ export const EngineersPage: React.FC = () => {
       statusReason: '',
       email: '',
       phoneNumber: '',
+      primarySiteId: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -310,6 +313,7 @@ export const EngineersPage: React.FC = () => {
       statusReason: (engineer as any).statusReason || (engineer as any).resignationReason || (engineer as any).reason || '',
       email: engineer.email || '',
       phoneNumber: engineer.phoneNumber || '',
+      primarySiteId: engineer.primarySiteId || '',
     });
     setFormErrors({});
     setApiError(null);
@@ -328,6 +332,7 @@ export const EngineersPage: React.FC = () => {
     if (!formData.name.trim()) errors.name = 'Engineer Name is required';
     if (!formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
     if (isVishay && !formData.primaryTool.trim()) errors.primaryTool = 'Module is required';
+    if (isVishay && !formData.primarySiteId) errors.primarySiteId = 'Assigned Fab is required';
 
     const isTerminated = formData.status === 'Resigned / Terminated' || formData.status === 'Resigned/Terminated';
     if (isTerminated && !formData.statusReason.trim()) {
@@ -368,6 +373,7 @@ export const EngineersPage: React.FC = () => {
       resignationReason: formData.statusReason,
       email: formData.email,
       phoneNumber: formData.phoneNumber,
+      primarySiteId: isVishay ? formData.primarySiteId : undefined,
     };
 
     if (selectedEngineer) {
@@ -493,6 +499,21 @@ export const EngineersPage: React.FC = () => {
       sortable: true,
       render: (item) => <span className="font-mono text-xs text-slate-500">{item.customerId}</span>,
     },
+    ...(isVishay ? [{
+      key: 'assignedSiteCode',
+      header: 'Assigned Fab',
+      sortable: true,
+      render: (item: Engineer) => (
+        <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div>{item.assignedSiteCode || 'Unassigned'}</div>
+          {item.assignedSiteCode && (
+            <div className="text-[10px] font-normal text-slate-400">
+              {item.assignedSiteName} · {item.assignedSiteCountry}
+            </div>
+          )}
+        </div>
+      ),
+    } as Column<Engineer>] : []),
     ...(isVishay ? [{
       key: 'operationalSiteCode',
       header: 'Current Operational Site',
@@ -797,13 +818,14 @@ export const EngineersPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
               {isVishay && (
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Primary Site</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Assigned Fab</label>
                   <select
                     value={siteFilter}
                     onChange={(event) => { setSiteFilter(event.target.value); setPage(1); }}
                     className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-100"
                   >
-                    <option value="">All Authorized Sites</option>
+                    <option value="">All Fabs</option>
+                    <option value="unassigned">Unassigned</option>
                     {sites.map((site) => <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.site_name} ({site.country})</option>)}
                   </select>
                 </div>
@@ -1175,6 +1197,20 @@ export const EngineersPage: React.FC = () => {
               error={formErrors.primaryTool}
             />
           </div>
+
+          {isVishay && (
+            <Dropdown
+              label="Assigned Fab"
+              value={formData.primarySiteId}
+              onChange={(e) => setFormData({ ...formData, primarySiteId: e.target.value })}
+              options={sites.map((site) => ({
+                value: site.site_id,
+                label: `${site.site_code} — ${site.country}`,
+              }))}
+              required
+              error={formErrors.primarySiteId}
+            />
+          )}
 
           <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
             {!isVishay && <TextInput

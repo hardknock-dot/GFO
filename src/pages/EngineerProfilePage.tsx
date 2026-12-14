@@ -209,7 +209,7 @@ export const EngineerProfilePage: React.FC = () => {
       country: engineerFormData.country,
       city: engineerFormData.city,
     };
-    if (!isVishay) payload.primarySiteId = engineerFormData.primarySiteId || null;
+    payload.primarySiteId = engineerFormData.primarySiteId || null;
 
     updateEngineerMutation.mutate(
       { id: engineer.id, data: payload },
@@ -3227,6 +3227,25 @@ export const EngineerProfilePage: React.FC = () => {
               helperText="Automatically set by latest schedule's city"
             />
           </div>
+
+          {isVishay && (
+            <div className="w-full flex flex-col space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Assigned Fab
+              </label>
+              <select
+                value={engineerFormData.primarySiteId}
+                onChange={(e) => setEngineerFormData({ ...engineerFormData, primarySiteId: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm px-3.5 py-2"
+              >
+                <option value="">Unassigned</option>
+                {sites.map((site) => (
+                  <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.country}</option>
+                ))}
+              </select>
+              <span className="text-[11px] text-slate-400">The backend requires WRITE access to change this assignment.</span>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4">
             <DatePicker

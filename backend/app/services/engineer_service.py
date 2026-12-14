@@ -220,6 +220,7 @@ def get_engineers_paginated(
     fab_filter: Optional[str] = None,
     fabs: Optional[List[str]] = None,
     primary_site_id: Optional[UUID] = None,
+    primary_site_unassigned: bool = False,
     operational_site_id: Optional[UUID] = None,
     page: int = 1,
     page_size: int = 20,
@@ -240,7 +241,9 @@ def get_engineers_paginated(
     if engineer_id_filter is not None:
         conditions.append(Engineer.engineer_id == engineer_id_filter)
     today = date.today()
-    if primary_site_id is not None:
+    if primary_site_unassigned:
+        conditions.append(Engineer.primary_site_id.is_(None))
+    elif primary_site_id is not None:
         conditions.append(Engineer.primary_site_id == primary_site_id)
     if operational_site_id is not None:
         conditions.append(
@@ -522,6 +525,13 @@ def create_engineer(db: Session, engineer_data: EngineerCreate, current_user_id:
             detail="Company not found"
         )
 
+    from app.services.auth_service import is_vishay_company
+    if is_vishay_company(db, engineer_data.company_id) and engineer_data.primary_site_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An assigned fab is required for new Vishay engineers",
+        )
+
     existing = db.scalars(
         select(Engineer).where(Engineer.orbit_id == engineer_data.orbit_id)
     ).first()
@@ -615,12 +625,6 @@ def update_engineer(db: Session, engineer_id: UUID, engineer_data: EngineerUpdat
     if "phone_number" in update_dict:
         db_engineer.phone_number = update_dict["phone_number"]
     if "primary_site_id" in update_dict:
-        from app.services.auth_service import is_vishay_company
-        if update_dict["primary_site_id"] != db_engineer.primary_site_id and is_vishay_company(db, db_engineer.company_id):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Permanent Vishay primary-site changes require an approved transfer request.",
-            )
         db_engineer.primary_site_id = update_dict["primary_site_id"]
 
     db_engineer.updated_at = datetime.utcnow()

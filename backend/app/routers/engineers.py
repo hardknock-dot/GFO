@@ -143,6 +143,7 @@ def read_engineers(
     fab: Optional[str] = Query(None),
     fabs: Optional[List[str]] = Query(None),
     primary_site_id: Optional[UUID] = Query(None),
+    primary_site_unassigned: bool = Query(False),
     operational_site_id: Optional[UUID] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=1000),
@@ -183,6 +184,7 @@ def read_engineers(
             fab_filter=fab,
             fabs=fabs,
             primary_site_id=primary_site_id,
+            primary_site_unassigned=primary_site_unassigned,
             operational_site_id=operational_site_id,
             page=page,
             page_size=page_size,
@@ -231,6 +233,11 @@ def create_engineer(
             raise HTTPException(
                 status_code=http_status.HTTP_404_NOT_FOUND,
                 detail="Specified company does not exist"
+            )
+        if is_vishay_company(db, engineer_data.company_id) and engineer_data.primary_site_id is None:
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail="An assigned fab is required for new Vishay engineers",
             )
         if engineer_data.primary_site_id is not None:
             validate_primary_site_change(
@@ -301,11 +308,6 @@ def update_existing_engineer(
         get_engineer_and_verify(db, engineer_id, current_user)
         if "primary_site_id" in engineer_data.model_fields_set:
             existing = db.get(Engineer, engineer_id)
-            if existing and engineer_data.primary_site_id != existing.primary_site_id and is_vishay_company(db, existing.company_id):
-                raise HTTPException(
-                    status_code=http_status.HTTP_409_CONFLICT,
-                    detail="Permanent Vishay primary-site changes require an approved transfer request.",
-                )
             validate_primary_site_change(
                 db,
                 current_user,

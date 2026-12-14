@@ -109,6 +109,18 @@ class Engineer(Base):
         return "No Schedule"
 
     @property
+    def assigned_site_code(self) -> Optional[str]:
+        return self.primary_site.site_code if self.primary_site else None
+
+    @property
+    def assigned_site_name(self) -> Optional[str]:
+        return self.primary_site.site_name if self.primary_site else None
+
+    @property
+    def assigned_site_country(self) -> Optional[str]:
+        return self.primary_site.country if self.primary_site else None
+
+    @property
     def operational_site_id(self) -> Optional[UUID]:
         schedule = self.current_schedule
         return schedule.site_id if schedule else None

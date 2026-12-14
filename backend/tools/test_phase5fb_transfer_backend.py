@@ -154,10 +154,12 @@ def test_stale_source_site_is_rejected_before_approval(monkeypatch):
     assert exc.value.status_code == 409
 
 
-def test_approval_uses_row_locking_and_direct_vishay_updates_are_blocked():
+def test_approval_uses_row_locking_and_direct_vishay_updates_use_site_write_access():
     service_source = (BACKEND / "app" / "services" / "engineer_site_transfer_service.py").read_text()
     engineer_router_source = (BACKEND / "app" / "routers" / "engineers.py").read_text()
     engineer_service_source = (BACKEND / "app" / "services" / "engineer_service.py").read_text()
+    auth_source = (BACKEND / "app" / "services" / "auth_service.py").read_text()
     assert "with_for_update" in service_source
-    assert "Permanent Vishay primary-site changes require an approved transfer request." in engineer_router_source
-    assert "Permanent Vishay primary-site changes require an approved transfer request." in engineer_service_source
+    assert "Permanent Vishay primary-site changes require an approved transfer request." not in engineer_router_source
+    assert "Permanent Vishay primary-site changes require an approved transfer request." not in engineer_service_source
+    assert 'require_site_access(db, current_user, destination_site_id, "WRITE")' in auth_source

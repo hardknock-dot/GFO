@@ -211,8 +211,9 @@ def validate_primary_site_change(
     company = db.get(Company, company_id)
     if not _is_vishay_company(company) or source_site_id == destination_site_id:
         return
-    if not (is_main_admin(current_user) or is_manager(current_user)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only authorized administrators may approve permanent site transfers")
+    # Primary-site edits are direct assigned-fab changes. Any authenticated
+    # caller with WRITE access to the affected Vishay site(s) may perform the
+    # change; the database company/site relationship remains authoritative.
     if source_site_id:
         source = db.get(CompanySite, source_site_id)
         if source is None or source.company_id != company_id:

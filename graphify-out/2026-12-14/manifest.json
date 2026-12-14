@@ -139,9 +139,9 @@
     "semantic_hash": ""
   },
   "backend/app/models/engineer.py": {
-    "mtime": 1797245686.6197033,
-    "seen": 1797245903.98643,
-    "ast_hash": "7dd6be2fe036517aafb8b6afd6fc3ade",
+    "mtime": 1797250245.8586922,
+    "seen": 1797250440.3157115,
+    "ast_hash": "e0662a6ab1b67f17b2b4cb8616dc660c",
     "semantic_hash": ""
   },
   "backend/app/models/engineer_deletion_request.py": {
@@ -259,9 +259,9 @@
     "semantic_hash": ""
   },
   "backend/app/routers/dashboard.py": {
-    "mtime": 1797231483.7303843,
-    "seen": 1797231543.701025,
-    "ast_hash": "592a8c616962d905586887bd5b702335",
+    "mtime": 1797249518.1767824,
+    "seen": 1797249707.4059107,
+    "ast_hash": "e89554d78a3334c81611b82b6bd42f0d",
     "semantic_hash": ""
   },
   "backend/app/routers/delete_requests.py": {
@@ -295,9 +295,9 @@
     "semantic_hash": ""
   },
   "backend/app/routers/engineers.py": {
-    "mtime": 1797245585.848916,
-    "seen": 1797245903.996291,
-    "ast_hash": "878a76eb7ef514d9420cab1a4979b326",
+    "mtime": 1797250325.9913638,
+    "seen": 1797250440.3182154,
+    "ast_hash": "da535c44026c25f985c540c0c6d18ff9",
     "semantic_hash": ""
   },
   "backend/app/routers/health.py": {
@@ -337,9 +337,9 @@
     "semantic_hash": ""
   },
   "backend/app/routers/reports.py": {
-    "mtime": 1796990158.116737,
-    "seen": 1796990344.051647,
-    "ast_hash": "a39a8064636c44c41012b007592ed9ef",
+    "mtime": 1797249597.2359815,
+    "seen": 1797249707.410585,
+    "ast_hash": "f62e48e574e205eeac4845b69b3801a6",
     "semantic_hash": ""
   },
   "backend/app/routers/schedules.py": {
@@ -451,9 +451,9 @@
     "semantic_hash": ""
   },
   "backend/app/schemas/engineer.py": {
-    "mtime": 1797245585.905427,
-    "seen": 1797245904.0047095,
-    "ast_hash": "c7af2f36bbc14ecd44e287971f795795",
+    "mtime": 1797250245.8547857,
+    "seen": 1797250440.3204255,
+    "ast_hash": "9a41ed4a4e5867bfc69988bcf6d960c6",
     "semantic_hash": ""
   },
   "backend/app/schemas/engineer_deletion_request.py": {
@@ -661,9 +661,9 @@
     "semantic_hash": ""
   },
   "backend/app/services/engineer_service.py": {
-    "mtime": 1797245603.5203416,
-    "seen": 1797245904.0165422,
-    "ast_hash": "c665e7b1a577eed1b0bf1cd6053087e1",
+    "mtime": 1797250325.9963763,
+    "seen": 1797250440.323663,
+    "ast_hash": "e72961832d56edfa762bee16897ecb12",
     "semantic_hash": ""
   },
   "backend/app/services/engineer_status_change_request_service.py": {
@@ -1346,9 +1346,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useDashboard.ts": {
-    "mtime": 1797230759.273039,
-    "seen": 1797230834.104879,
-    "ast_hash": "dd30e2d74d57961ef6e94eed935059f9",
+    "mtime": 1797249513.5187755,
+    "seen": 1797249707.4714305,
+    "ast_hash": "3659f47ba8e67048738eeb183c90d475",
     "semantic_hash": ""
   },
   "src/hooks/useDeploymentDiary.ts": {
@@ -1370,9 +1370,9 @@
     "semantic_hash": "a64c150772cf142586ebdaad89137cdf"
   },
   "src/hooks/useEngineers.ts": {
-    "mtime": 1797245618.7613964,
-    "seen": 1797245904.0648587,
-    "ast_hash": "76e4b5bf35947f7ed2347576ee095bcd",
+    "mtime": 1797249513.5217733,
+    "seen": 1797249707.472272,
+    "ast_hash": "abf4f7b8ad63a790be344b95129aa71f",
     "semantic_hash": ""
   },
   "src/hooks/useIonSkills.ts": {
@@ -1406,10 +1406,10 @@
     "semantic_hash": "15fd58f7c3784eea841952309f45ff61"
   },
   "src/hooks/useReports.ts": {
-    "mtime": 1796211282.3748603,
-    "seen": 1796368888.913561,
-    "ast_hash": "21947ba620be7d04c88eaabc899c44ef",
-    "semantic_hash": "21947ba620be7d04c88eaabc899c44ef"
+    "mtime": 1797249597.2460055,
+    "seen": 1797249707.4743743,
+    "ast_hash": "e250b87f958ecba4db67b184ab1ab485",
+    "semantic_hash": ""
   },
   "src/hooks/useSchedule.ts": {
     "mtime": 1797234336.5981271,
@@ -1502,9 +1502,9 @@
     "semantic_hash": "af4a9bd8c3836c6ccdac6d85faf32c92"
   },
   "src/pages/EngineerLoginPage.tsx": {
-    "mtime": 1796211282.3798788,
-    "seen": 1796368888.9136088,
-    "ast_hash": "882535cd1b827082ee10ffada57ba505",
+    "mtime": 1797249625.9722319,
+    "seen": 1797249707.4803612,
+    "ast_hash": "d6ac0a2bfd73da0db7e3f2f24ed4ccc8",
     "semantic_hash": ""
   },
   "src/pages/EngineerProfilePage.tsx": {
@@ -1514,9 +1514,9 @@
     "semantic_hash": ""
   },
   "src/pages/EngineersPage.tsx": {
-    "mtime": 1797248183.4727895,
-    "seen": 1797248224.103228,
-    "ast_hash": "8b6c0bac66d7a86e971f3fdad70d9c8b",
+    "mtime": 1797250336.252033,
+    "seen": 1797250440.338549,
+    "ast_hash": "7d68579dee4c11d50f0ce525a4ae5751",
     "semantic_hash": ""
   },
   "src/pages/ForbiddenPage.tsx": {
@@ -1538,10 +1538,10 @@
     "semantic_hash": "9b98f35dcccf183c26fdebdc33a394fb"
   },
   "src/pages/LoginPage.tsx": {
-    "mtime": 1796211282.3828804,
-    "seen": 1796368888.913625,
-    "ast_hash": "cdcb09a9a8c748ac901a2210971e1119",
-    "semantic_hash": "cdcb09a9a8c748ac901a2210971e1119"
+    "mtime": 1797249513.5247679,
+    "seen": 1797249707.4826598,
+    "ast_hash": "0e57eb98f305fccbd5a8988a809096cf",
+    "semantic_hash": ""
   },
   "src/pages/MainAdminPage.tsx": {
     "mtime": 1796211282.3838816,
@@ -1688,10 +1688,10 @@
     "semantic_hash": ""
   },
   "src/services/dashboard.ts": {
-    "mtime": 1796211282.3928587,
-    "seen": 1796368888.913698,
-    "ast_hash": "0cb67f5291968ae2b4b662d273b7654d",
-    "semantic_hash": "0cb67f5291968ae2b4b662d273b7654d"
+    "mtime": 1797249513.5147676,
+    "seen": 1797249707.494855,
+    "ast_hash": "b0fa1c19b3269972027b1d23fa0d6452",
+    "semantic_hash": ""
   },
   "src/services/deploymentDiary.ts": {
     "mtime": 1796211282.3938992,
@@ -1712,9 +1712,9 @@
     "semantic_hash": "6141f8872a32bc17031e56ae20c2b1c1"
   },
   "src/services/engineers.ts": {
-    "mtime": 1797248170.9692967,
-    "seen": 1797248224.1096694,
-    "ast_hash": "3d62b1a2b29770f94803ee9b0dab2b83",
+    "mtime": 1797250325.9993696,
+    "seen": 1797250440.3414364,
+    "ast_hash": "2f839097bda9e12e46ce535c924a58be",
     "semantic_hash": ""
   },
   "src/services/ionSkills.ts": {
@@ -1748,10 +1748,10 @@
     "semantic_hash": "d0cdcbf9cd0d6809dbf600e12eb3b3e3"
   },
   "src/services/reports.ts": {
-    "mtime": 1796211282.3963912,
-    "seen": 1796368888.9137273,
-    "ast_hash": "9dc6ae5d6e087aed6bca6716b97062d8",
-    "semantic_hash": "9dc6ae5d6e087aed6bca6716b97062d8"
+    "mtime": 1797249597.2409687,
+    "seen": 1797249707.4990253,
+    "ast_hash": "3af089bc8151a0be911c99b396ef74e9",
+    "semantic_hash": ""
   },
   "src/services/schedule.ts": {
     "mtime": 1797234307.1550603,
@@ -1808,9 +1808,9 @@
     "semantic_hash": ""
   },
   "src/types/index.ts": {
-    "mtime": 1797245285.6058197,
-    "seen": 1797245904.088207,
-    "ast_hash": "d889cc69d4e2ff7ebf126fc3f600d534",
+    "mtime": 1797250257.409029,
+    "seen": 1797250440.342807,
+    "ast_hash": "5fd39a380023a2964f21aa0b4e34d943",
     "semantic_hash": ""
   },
   "src/types/ionSkill.ts": {
@@ -2348,9 +2348,9 @@
     "semantic_hash": ""
   },
   "src/context/SiteContext.tsx": {
-    "mtime": 1797234457.03599,
-    "seen": 1797234600.4089706,
-    "ast_hash": "d49e75ec3af4e9cc546fc615e2d09be4",
+    "mtime": 1797249513.512772,
+    "seen": 1797249707.4699395,
+    "ast_hash": "3889dbdb5c0ebeea6bbf03e5ee09c233",
     "semantic_hash": ""
   },
   "src/services/sites.ts": {
@@ -11738,9 +11738,9 @@
     "semantic_hash": ""
   },
   "backend/tools/test_vishay_engineer_directory.py": {
-    "mtime": 1797230158.6586986,
-    "seen": 1797230291.2953992,
-    "ast_hash": "cc9e893780e8e19775dfcdf53b6eb3b5",
+    "mtime": 1797250415.4753041,
+    "seen": 1797250440.3302033,
+    "ast_hash": "9b53889abcd4544e78e68efa30035e9c",
     "semantic_hash": ""
   },
   "backend/tools/test_vishay_schedule_workflow.py": {
@@ -11753,6 +11753,12 @@
     "mtime": 1797245949.9657152,
     "seen": 1797245992.1483886,
     "ast_hash": "a47f0abbddbc13b182860182ff793644",
+    "semantic_hash": ""
+  },
+  "backend/tools/test_vishay_assigned_fab.py": {
+    "mtime": 1797250394.2110467,
+    "seen": 1797250440.3301997,
+    "ast_hash": "3ccb7f93219be855b089f5b369b78166",
     "semantic_hash": ""
   },
   "package-lock.json": {
