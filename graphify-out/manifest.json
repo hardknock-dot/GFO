@@ -2336,9 +2336,9 @@
     "semantic_hash": ""
   },
   "backend/app/services/site_access_service.py": {
-    "mtime": 1796987788.7656958,
-    "seen": 1796988075.0979438,
-    "ast_hash": "afda099984c3a036ff848d9163be37ba",
+    "mtime": 1797247139.619103,
+    "seen": 1797247181.7944238,
+    "ast_hash": "998f12e393e71205920fb7b4fabadb79",
     "semantic_hash": ""
   },
   "backend/tools/test_phase5c_site_authorization.py": {
@@ -2360,9 +2360,9 @@
     "semantic_hash": ""
   },
   "backend/tools/test_phase5e_site_access.py": {
-    "mtime": 1797246692.289079,
-    "seen": 1797246739.5510457,
-    "ast_hash": "fec65d9c3e7dcba0fae30b740ab0eff7",
+    "mtime": 1797247145.5495832,
+    "seen": 1797247181.8073442,
+    "ast_hash": "76a539562c37f47a1e248b41350f8091",
     "semantic_hash": ""
   },
   "src/pages/SiteAccessPage.tsx": {

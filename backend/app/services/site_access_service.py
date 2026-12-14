@@ -231,7 +231,7 @@ def revoke_site_access(db: Session, current_user: User, access_id: UUID) -> None
     if access is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site access not found")
     _authorized_admin_for_site(db, current_user, access.site_id)
-    access.is_active = False
-    access.updated_by = current_user.user_id
-    access.updated_at = datetime.utcnow()
+    # DELETE is a true assignment removal. Authorization is checked before the
+    # delete; the production database trigger remains the audit authority.
+    db.delete(access)
     db.commit()

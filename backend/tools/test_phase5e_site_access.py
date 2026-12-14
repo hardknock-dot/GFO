@@ -115,9 +115,8 @@ def test_site_access_service_does_not_duplicate_database_audit_trigger():
     assert "log_audit" not in source
 
 
-def test_delete_site_access_soft_deactivates_and_records_actor(monkeypatch):
+def test_delete_site_access_removes_assignment(monkeypatch):
     access_id = uuid4()
-    actor_id = uuid4()
     access = SimpleNamespace(
         user_site_access_id=access_id,
         site_id=uuid4(),
@@ -136,9 +135,11 @@ def test_delete_site_access_soft_deactivates_and_records_actor(monkeypatch):
         def refresh(self, value):
             return None
 
+        def delete(self, value):
+            self.deleted = value
+
     actor = user("Manager")
-    actor.user_id = actor_id
     monkeypatch.setattr(site_access_service, "_authorized_admin_for_site", lambda *args, **kwargs: access)
-    site_access_service.revoke_site_access(FakeDb(), actor, access_id)
-    assert access.is_active is False
-    assert access.updated_by == actor_id
+    db = FakeDb()
+    site_access_service.revoke_site_access(db, actor, access_id)
+    assert db.deleted is access
