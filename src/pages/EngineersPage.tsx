@@ -48,6 +48,16 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
+const VISHAY_MODULE_OPTIONS = [
+  'Dry Etch',
+  'Wet Etch',
+  'Photolithography',
+  'Thin Film',
+  'CMP',
+  'Diffusion',
+  'Metrology',
+];
+
 export const EngineersPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentCompany } = useCompany();
@@ -110,7 +120,7 @@ export const EngineersPage: React.FC = () => {
     orbitId: '',
     level: 'L2 Specialist',
     joinDate: '',
-    primaryTool: 'Etch',
+    primaryTool: isVishay ? '' : 'Etch',
     customerExperience: '',
     yearsExperience: '',
     status: 'Active',
@@ -254,7 +264,7 @@ export const EngineersPage: React.FC = () => {
       orbitId: '',
       level: 'L2 Specialist',
       joinDate: '',
-      primaryTool: 'Etch',
+      primaryTool: isVishay ? '' : 'Etch',
       customerExperience: '',
       yearsExperience: '',
       status: 'Active',
@@ -293,7 +303,7 @@ export const EngineersPage: React.FC = () => {
       orbitId: engineer.orbitId,
       level: engineer.level,
       joinDate: engineer.joinDate || '',
-      primaryTool: engineer.primaryTool || 'Etch',
+      primaryTool: engineer.primaryTool || '',
       customerExperience: custExpVal,
       yearsExperience: indExpVal,
       status: engineer.status,
@@ -317,6 +327,7 @@ export const EngineersPage: React.FC = () => {
     const errors: Record<string, string> = {};
     if (!formData.name.trim()) errors.name = 'Engineer Name is required';
     if (!formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
+    if (isVishay && !formData.primaryTool.trim()) errors.primaryTool = 'Module is required';
 
     const isTerminated = formData.status === 'Resigned / Terminated' || formData.status === 'Resigned/Terminated';
     if (isTerminated && !formData.statusReason.trim()) {
@@ -350,7 +361,7 @@ export const EngineersPage: React.FC = () => {
       level: formData.level as any,
       joinDate: formData.joinDate,
       primaryTool: formData.primaryTool,
-      customerExperience: formData.customerExperience ? String(formData.customerExperience) : undefined,
+      ...(isVishay ? {} : { customerExperience: formData.customerExperience ? String(formData.customerExperience) : undefined }),
       yearsExperience: formData.yearsExperience ? String(formData.yearsExperience) : undefined,
       status: formData.status as any,
       statusReason: formData.statusReason,
@@ -520,7 +531,7 @@ export const EngineersPage: React.FC = () => {
     },
     {
       key: 'primaryTool',
-      header: 'Primary Tool',
+      header: isVishay ? 'Module' : 'Primary Tool',
       sortable: true,
       render: (item) => (
         <div className="flex items-center space-x-1.5 text-xs text-slate-700 dark:text-slate-200">
@@ -539,7 +550,7 @@ export const EngineersPage: React.FC = () => {
         </span>
       ),
     },
-    {
+    ...(!isVishay ? [{
       key: 'customerExperience',
       header: 'Customer Exp',
       sortable: true,
@@ -548,7 +559,7 @@ export const EngineersPage: React.FC = () => {
           {item.customerExperience ?? 0}
         </span>
       ),
-    },
+    } as Column<Engineer>] : []),
     {
       key: 'yearsExperience',
       header: 'Industry Exp',
@@ -798,7 +809,7 @@ export const EngineersPage: React.FC = () => {
                 </div>
               )}
               {/* 1. Customer Experience Range Slider */}
-              <div className="space-y-2 p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
+              {!isVishay && <div className="space-y-2 p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Customer Experience
@@ -858,7 +869,7 @@ export const EngineersPage: React.FC = () => {
                     Reset Customer Range
                   </button>
                 )}
-              </div>
+              </div>}
 
               {/* 2. Industry Experience Range Slider */}
               <div className="space-y-2 p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -926,9 +937,9 @@ export const EngineersPage: React.FC = () => {
               {/* 3. Tool Module Searchable Multi-Select */}
               <div>
                 <SearchableMultiSelect
-                  label="Tool Module"
+                  label={isVishay ? 'Module' : 'Tool Module'}
                   placeholder="Search tool modules..."
-                  options={filterOptions.tool_modules}
+                  options={isVishay ? VISHAY_MODULE_OPTIONS : filterOptions.tool_modules}
                   selectedValues={toolModules}
                   onChange={(selected) => {
                     setToolModules(selected);
@@ -1156,21 +1167,23 @@ export const EngineersPage: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, joinDate: e.target.value })}
             />
             <Dropdown
-              label="Primary Tool / Chamber"
+              label={isVishay ? 'Module' : 'Primary Tool / Chamber'}
               value={formData.primaryTool}
               onChange={(e) => setFormData({ ...formData, primaryTool: e.target.value })}
-              options={['Etch', 'SENSAI', 'Kiyo', 'Purion', 'ALTUS', 'CVD', 'ALD']}
+              options={isVishay ? VISHAY_MODULE_OPTIONS : ['Etch', 'SENSAI', 'Kiyo', 'Purion', 'ALTUS', 'CVD', 'ALD']}
+              required={isVishay}
+              error={formErrors.primaryTool}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
+          <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
+            {!isVishay && <TextInput
               label="Customer Experience"
               placeholder="e.g. 1.5 or 1yr 5 months"
               value={formData.customerExperience}
               onChange={(e) => setFormData({ ...formData, customerExperience: e.target.value })}
               error={formErrors.customerExperience}
-            />
+            />}
             <TextInput
               label="Industry Experience"
               placeholder="e.g. 3.5 or 3yr 6 months"

@@ -247,7 +247,7 @@ export const getEngineerById = async (id: string): Promise<Engineer | null> => {
 };
 
 export const createEngineer = async (data: Partial<Engineer>): Promise<Engineer> => {
-  const payload = {
+  const payload: Record<string, any> = {
     company_id: (data as any).company_id,
     engineer_name: data.name,
     goes_by: data.goesBy,
@@ -256,19 +256,21 @@ export const createEngineer = async (data: Partial<Engineer>): Promise<Engineer>
     level: data.level,
     date_of_joining: data.joinDate || null,
     primary_tool: data.primaryTool,
-    customer_experience: data.customerExperience !== undefined && data.customerExperience !== null ? String(data.customerExperience) : null,
     industry_experience: data.yearsExperience !== undefined && data.yearsExperience !== null ? String(data.yearsExperience) : null,
     status: data.status,
     email: data.email || null,
     phone_number: data.phoneNumber || null,
     primary_site_id: (data as any).primarySiteId || null,
   };
+  if (data.customerExperience !== undefined) {
+    payload.customer_experience = data.customerExperience === null ? null : String(data.customerExperience);
+  }
   const response = await api.post('/engineers', payload);
   return mapApiEngineerToFrontend(response.data);
 };
 
 export const updateEngineer = async (id: string, data: Partial<Engineer>): Promise<Engineer> => {
-  const payload = {
+  const payload: Record<string, any> = {
     engineer_name: data.name,
     goes_by: data.goesBy,
     employee_id: data.customerId,
@@ -276,7 +278,6 @@ export const updateEngineer = async (id: string, data: Partial<Engineer>): Promi
     level: data.level,
     date_of_joining: data.joinDate || null,
     primary_tool: data.primaryTool,
-    customer_experience: data.customerExperience !== undefined && data.customerExperience !== null ? String(data.customerExperience) : null,
     industry_experience: data.yearsExperience !== undefined && data.yearsExperience !== null ? String(data.yearsExperience) : null,
     status: data.status,
     email: data.email || null,
@@ -284,6 +285,9 @@ export const updateEngineer = async (id: string, data: Partial<Engineer>): Promi
     avatar_url: data.avatarUrl !== undefined ? data.avatarUrl : undefined,
     primary_site_id: (data as any).primarySiteId ?? null,
   };
+  if (data.customerExperience !== undefined) {
+    payload.customer_experience = data.customerExperience === null ? null : String(data.customerExperience);
+  }
   const response = await api.put(`/engineers/${id}`, payload);
   return mapApiEngineerToFrontend(response.data);
 };

@@ -226,7 +226,11 @@ export const Header: React.FC<HeaderProps> = ({ collapsed = false, onToggleMobil
               disabled={sitesLoading || sites.length === 0}
               className="bg-transparent text-xs font-semibold text-[var(--color-text-primary)] outline-none max-w-[135px]"
             >
-              {sites.length === 0 && <option value="">No authorized sites</option>}
+              {sites.length === 0 ? (
+                <option value="">No authorized sites</option>
+              ) : (
+                <option value="">All Sites</option>
+              )}
               {sites.map((site) => (
                 <option key={site.site_id} value={site.site_id}>{site.site_code} · {site.country}</option>
               ))}
