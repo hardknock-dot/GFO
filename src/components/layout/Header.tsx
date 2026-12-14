@@ -409,19 +409,6 @@ export const Header: React.FC<HeaderProps> = ({ collapsed = false, onToggleMobil
                 </button>
               )}
 
-              {(['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Fab Manager', 'Ops Executive', 'Resource Manager'] as string[]).includes(user?.role || '') && (
-                <button
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    navigate('/engineer-transfers');
-                  }}
-                  className="w-full text-left px-3.5 py-2 hover:bg-[var(--color-card)] flex items-center space-x-2 text-black transition-colors font-medium"
-                >
-                  <MapPin className="w-4 h-4 text-[var(--color-primary)]" />
-                  <span>Transfer Requests</span>
-                </button>
-              )}
-
               {/* 3. Audit (Authorized Admins Only) */}
               {(user?.role === 'Main Admin' || user?.role === 'Global Admin') && (
                 <button

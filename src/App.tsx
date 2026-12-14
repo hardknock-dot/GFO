@@ -33,7 +33,6 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { SiteAccessPage } from './pages/SiteAccessPage';
-import { EngineerTransferRequestsPage } from './pages/EngineerTransferRequestsPage';
 import { DeleteRequestsPage } from './pages/DeleteRequestsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -146,9 +145,6 @@ export const App: React.FC = () => {
                           <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin']} />}>
                             <Route path="/settings" element={<SettingsPage />} />
                             <Route path="/site-access" element={<SiteAccessPage />} />
-                          </Route>
-                          <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Fab Manager', 'Ops Executive']} />}>
-                            <Route path="/engineer-transfers" element={<EngineerTransferRequestsPage />} />
                           </Route>
                           <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin']} />}>
                             <Route path="/users" element={<UserManagementPage defaultTab="users" />} />

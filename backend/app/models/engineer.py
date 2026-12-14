@@ -78,7 +78,11 @@ class Engineer(Base):
                     )
                 )
             )
-            .order_by(Schedule.start_date.desc())
+            .order_by(
+                Schedule.start_date.desc(),
+                Schedule.created_at.desc().nullslast(),
+                Schedule.schedule_id.desc(),
+            )
             .limit(1)
         )
         return session.scalars(stmt).first()
@@ -103,3 +107,23 @@ class Engineer(Base):
         if current and current.fab_site and current.fab_site.strip():
             return current.fab_site.strip()
         return "No Schedule"
+
+    @property
+    def operational_site_id(self) -> Optional[UUID]:
+        schedule = self.current_schedule
+        return schedule.site_id if schedule else None
+
+    @property
+    def operational_site_code(self) -> Optional[str]:
+        site = getattr(self.current_schedule, "site", None)
+        return site.site_code if site else None
+
+    @property
+    def operational_site_name(self) -> Optional[str]:
+        site = getattr(self.current_schedule, "site", None)
+        return site.site_name if site else None
+
+    @property
+    def operational_site_country(self) -> Optional[str]:
+        site = getattr(self.current_schedule, "site", None)
+        return site.country if site else None

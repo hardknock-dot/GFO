@@ -105,6 +105,10 @@ class EngineerResponse(BaseModel):
     country: str | None = None
     city: str | None = None
     assigned_site: str | None = None
+    operational_site_id: UUID | None = None
+    operational_site_code: str | None = None
+    operational_site_name: str | None = None
+    operational_site_country: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

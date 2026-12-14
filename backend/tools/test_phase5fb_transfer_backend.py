@@ -17,9 +17,9 @@ os.environ.setdefault("JWT_SECRET_KEY", "phase5fb-test-only")
 from app.models.company_site import CompanySite
 from app.models.engineer import Engineer
 from app.models.engineer_site_transfer_request import EngineerSiteTransferRequest
-from app.routers.engineer_site_transfer_requests import router
 from app.schemas.engineer_site_transfer_request import EngineerSiteTransferRequestCreate
 from app.services import engineer_site_transfer_service as service
+from app.main import app
 
 
 def _user(role="Manager"):
@@ -76,12 +76,9 @@ def _fixture():
     return engineer, company, source, destination, requester
 
 
-def test_transfer_routes_are_registered():
-    paths = [route.path for route in router.routes]
-    assert "/engineer-site-transfer-requests" in paths
-    assert "/engineer-site-transfer-requests/{request_id}/approve" in paths
-    assert "/engineer-site-transfer-requests/{request_id}/reject" in paths
-    assert "/engineer-site-transfer-requests/{request_id}/cancel" in paths
+def test_transfer_routes_are_removed_from_public_app_surface():
+    paths = [route.path for route in app.routes]
+    assert not any(path.startswith("/api/engineer-site-transfer-requests") for path in paths)
 
 
 def test_request_creation_leaves_primary_site_unchanged(monkeypatch):

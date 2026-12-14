@@ -80,6 +80,8 @@ class ScheduleResponse(BaseModel):
     engineer_name: str | None = None
     orbit_id: str | None = None
     owner_id: UUID | None = None
+    site_id: UUID | None = None
+    wafer_size: int | None = None
     support_type: str
     country: str
     fab_city: str | None = None

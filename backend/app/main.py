@@ -8,7 +8,6 @@ from app.routers import (
     reports, auth, users, upload, engineer_me, engineer_deletion_requests,
     admin, delete_requests, settings as settings_router, deployment_diary, company_theme,
     ion_skills, client, weekly_review, tier_progression, sites,
-    engineer_site_transfer_requests,
 )
 
 # Setup logging
@@ -63,7 +62,6 @@ app.include_router(client.router, prefix="/api")
 app.include_router(weekly_review.router, prefix="/api")
 app.include_router(tier_progression.router, prefix="/api")
 app.include_router(sites.router, prefix="/api")
-app.include_router(engineer_site_transfer_requests.router, prefix="/api")
 
 
 from fastapi.responses import JSONResponse

@@ -18,6 +18,7 @@ from app.services.auth_service import (
     is_engineer_user,
     get_accessible_site_ids,
     get_vishay_company_ids,
+    is_vishay_company,
     validate_schedule_site_access,
     is_main_admin,
     is_manager,
@@ -120,8 +121,14 @@ def update_existing_schedule(
             )
         enforce_write_permission(current_user)
         schedule = get_schedule_and_verify(db, schedule_id, current_user)
-        if "site_id" in schedule_data.model_fields_set or "wafer_size" in schedule_data.model_fields_set:
-            engineer = db.get(Engineer, schedule.engineer_id)
+        engineer = db.get(Engineer, schedule.engineer_id)
+        if engineer and is_vishay_company(db, engineer.company_id) and (
+            schedule_data.site_id if "site_id" in schedule_data.model_fields_set else schedule.site_id
+        ) is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A Fab Location is required for Vishay schedules")
+        if engineer and is_vishay_company(db, engineer.company_id) and (
+            "site_id" in schedule_data.model_fields_set or "wafer_size" in schedule_data.model_fields_set
+        ):
             validate_schedule_site_access(
                 db,
                 current_user,

@@ -160,6 +160,10 @@ export interface Engineer {
   company_id?: string;
   companyId?: string;
   primarySiteId?: string | null;
+  operationalSiteId?: string | null;
+  operationalSiteCode?: string | null;
+  operationalSiteName?: string | null;
+  operationalSiteCountry?: string | null;
   ready_for_primary_role?: boolean;
   readyForPrimaryRole?: boolean;
 }

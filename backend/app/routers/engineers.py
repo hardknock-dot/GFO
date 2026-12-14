@@ -142,6 +142,8 @@ def read_engineers(
     countries: Optional[List[str]] = Query(None),
     fab: Optional[str] = Query(None),
     fabs: Optional[List[str]] = Query(None),
+    primary_site_id: Optional[UUID] = Query(None),
+    operational_site_id: Optional[UUID] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=1000),
     db: Session = Depends(get_db),
@@ -156,6 +158,8 @@ def read_engineers(
         scope_cids = validated_cids if isinstance(validated_cids, list) else ([validated_cids] if validated_cids else None)
         vishay_cids = get_vishay_company_ids(db, scope_cids)
         site_ids = get_accessible_site_ids(db, current_user, "READ", scope_cids)
+        if primary_site_id is not None and vishay_cids and primary_site_id not in set(site_ids):
+            raise HTTPException(status_code=http_status.HTTP_403_FORBIDDEN, detail="You do not have access to this site")
         effective_consumer_min = consumer_min if consumer_min is not None else customer_min
         effective_consumer_max = consumer_max if consumer_max is not None else customer_max
 
@@ -178,6 +182,8 @@ def read_engineers(
             countries=countries,
             fab_filter=fab,
             fabs=fabs,
+            primary_site_id=primary_site_id,
+            operational_site_id=operational_site_id,
             page=page,
             page_size=page_size,
             accessible_site_ids=site_ids,
@@ -197,6 +203,7 @@ def read_engineers(
             total=res["total"],
             total_pages=res["total_pages"]
         )
+
     except HTTPException:
         raise
     except Exception as e:
@@ -205,6 +212,7 @@ def read_engineers(
             status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve engineers from database"
         )
+
 
 @router.post("", response_model=EngineerResponse, status_code=http_status.HTTP_201_CREATED)
 def create_engineer(
@@ -433,6 +441,8 @@ def create_engineer_schedule(
     try:
         enforce_write_permission(current_user)
         engineer = get_engineer_and_verify(db, engineer_id, current_user)
+        if is_vishay_company(db, engineer.company_id) and schedule_data.site_id is None:
+            raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail="A Fab Location is required for Vishay schedules")
         if schedule_data.site_id is not None or schedule_data.wafer_size is not None:
             validate_schedule_site_access(
                 db,

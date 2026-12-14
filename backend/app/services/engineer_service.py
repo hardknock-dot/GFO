@@ -16,11 +16,15 @@ from app.models.performance import Performance
 from app.schemas.engineer import EngineerCreate, EngineerUpdate
 from app.services.audit_service import log_audit, object_to_dict
 from fastapi import HTTPException, status
-from app.services.auth_service import apply_vishay_engineer_site_scope, get_vishay_company_ids
+from app.services.auth_service import (
+    apply_vishay_engineer_site_scope,
+    get_vishay_company_ids,
+)
 
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
+
 
 def get_engineer_filter_options(
     db: Session,
@@ -215,6 +219,8 @@ def get_engineers_paginated(
     countries: Optional[List[str]] = None,
     fab_filter: Optional[str] = None,
     fabs: Optional[List[str]] = None,
+    primary_site_id: Optional[UUID] = None,
+    operational_site_id: Optional[UUID] = None,
     page: int = 1,
     page_size: int = 20,
     accessible_site_ids: Optional[List[UUID]] = None,
@@ -233,6 +239,20 @@ def get_engineers_paginated(
 
     if engineer_id_filter is not None:
         conditions.append(Engineer.engineer_id == engineer_id_filter)
+    today = date.today()
+    if primary_site_id is not None:
+        conditions.append(Engineer.primary_site_id == primary_site_id)
+    if operational_site_id is not None:
+        conditions.append(
+            exists().where(
+                and_(
+                    Schedule.engineer_id == Engineer.engineer_id,
+                    Schedule.site_id == operational_site_id,
+                    Schedule.start_date <= today,
+                    or_(Schedule.end_date >= today, Schedule.end_date.is_(None)),
+                )
+            )
+        )
     if vishay_company_ids:
         vishay_site_scope = Engineer.primary_site_id.in_(accessible_site_ids or [])
         if include_unassigned_vishay:
@@ -343,7 +363,6 @@ def get_engineers_paginated(
             conditions.append(or_(*name_or_list))
 
     # 6. Current Country Filter (derived DIRECTLY from schedules table using EXISTS / NOT EXISTS)
-    today = date.today()
     all_country_queries = []
     if countries:
         all_country_queries.extend([c.strip() for c in countries if c and c.strip()])
@@ -456,7 +475,11 @@ def get_engineers_paginated(
             all_schedules = db.scalars(
                 select(Schedule)
                 .where(Schedule.engineer_id.in_(eng_ids))
-                .order_by(Schedule.start_date.desc())
+                .order_by(
+                    Schedule.start_date.desc(),
+                    Schedule.created_at.desc().nullslast(),
+                    Schedule.schedule_id.desc(),
+                )
             ).all()
 
             sched_map = {}

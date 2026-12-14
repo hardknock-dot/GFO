@@ -38,6 +38,7 @@ export interface EngineerQueryParams {
   limit?: number;
   pageSize?: number;
   company_id?: string;
+  operational_site_id?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -93,6 +94,10 @@ const mapApiEngineerToFrontend = (apiEng: any): Engineer => {
     company_id: apiEng.company_id || apiEng.companyId || '',
     companyId: apiEng.company_id || apiEng.companyId || '',
     primarySiteId: apiEng.primary_site_id || apiEng.primarySiteId || null,
+    operationalSiteId: apiEng.operational_site_id || null,
+    operationalSiteCode: apiEng.operational_site_code || null,
+    operationalSiteName: apiEng.operational_site_name || null,
+    operationalSiteCountry: apiEng.operational_site_country || null,
   };
 };
 

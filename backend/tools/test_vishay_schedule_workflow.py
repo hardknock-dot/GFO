@@ -45,3 +45,12 @@ def test_frontend_schedule_service_does_not_hide_backend_failures_as_empty_data(
     source = (Path(__file__).parents[2] / "src" / "services" / "schedule.ts").read_text(encoding="utf-8")
     assert "throw err;" in source
     assert "fallback query" not in source
+
+
+def test_vishay_schedule_writes_require_a_site_on_create_and_update():
+    engineer_router = (BACKEND / "app" / "routers" / "engineers.py").read_text()
+    schedule_router = (BACKEND / "app" / "routers" / "schedules.py").read_text()
+    assert "A Fab Location is required for Vishay schedules" in engineer_router
+    assert "A Fab Location is required for Vishay schedules" in schedule_router
+    assert "validate_schedule_site_access" in engineer_router
+    assert "validate_schedule_site_access" in schedule_router

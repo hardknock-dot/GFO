@@ -56,7 +56,6 @@ export const EngineersPage: React.FC = () => {
   const isGlobalAdmin = user?.role === 'Main Admin' || user?.role === 'Global Admin';
   const isManager = user?.role === 'Manager' || user?.role === 'Company Admin';
   const canApproveDeletion = isGlobalAdmin || isManager;
-  const canEditPrimarySite = isVishay && (isGlobalAdmin || isManager);
 
   const createEngineerMutation = useCreateEngineer();
   const updateEngineerMutation = useUpdateEngineer();
@@ -99,6 +98,7 @@ export const EngineersPage: React.FC = () => {
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMatchDrawerOpen, setIsMatchDrawerOpen] = useState(false);
+  const [siteFilter, setSiteFilter] = useState('');
   const [selectedEngineer, setSelectedEngineer] = useState<Engineer | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
 
@@ -117,7 +117,6 @@ export const EngineersPage: React.FC = () => {
     statusReason: '',
     email: '',
     phoneNumber: '',
-    primarySiteId: '',
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -176,7 +175,8 @@ export const EngineersPage: React.FC = () => {
     (industryMin !== null || industryMax !== null ? 1 : 0) +
     (toolModules.length > 0 ? 1 : 0) +
     (toolNames.length > 0 ? 1 : 0) +
-    (fabs.length > 0 ? 1 : 0);
+    (fabs.length > 0 ? 1 : 0) +
+    (siteFilter ? 1 : 0);
 
   // Clear all filters action
   const handleClearFilters = () => {
@@ -190,6 +190,7 @@ export const EngineersPage: React.FC = () => {
     setToolModules([]);
     setToolNames([]);
     setFabs([]);
+    setSiteFilter('');
     setPage(1);
   };
 
@@ -208,6 +209,7 @@ export const EngineersPage: React.FC = () => {
     tool_modules: toolModules.length > 0 ? toolModules : undefined,
     tool_names: toolNames.length > 0 ? toolNames : undefined,
     fabs: fabs.length > 0 ? fabs : undefined,
+    operational_site_id: isVishay ? (siteFilter || undefined) : undefined,
     page,
     limit: pageSize,
     pageSize,
@@ -259,7 +261,6 @@ export const EngineersPage: React.FC = () => {
       statusReason: '',
       email: '',
       phoneNumber: '',
-      primarySiteId: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -299,7 +300,6 @@ export const EngineersPage: React.FC = () => {
       statusReason: (engineer as any).statusReason || (engineer as any).resignationReason || (engineer as any).reason || '',
       email: engineer.email || '',
       phoneNumber: engineer.phoneNumber || '',
-      primarySiteId: engineer.primarySiteId || '',
     });
     setFormErrors({});
     setApiError(null);
@@ -357,7 +357,6 @@ export const EngineersPage: React.FC = () => {
       resignationReason: formData.statusReason,
       email: formData.email,
       phoneNumber: formData.phoneNumber,
-      primarySiteId: formData.primarySiteId || null,
     };
 
     if (selectedEngineer) {
@@ -484,13 +483,14 @@ export const EngineersPage: React.FC = () => {
       render: (item) => <span className="font-mono text-xs text-slate-500">{item.customerId}</span>,
     },
     ...(isVishay ? [{
-      key: 'primarySiteId',
-      header: 'Primary Site',
+      key: 'operationalSiteCode',
+      header: 'Current Operational Site',
       sortable: true,
       render: (item: Engineer) => (
-        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          {sites.find((site) => site.site_id === item.primarySiteId)?.site_code || 'Unassigned'}
-        </span>
+        <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div>{item.operationalSiteId ? (item.operationalSiteCode || 'Site unavailable') : 'No Scheduled Site'}</div>
+          {item.operationalSiteId && <div className="text-[10px] font-normal text-slate-400">{item.operationalSiteName} · {item.operationalSiteCountry}</div>}
+        </div>
       ),
     } as Column<Engineer>] : []),
     {
@@ -682,11 +682,6 @@ export const EngineersPage: React.FC = () => {
                 Add New Engineer
               </Button>
             )}
-            {isVishay && (isGlobalAdmin || isManager || user?.role === 'Fab Manager' || user?.role === 'Ops Executive' || user?.role === 'Resource Manager') && (
-              <Button variant="outline" icon={<MapPin className="w-4 h-4" />} onClick={() => navigate('/engineer-transfers')}>
-                Transfer Requests
-              </Button>
-            )}
           </div>
         }
       />
@@ -789,6 +784,19 @@ export const EngineersPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+              {isVishay && (
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Primary Site</label>
+                  <select
+                    value={siteFilter}
+                    onChange={(event) => { setSiteFilter(event.target.value); setPage(1); }}
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-100"
+                  >
+                    <option value="">All Authorized Sites</option>
+                    {sites.map((site) => <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.site_name} ({site.country})</option>)}
+                  </select>
+                </div>
+              )}
               {/* 1. Customer Experience Range Slider */}
               <div className="space-y-2 p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between text-xs">
@@ -1103,24 +1111,6 @@ export const EngineersPage: React.FC = () => {
               <span>{currentCompany.name} ({currentCompany.code})</span>
             </div>
           </div>
-
-          {isVishay && (
-            <div className="w-full flex flex-col space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Primary Vishay Site
-              </label>
-              <select
-                value={formData.primarySiteId}
-                onChange={(e) => setFormData({ ...formData, primarySiteId: e.target.value })}
-                disabled={!!selectedEngineer || !canEditPrimarySite}
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm px-3.5 py-2 disabled:opacity-60"
-              >
-                <option value="">Unassigned / historical</option>
-                {sites.map((site) => <option key={site.site_id} value={site.site_id}>{site.site_code} — {site.country}</option>)}
-              </select>
-              {selectedEngineer && <span className="text-[11px] text-slate-400">Permanent Vishay transfers must be submitted and approved from Transfer Requests.</span>}
-            </div>
-          )}
 
           <TextInput
             label="Engineer Name"

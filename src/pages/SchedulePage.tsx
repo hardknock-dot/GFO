@@ -53,7 +53,7 @@ export const SchedulePage: React.FC = () => {
   const location = useLocation();
   const { currentCompany } = useCompany();
   const { user, canEdit } = useAuth();
-  const { isVishay, sites, selectedSiteId } = useSite();
+  const { isVishay, sites } = useSite();
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const companyId = currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id);
 
@@ -186,7 +186,7 @@ export const SchedulePage: React.FC = () => {
         endDate: reqEndDate || '',
         scheduleStatus: 'Upcoming',
         remarks: '',
-        siteId: selectedSiteId || '',
+        siteId: '',
         waferSize: '',
       });
       setFormErrors({});
@@ -216,7 +216,7 @@ export const SchedulePage: React.FC = () => {
       endDate: '',
       scheduleStatus: 'Upcoming',
       remarks: '',
-      siteId: selectedSiteId || '',
+      siteId: '',
       waferSize: '',
     });
     setFormErrors({});
@@ -275,8 +275,8 @@ export const SchedulePage: React.FC = () => {
     if (!formData.supportType.trim()) errors.supportType = 'Support Type is required';
     if (!formData.country.trim()) errors.country = 'Country is required';
     if (!formData.startDate) errors.startDate = 'Start Date is required';
-    if (isVishay && !selectedSchedule && !formData.siteId) errors.siteId = 'Select an authorized schedule site';
-    if (isVishay && !selectedSchedule && !formData.waferSize) errors.waferSize = 'Select a supported wafer size';
+    if (isVishay && !formData.siteId) errors.siteId = 'Select an authorized schedule site';
+    if (isVishay && !formData.waferSize) errors.waferSize = 'Select a supported wafer size';
 
     if (formData.startDate && formData.endDate) {
       if (new Date(formData.endDate) < new Date(formData.startDate)) {
