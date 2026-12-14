@@ -26,6 +26,7 @@ def get_dashboard_metrics(
     company_id: Optional[UUID] = None,
     company_ids: Optional[List[UUID]] = None,
     site_ids: Optional[List[UUID]] = None,
+    include_unassigned_vishay: bool = False,
 ) -> DashboardMetricsResponse:
     """
     Compute operational dashboard metrics backed by real PostgreSQL data.
@@ -59,6 +60,11 @@ def get_dashboard_metrics(
                 select(Schedule.engineer_id).where(Schedule.site_id.in_(site_ids))
             ),
         )
+        if include_unassigned_vishay:
+            engineer_site_scope = or_(
+                engineer_site_scope,
+                Engineer.primary_site_id.is_(None),
+            )
         schedule_site_scope = or_(
             ~Engineer.company_id.in_(vishay_company_ids),
             Schedule.site_id.in_(site_ids),
