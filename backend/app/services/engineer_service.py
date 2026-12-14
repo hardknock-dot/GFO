@@ -219,6 +219,7 @@ def get_engineers_paginated(
     page_size: int = 20,
     accessible_site_ids: Optional[List[UUID]] = None,
     vishay_company_ids: Optional[List[UUID]] = None,
+    include_unassigned_vishay: bool = False,
     engineer_id_filter: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     stmt = select(Engineer)
@@ -233,10 +234,13 @@ def get_engineers_paginated(
     if engineer_id_filter is not None:
         conditions.append(Engineer.engineer_id == engineer_id_filter)
     if vishay_company_ids:
+        vishay_site_scope = Engineer.primary_site_id.in_(accessible_site_ids or [])
+        if include_unassigned_vishay:
+            vishay_site_scope = or_(Engineer.primary_site_id.is_(None), vishay_site_scope)
         conditions.append(
             or_(
                 ~Engineer.company_id.in_(vishay_company_ids),
-                Engineer.primary_site_id.in_(accessible_site_ids or []),
+                vishay_site_scope,
             )
         )
 

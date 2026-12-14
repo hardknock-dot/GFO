@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Plus, X } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Table } from '../components/common/Table';
@@ -27,7 +27,7 @@ const TRANSFER_ROLES = ['Main Admin', 'Global Admin', 'Manager', 'Company Admin'
 const APPROVER_ROLES = TRANSFER_ROLES;
 
 const errorMessage = (error: any, fallback: string) => {
-  const code = error?.response?.status;
+  const code = error?.status ?? error?.response?.status;
   if (code === 403) return 'You are not authorized for this transfer operation.';
   if (code === 404) return 'The transfer request could not be found.';
   if (code === 409) return error?.response?.data?.detail || 'The transfer is stale or conflicts with another request.';
@@ -36,6 +36,7 @@ const errorMessage = (error: any, fallback: string) => {
 };
 
 export const EngineerTransferRequestsPage: React.FC = () => {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { currentCompany } = useCompany();
   const { isVishay, sites } = useSite();
@@ -129,6 +130,8 @@ export const EngineerTransferRequestsPage: React.FC = () => {
     try {
       if (review.action === 'approve') await approveTransferRequest(review.request.transfer_request_id, remarks || undefined);
       else await rejectTransferRequest(review.request.transfer_request_id, remarks || undefined);
+      await queryClient.invalidateQueries({ queryKey: ['engineers'] });
+      await queryClient.invalidateQueries({ queryKey: ['engineer', review.request.engineer_id] });
       setReview(null);
       setRemarks('');
       await loadRequests();

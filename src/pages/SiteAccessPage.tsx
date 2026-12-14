@@ -3,6 +3,7 @@ import { Check, Edit2, Plus, UserX } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Dropdown } from '../components/forms/Dropdown';
+import { SearchableMultiSelect } from '../components/forms/SearchableMultiSelect';
 import { Modal } from '../components/forms/Modal';
 import { Table } from '../components/common/Table';
 import type { Column } from '../components/common/Table';
@@ -31,14 +32,26 @@ export const SiteAccessPage: React.FC = () => {
   const [error, setError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SiteAccessAssignment | null>(null);
-  const [selectedUser, setSelectedUser] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [selectedAccessLevel, setSelectedAccessLevel] = useState<'READ' | 'WRITE'>('READ');
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const selectedEligibleUsers = eligibleUsers.filter((candidate) => selectedUsers.includes(candidate.user_id));
+  const canGrantWrite = selectedEligibleUsers.length === 0 || selectedEligibleUsers.every(
+    (candidate) => !['Client', 'Viewer'].includes(candidate.role),
+  );
+
+  useEffect(() => {
+    if (!canGrantWrite && selectedAccessLevel === 'WRITE') setSelectedAccessLevel('READ');
+  }, [canGrantWrite, selectedAccessLevel]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setSuccessMessage('');
     try {
       const [access, users] = await Promise.all([
         getSiteAccess(selectedSite ? { site_id: selectedSite } : undefined),
@@ -65,7 +78,8 @@ export const SiteAccessPage: React.FC = () => {
 
   const openNew = () => {
     setEditing(null);
-    setSelectedUser('');
+    setSelectedUsers([]);
+    setSelectedSites([]);
     setSelectedAccessLevel('READ');
     setActive(true);
     setModalOpen(true);
@@ -81,15 +95,44 @@ export const SiteAccessPage: React.FC = () => {
   const save = async () => {
     setSaving(true);
     setError('');
+    setSuccessMessage('');
+    let batchError = '';
+    let batchSuccess = '';
     try {
       if (editing) {
         await updateSiteAccess(editing.access_id, { access_level: selectedAccessLevel, is_active: active });
       } else {
-        if (!selectedUser || !selectedSite) return;
-        await grantSiteAccess({ user_id: selectedUser, site_id: selectedSite, access_level: selectedAccessLevel, is_active: active });
+        if (selectedUsers.length === 0 || selectedSites.length === 0) return;
+        const assignments = selectedUsers.flatMap((userId) => selectedSites.map((siteId) => ({ userId, siteId })));
+        const results = await Promise.allSettled(assignments.map(({ userId, siteId }) => grantSiteAccess({
+          user_id: userId,
+          site_id: siteId,
+          access_level: selectedAccessLevel,
+          is_active: active,
+        })));
+        const succeeded = results.filter((result) => result.status === 'fulfilled').length;
+        const failures = results
+          .map((result, index) => ({ result, assignment: assignments[index] }))
+          .filter(({ result }) => result.status === 'rejected');
+        const failureText = failures.map(({ result, assignment }) => {
+          const candidate = eligibleUsers.find((item) => item.user_id === assignment.userId);
+          const site = sites.find((item) => item.site_id === assignment.siteId);
+          const reason = (result as PromiseRejectedResult).reason;
+          const detail = reason?.details?.detail || reason?.message || 'request rejected';
+          return `${candidate?.full_name || 'Selected user'} / ${site?.site_code || 'selected site'}: ${detail}`;
+        });
+        if (failures.length > 0) {
+          batchError = `${succeeded} assignment(s) succeeded; ${failures.length} failed. ${failureText.join(' ')}`;
+        } else {
+          batchSuccess = `${succeeded} site access assignment(s) granted successfully.`;
+        }
       }
       setModalOpen(false);
+      setSelectedUsers([]);
+      setSelectedSites([]);
       await load();
+      if (batchError) setError(batchError);
+      if (batchSuccess) setSuccessMessage(batchSuccess);
     } catch (err: any) {
       const status = responseStatus(err);
       setError(status === 403
@@ -134,16 +177,33 @@ export const SiteAccessPage: React.FC = () => {
     <div className="p-4 sm:p-6">
       <PageHeader title="Vishay Site Access" subtitle="Manage authorized users for Vishay sites." actions={<Button icon={<Plus className="w-4 h-4" />} onClick={openNew}>Grant access</Button>} />
       {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
+      {successMessage && <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{successMessage}</div>}
       <div className="mb-4 max-w-xs"><Dropdown label="Filter site" value={selectedSite} onChange={(e) => setSelectedSite(e.target.value)} options={[{ value: '', label: 'All authorized sites' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} · ${site.site_name}` }))]} /></div>
       <Table columns={columns} data={assignments} isLoading={loading} emptyTitle="No site access assignments" emptyDescription="No assignments match the selected site." onRetry={() => void load()} />
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit site access' : 'Grant site access'} subtitle="Authorization is enforced by the backend.">
         <div className="space-y-4">
-          {!editing && <Dropdown label="User" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} options={[{ value: '', label: 'Select a Vishay user' }, ...eligibleUsers.map((candidate) => ({ value: candidate.user_id, label: `${candidate.full_name} · ${candidate.email}` }))]} />}
-          {!editing && <Dropdown label="Site" value={selectedSite} onChange={(e) => setSelectedSite(e.target.value)} options={[{ value: '', label: 'Select a site' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} · ${site.site_name}` }))]} />}
-          <Dropdown label="Access level" value={selectedAccessLevel} onChange={(e) => setSelectedAccessLevel(e.target.value as 'READ' | 'WRITE')} options={['READ', 'WRITE']} />
+          {!editing && <SearchableMultiSelect
+            label="Users"
+            options={eligibleUsers.map((candidate) => ({
+              value: candidate.user_id,
+              label: `${candidate.full_name} · ${candidate.email} · ${candidate.role}`,
+            }))}
+            selectedValues={selectedUsers}
+            onChange={setSelectedUsers}
+            placeholder="Search eligible Vishay users..."
+          />}
+          {!editing && <SearchableMultiSelect
+            label="Sites"
+            options={sites.map((site) => ({ value: site.site_id, label: `${site.site_code} · ${site.site_name}` }))}
+            selectedValues={selectedSites}
+            onChange={setSelectedSites}
+            placeholder="Search authorized sites..."
+          />}
+          <Dropdown label="Access level" value={selectedAccessLevel} onChange={(e) => setSelectedAccessLevel(e.target.value as 'READ' | 'WRITE')} options={canGrantWrite ? ['READ', 'WRITE'] : ['READ']} />
           <Dropdown label="Status" value={active ? 'active' : 'inactive'} onChange={(e) => setActive(e.target.value === 'active')} options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button loading={saving} icon={<Check className="w-4 h-4" />} onClick={() => void save()} disabled={!editing && (!selectedUser || !selectedSite)}>Save</Button></div>
+          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{editing ? 'Update the selected assignment.' : `${selectedUsers.length} user(s) × ${selectedSites.length} site(s) = ${selectedUsers.length * selectedSites.length} assignment(s)`}</div>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button loading={saving} icon={<Check className="w-4 h-4" />} onClick={() => void save()} disabled={!editing && (selectedUsers.length === 0 || selectedSites.length === 0)}>Grant access</Button></div>
         </div>
       </Modal>
     </div>

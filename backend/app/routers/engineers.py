@@ -32,6 +32,8 @@ from app.services.auth_service import (
     enforce_delete_permission,
     is_main_admin,
     is_manager,
+    is_client,
+    is_viewer,
     is_engineer_user,
     get_accessible_site_ids,
     get_vishay_company_ids,
@@ -180,6 +182,12 @@ def read_engineers(
             page_size=page_size,
             accessible_site_ids=site_ids,
             vishay_company_ids=list(vishay_cids),
+            include_unassigned_vishay=(
+                is_main_admin(current_user)
+                or is_manager(current_user)
+                or is_client(current_user)
+                or is_viewer(current_user)
+            ),
             engineer_id_filter=current_user.engineer_id if is_engineer_user(current_user) else None,
         )
         return PaginatedResponse[EngineerResponse](

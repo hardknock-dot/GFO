@@ -3,11 +3,16 @@ import { Search, ChevronDown, X, CheckSquare } from 'lucide-react';
 
 export interface SearchableMultiSelectProps {
   label: string;
-  options: string[];
+  options: (string | SearchableMultiSelectOption)[];
   selectedValues: string[];
   onChange: (selected: string[]) => void;
   placeholder?: string;
   className?: string;
+}
+
+export interface SearchableMultiSelectOption {
+  value: string;
+  label: string;
 }
 
 export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
@@ -34,31 +39,34 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
   }, []);
 
   const sortedUniqueOptions = useMemo(() => {
-    const set = new Set<string>();
-    options.forEach((opt) => {
-      if (opt && opt.trim() && opt.toLowerCase() !== 'all') {
-        set.add(opt.trim());
+    const byValue = new Map<string, SearchableMultiSelectOption>();
+    options.forEach((option) => {
+      const normalized = typeof option === 'string'
+        ? { value: option.trim(), label: option.trim() }
+        : { value: option.value.trim(), label: option.label };
+      if (normalized.value && normalized.value.toLowerCase() !== 'all') {
+        byValue.set(normalized.value, normalized);
       }
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    return Array.from(byValue.values()).sort((a, b) => a.label.localeCompare(b.label));
   }, [options]);
 
   const filteredOptions = useMemo(() => {
     if (!searchQuery.trim()) return sortedUniqueOptions;
     const q = searchQuery.toLowerCase().trim();
-    return sortedUniqueOptions.filter((opt) => opt.toLowerCase().includes(q));
+    return sortedUniqueOptions.filter((opt) => opt.label.toLowerCase().includes(q));
   }, [sortedUniqueOptions, searchQuery]);
 
   const isAllSelected = useMemo(() => {
     if (sortedUniqueOptions.length === 0) return false;
-    return sortedUniqueOptions.every((opt) => selectedValues.includes(opt));
+    return sortedUniqueOptions.every((opt) => selectedValues.includes(opt.value));
   }, [sortedUniqueOptions, selectedValues]);
 
-  const toggleOption = (option: string) => {
-    if (selectedValues.includes(option)) {
-      onChange(selectedValues.filter((v) => v !== option));
+  const toggleOption = (option: SearchableMultiSelectOption) => {
+    if (selectedValues.includes(option.value)) {
+      onChange(selectedValues.filter((v) => v !== option.value));
     } else {
-      onChange([...selectedValues, option]);
+      onChange([...selectedValues, option.value]);
     }
   };
 
@@ -66,7 +74,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
     if (isAllSelected) {
       onChange([]);
     } else {
-      onChange([...sortedUniqueOptions]);
+      onChange(sortedUniqueOptions.map((option) => option.value));
     }
   };
 
@@ -91,7 +99,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
           {count === 0 ? (
             <span className="text-[var(--color-text-secondary)]">All {label}s</span>
           ) : count === 1 ? (
-            selectedValues[0]
+            sortedUniqueOptions.find((option) => option.value === selectedValues[0])?.label || selectedValues[0]
           ) : (
             `${label} (${count})`
           )}
@@ -149,10 +157,10 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
               <div className="py-3 text-center text-xs text-[var(--color-text-secondary)]">No matching options</div>
             ) : (
               filteredOptions.map((option) => {
-                const checked = selectedValues.includes(option);
+                const checked = selectedValues.includes(option.value);
                 return (
                   <label
-                    key={option}
+                    key={option.value}
                     onClick={() => toggleOption(option)}
                     className={`flex items-center space-x-2.5 px-2 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors ${
                       checked
@@ -166,7 +174,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
                       onChange={() => {}} // Handled by container label
                       className="rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)] accent-[var(--color-primary)] w-3.5 h-3.5"
                     />
-                    <span className="truncate flex-1">{option}</span>
+                    <span className="truncate flex-1">{option.label}</span>
                   </label>
                 );
               })
