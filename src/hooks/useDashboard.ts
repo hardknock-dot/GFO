@@ -5,12 +5,13 @@ import { useCompany } from '../context/CompanyContext';
 export const useDashboard = () => {
   const { currentCompany, selectedCompanyIds } = useCompany();
   const rawId = currentCompany?.company_id || currentCompany?.id;
+  const isAllDataWorkspace = rawId === 'all-data';
 
   let queryTarget: string[] | string | undefined = undefined;
 
-  if (selectedCompanyIds && selectedCompanyIds.length > 0) {
+  if (isAllDataWorkspace && selectedCompanyIds && selectedCompanyIds.length > 0) {
     queryTarget = selectedCompanyIds;
-  } else if (rawId && rawId !== 'all-data') {
+  } else if (rawId && !isAllDataWorkspace) {
     queryTarget = rawId;
   }
 

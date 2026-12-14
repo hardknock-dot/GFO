@@ -1,7 +1,7 @@
 # Graph Report - GFO  (2026-12-14)
 
 ## Corpus Check
-- 641 files · ~1,361,468 words
+- 641 files · ~1,361,474 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 100 file(s) not represented in the graph (top: .css 86, (none) 5, .example 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `180b588e`
+- Built from commit: `eaf825c3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -798,7 +798,7 @@ Nodes (4): glslIn(), isGLSL(), lintGLSL(), shaderLint()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `lib()` connect `lib` to `consistency.mjs`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Are the 113 inferred relationships involving `User` (e.g. with `migrate_multitenant()` and `check_main_admin()`) actually correct?**
   _`User` has 113 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }` to the rest of the system?**
@@ -806,7 +806,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `EngineerProfilePage.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.09720044792833146 - nodes in this community are weakly interconnected._
 - **Why does `User` connect `Engineer` to `visa_service.py`, `company_theme_service.py`, `delete_request_service.py`, `upload.py`, `datetime`, `ion_skill_service.py`, `User`, `client_service.py`, `sites.py`, `get_current_engineer_profile`, `engineer_site_transfer_service.py`, `users.py`, `update_my_schedule_comments`, `test_staging_database_guard.py`, `enforce_company_isolation`, `site_access_service.py`, `TestPaginationAndPerformance`, `sqlalchemy`, `create_my_pto_request`, `delete_my_skill`, `update_my_skill`, `get_company_operational_alerts`, `UUID`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Are the 51 inferred relationships involving `lib()` (e.g. with `arrive()` and `audit()`) actually correct?**
   _`lib()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ClientPortalPage.tsx` be split into smaller, more focused modules?**
