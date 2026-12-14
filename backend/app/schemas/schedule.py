@@ -1,7 +1,9 @@
 from datetime import date, datetime
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, model_validator
-from typing import List, Self
+from typing import List, Self, Literal
+
+ShiftType = Literal["GENERAL_SHIFT", "BACKEND_DAY_SHIFT", "BACKEND_NIGHT_SHIFT"]
 
 class ScheduleCreate(BaseModel):
     support_type: str
@@ -10,6 +12,7 @@ class ScheduleCreate(BaseModel):
     fab_site: str | None = None
     site_id: UUID | None = None
     wafer_size: int | None = None
+    shift_type: ShiftType = "GENERAL_SHIFT"
     start_date: date
     end_date: date | None = None
     schedule_status: str | None = "Upcoming"
@@ -32,6 +35,7 @@ class ScheduleUpdate(BaseModel):
     fab_site: str | None = None
     site_id: UUID | None = None
     wafer_size: int | None = None
+    shift_type: ShiftType | None = None
     start_date: date | None = None
     end_date: date | None = None
     schedule_status: str | None = None
@@ -82,6 +86,7 @@ class ScheduleResponse(BaseModel):
     owner_id: UUID | None = None
     site_id: UUID | None = None
     wafer_size: int | None = None
+    shift_type: ShiftType = "GENERAL_SHIFT"
     support_type: str
     country: str
     fab_city: str | None = None

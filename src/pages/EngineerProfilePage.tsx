@@ -40,6 +40,7 @@ import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCar
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { getSiteCapabilities, type FabWaferCapability } from '../services/sites';
+import { getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
 
 import type { Skill, Schedule, Visa, Travel, Performance, Leave } from '../types';
 import { EngineerIndividualReportView } from '../components/reports/EngineerIndividualReportView';
@@ -499,6 +500,7 @@ export const EngineerProfilePage: React.FC = () => {
     remarks: '',
     siteId: '',
     waferSize: '',
+    shiftType: 'GENERAL_SHIFT',
   });
   const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
@@ -700,6 +702,7 @@ export const EngineerProfilePage: React.FC = () => {
       remarks: '',
       siteId: '',
       waferSize: '',
+      shiftType: 'GENERAL_SHIFT',
     });
     setScheduleFormErrors({});
     setScheduleApiError(null);
@@ -721,6 +724,7 @@ export const EngineerProfilePage: React.FC = () => {
       remarks: sch.remarks || '',
       siteId: sch.siteId || '',
       waferSize: sch.waferSize ? String(sch.waferSize) : '',
+      shiftType: sch.shiftType || 'GENERAL_SHIFT',
     });
     setScheduleFormErrors({});
     setScheduleApiError(null);
@@ -774,6 +778,7 @@ export const EngineerProfilePage: React.FC = () => {
       senior_engineer_id: scheduleFormData.seniorEngineerId || null,
       siteId: scheduleFormData.siteId || null,
       waferSize: scheduleFormData.waferSize ? Number(scheduleFormData.waferSize) : null,
+      shiftType: scheduleFormData.shiftType,
     };
 
     if (selectedSchedule) {
@@ -1422,6 +1427,12 @@ export const EngineerProfilePage: React.FC = () => {
           </div>
         );
       }
+    },
+    {
+      key: 'shiftType',
+      header: 'Shift Type',
+      sortable: true,
+      render: (s) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span>,
     },
     { key: 'country', header: 'Country', sortable: true },
     { key: 'fabCity', header: 'FAB City', sortable: true },
@@ -2449,6 +2460,13 @@ export const EngineerProfilePage: React.FC = () => {
             onChange={(e) => setScheduleFormData({ ...scheduleFormData, supportType: e.target.value })}
             error={scheduleFormErrors.supportType}
             required
+          />
+
+          <Dropdown
+            label="Shift Type"
+            value={scheduleFormData.shiftType}
+            onChange={(e) => setScheduleFormData({ ...scheduleFormData, shiftType: e.target.value })}
+            options={SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))}
           />
 
           <div className="grid grid-cols-2 gap-4">

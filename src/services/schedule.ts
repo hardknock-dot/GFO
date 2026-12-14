@@ -3,6 +3,20 @@ import type { Schedule } from '../types';
 import type { PaginatedResponse } from './engineers';
 import { getEngineerById, resolveEngineerName, resolveEngineerOrbitId } from './engineers';
 
+export const SCHEDULE_SHIFT_TYPES = ['GENERAL_SHIFT', 'BACKEND_DAY_SHIFT', 'BACKEND_NIGHT_SHIFT'] as const;
+export type ScheduleShiftType = typeof SCHEDULE_SHIFT_TYPES[number];
+
+export const getShiftTypeLabel = (value?: string | null): string => {
+  switch (value) {
+    case 'BACKEND_DAY_SHIFT': return 'Backend Day Shift';
+    case 'BACKEND_NIGHT_SHIFT': return 'Backend Night Shift';
+    default: return 'General Shift';
+  }
+};
+
+const normalizeShiftType = (value?: string | null): ScheduleShiftType =>
+  SCHEDULE_SHIFT_TYPES.includes(value as ScheduleShiftType) ? value as ScheduleShiftType : 'GENERAL_SHIFT';
+
 const mapApiScheduleToFrontend = (apiSch: any, engineerName?: string, orbitId?: string): Schedule => {
   const engId = apiSch.engineer_id;
   const resolvedName = resolveEngineerName(engId, orbitId || apiSch.orbit_id, engineerName || apiSch.engineer_name);
@@ -49,7 +63,7 @@ const mapApiScheduleToFrontend = (apiSch: any, engineerName?: string, orbitId?: 
     siteLocation: apiSch.fab_city ? `${apiSch.fab_city}${apiSch.country ? ', ' + apiSch.country : ''}` : (apiSch.fab_site || ''),
     projectCode: apiSch.support_type || 'PRJ-001',
     status: (apiSch.schedule_status || 'Active Assignment') as any,
-    shiftType: 'Day Shift',
+    shiftType: normalizeShiftType(apiSch.shift_type || apiSch.shiftType),
   };
 };
 
@@ -157,6 +171,7 @@ export const createSchedule = async (engineerId: string, data: Partial<Schedule>
     senior_engineer_id: seId !== undefined ? (seId || null) : null,
     site_id: (data as any).siteId || null,
     wafer_size: (data as any).waferSize ?? null,
+    shift_type: normalizeShiftType((data as any).shiftType),
   };
   const res = await api.post(`/engineers/${engineerId}/schedules`, payload);
   return mapApiScheduleToFrontend(res.data);
@@ -174,6 +189,7 @@ export const updateSchedule = async (id: string, data: Partial<Schedule>): Promi
   if (data.remarks !== undefined) payload.remarks = data.remarks || null;
   if ((data as any).siteId !== undefined) payload.site_id = (data as any).siteId || null;
   if ((data as any).waferSize !== undefined) payload.wafer_size = (data as any).waferSize ?? null;
+  if ((data as any).shiftType !== undefined) payload.shift_type = normalizeShiftType((data as any).shiftType);
 
   const seId = data.senior_engineer_id !== undefined ? data.senior_engineer_id : (data as any).seniorEngineerId;
   if (seId !== undefined) {

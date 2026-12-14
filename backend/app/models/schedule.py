@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 from uuid import UUID
-from sqlalchemy import String, Date, DateTime, Text, ForeignKey, Boolean, Integer, UUID as SQLAlchemyUUID
+from sqlalchemy import String, Date, DateTime, Text, ForeignKey, Boolean, Integer, UUID as SQLAlchemyUUID, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -31,6 +31,9 @@ class Schedule(Base):
     fab_city: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     fab_site: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     wafer_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    shift_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, server_default=text("'GENERAL_SHIFT'"), default="GENERAL_SHIFT"
+    )
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     schedule_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)

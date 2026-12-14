@@ -44,7 +44,7 @@ import { notifyScheduleCommentAdded } from '../utils/notifications';
 import { AddPerformanceModal } from '../components/common/AddPerformanceModal';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { FindEngineerMatchDrawer } from '../components/engineers/FindEngineerMatchDrawer';
-import { getScheduleReadiness } from '../services/schedule';
+import { getScheduleReadiness, getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
 import type { ScheduleReadinessData } from '../services/schedule';
 
 
@@ -129,6 +129,7 @@ export const SchedulePage: React.FC = () => {
     remarks: '',
     siteId: '',
     waferSize: '',
+    shiftType: 'GENERAL_SHIFT',
   });
   const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
@@ -188,6 +189,7 @@ export const SchedulePage: React.FC = () => {
         remarks: '',
         siteId: '',
         waferSize: '',
+        shiftType: 'GENERAL_SHIFT',
       });
       setFormErrors({});
       setApiError(null);
@@ -218,6 +220,7 @@ export const SchedulePage: React.FC = () => {
       remarks: '',
       siteId: '',
       waferSize: '',
+      shiftType: 'GENERAL_SHIFT',
     });
     setFormErrors({});
     setApiError(null);
@@ -240,6 +243,7 @@ export const SchedulePage: React.FC = () => {
       remarks: sch.remarks || '',
       siteId: sch.siteId || '',
       waferSize: sch.waferSize ? String(sch.waferSize) : '',
+      shiftType: sch.shiftType || 'GENERAL_SHIFT',
     });
     setFormErrors({});
     setApiError(null);
@@ -308,6 +312,7 @@ export const SchedulePage: React.FC = () => {
       seniorEngineerId: formData.seniorEngineerId ? formData.seniorEngineerId : null,
       siteId: formData.siteId || null,
       waferSize: formData.waferSize ? Number(formData.waferSize) : null,
+      shiftType: formData.shiftType,
     };
 
     if (selectedSchedule) {
@@ -529,6 +534,7 @@ export const SchedulePage: React.FC = () => {
       ),
     },
     { key: 'customerName', header: 'Customer Fab', sortable: true, render: (s) => <div className="flex items-center space-x-1.5"><Building2 className="w-3.5 h-3.5 text-slate-400" /><span>{s.customerName}</span></div> },
+    { key: 'shiftType', header: 'Shift Type', sortable: true, render: (s) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span> },
     { key: 'siteLocation', header: 'Site Location', sortable: true, render: (s) => <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400"><MapPin className="w-3.5 h-3.5 text-slate-400" /><span>{s.siteLocation}</span></div> },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
@@ -914,6 +920,13 @@ export const SchedulePage: React.FC = () => {
               options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
             />
           </div>
+
+          <Dropdown
+            label="Shift Type"
+            value={formData.shiftType}
+            onChange={(e) => setFormData({ ...formData, shiftType: e.target.value })}
+            options={SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <DatePicker

@@ -213,7 +213,7 @@ export interface Schedule {
   startDate: string;
   endDate: string;
   status: ScheduleStatus;
-  shiftType: 'Day Shift' | 'Night Shift' | 'Rotational' | 'On-Call';
+  shiftType: string;
   supportType?: string;
   fabCity?: string;
   fabSite?: string;

@@ -257,6 +257,7 @@ def create_schedule(db: Session, engineer_id: UUID, schedule_data: ScheduleCreat
         fab_site=schedule_data.fab_site,
         site_id=schedule_data.site_id,
         wafer_size=schedule_data.wafer_size,
+        shift_type=schedule_data.shift_type or "GENERAL_SHIFT",
         start_date=schedule_data.start_date,
         end_date=schedule_data.end_date,
         schedule_status=schedule_data.schedule_status or "Upcoming",
@@ -346,6 +347,8 @@ def update_schedule(db: Session, schedule_id: UUID, schedule_data: ScheduleUpdat
         db_schedule.site_id = schedule_data.site_id
     if "wafer_size" in schedule_data.model_fields_set:
         db_schedule.wafer_size = schedule_data.wafer_size
+    if "shift_type" in schedule_data.model_fields_set and schedule_data.shift_type is not None:
+        db_schedule.shift_type = schedule_data.shift_type
     if schedule_data.start_date is not None:
         db_schedule.start_date = schedule_data.start_date
     if schedule_data.end_date is not None:

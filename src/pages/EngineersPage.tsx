@@ -1191,7 +1191,11 @@ export const EngineersPage: React.FC = () => {
             <Dropdown
               label={isVishay ? 'Module' : 'Primary Tool / Chamber'}
               value={formData.primaryTool}
-              onChange={(e) => setFormData({ ...formData, primaryTool: e.target.value })}
+              onChange={(e) => {
+                const value = e.target.value;
+                setFormData((previous) => ({ ...previous, primaryTool: value }));
+                setFormErrors((previous) => ({ ...previous, primaryTool: '' }));
+              }}
               options={isVishay ? VISHAY_MODULE_OPTIONS : ['Etch', 'SENSAI', 'Kiyo', 'Purion', 'ALTUS', 'CVD', 'ALD']}
               required={isVishay}
               error={formErrors.primaryTool}
@@ -1202,7 +1206,11 @@ export const EngineersPage: React.FC = () => {
             <Dropdown
               label="Assigned Fab"
               value={formData.primarySiteId}
-              onChange={(e) => setFormData({ ...formData, primarySiteId: e.target.value })}
+              onChange={(e) => {
+                const value = e.target.value;
+                setFormData((previous) => ({ ...previous, primarySiteId: value }));
+                setFormErrors((previous) => ({ ...previous, primarySiteId: '' }));
+              }}
               options={sites.map((site) => ({
                 value: site.site_id,
                 label: `${site.site_code} — ${site.country}`,
