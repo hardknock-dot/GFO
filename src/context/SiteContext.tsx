@@ -41,7 +41,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const available = (await getMySites()).filter((site) => site.is_active);
       setSites(available);
       const saved = localStorage.getItem(storageKey);
-      const next = available.some((site) => site.site_id === saved) ? saved : available[0]?.site_id || null;
+      const next = available.some((site) => site.site_id === saved) ? saved : null;
       setSelectedSiteIdState(next);
       if (next) localStorage.setItem(storageKey, next);
     } catch (_err) {

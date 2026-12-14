@@ -68,6 +68,7 @@ export const SchedulePage: React.FC = () => {
     search,
     status: statusFilter,
     companyId,
+    siteScoped: isVishay,
     page,
     pageSize,
   });

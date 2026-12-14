@@ -404,6 +404,12 @@ def read_engineer_schedules(
             engineer_id,
             accessible_site_ids=get_accessible_site_ids(db, current_user, "READ", scope_cids),
             vishay_company=engineer.company_id in vishay_cids,
+            include_unassigned_vishay=(
+                is_main_admin(current_user)
+                or is_manager(current_user)
+                or is_client(current_user)
+                or is_viewer(current_user)
+            ),
         )
     except HTTPException:
         raise

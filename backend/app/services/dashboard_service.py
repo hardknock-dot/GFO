@@ -3,7 +3,7 @@ from uuid import UUID
 from datetime import date, datetime, timedelta
 import calendar
 from sqlalchemy.orm import Session
-from sqlalchemy import select, or_
+from sqlalchemy import and_, select, or_
 from fastapi import HTTPException, status
 
 from app.models.company import Company
@@ -69,6 +69,14 @@ def get_dashboard_metrics(
             ~Engineer.company_id.in_(vishay_company_ids),
             Schedule.site_id.in_(site_ids),
         )
+        if include_unassigned_vishay:
+            schedule_site_scope = or_(
+                schedule_site_scope,
+                and_(
+                    Engineer.company_id.in_(vishay_company_ids),
+                    Schedule.site_id.is_(None),
+                ),
+            )
         eng_stmt = eng_stmt.where(engineer_site_scope)
         sch_stmt = sch_stmt.where(schedule_site_scope)
         visa_stmt = visa_stmt.where(engineer_site_scope)

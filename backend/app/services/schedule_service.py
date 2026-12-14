@@ -20,6 +20,7 @@ def get_schedules_paginated(
     db: Session,
     company_id: Optional[Union[UUID, List[UUID]]] = None,
     engineer_id: Optional[UUID] = None,
+    site_id: Optional[UUID] = None,
     search: Optional[str] = None,
     schedule_status: Optional[str] = None,
     comment_status: Optional[str] = None,
@@ -29,6 +30,7 @@ def get_schedules_paginated(
     page_size: int = 20,
     accessible_site_ids: Optional[List[UUID]] = None,
     vishay_company_ids: Optional[List[UUID]] = None,
+    include_unassigned_vishay: bool = False,
 ) -> Dict[str, Any]:
     SeniorEng = aliased(Engineer)
     stmt = (
@@ -54,11 +56,17 @@ def get_schedules_paginated(
     if engineer_id:
         conditions.append(Schedule.engineer_id == engineer_id)
 
+    if site_id is not None:
+        conditions.append(Schedule.site_id == site_id)
+
     if vishay_company_ids:
+        schedule_site_scope = Schedule.site_id.in_(accessible_site_ids or [])
+        if include_unassigned_vishay:
+            schedule_site_scope = or_(Schedule.site_id.is_(None), schedule_site_scope)
         conditions.append(
             or_(
                 ~Engineer.company_id.in_(vishay_company_ids),
-                Schedule.site_id.in_(accessible_site_ids or []),
+                schedule_site_scope,
             )
         )
 
@@ -147,6 +155,7 @@ def get_engineer_schedules(
     engineer_id: UUID,
     accessible_site_ids: Optional[List[UUID]] = None,
     vishay_company: bool = False,
+    include_unassigned_vishay: bool = False,
 ) -> List[Schedule]:
     """
     Retrieve all schedule records associated with one engineer from PostgreSQL.
@@ -164,7 +173,10 @@ def get_engineer_schedules(
         .order_by(Schedule.start_date.desc())
     )
     if vishay_company:
-        stmt = stmt.where(Schedule.site_id.in_(accessible_site_ids or []))
+        schedule_site_scope = Schedule.site_id.in_(accessible_site_ids or [])
+        if include_unassigned_vishay:
+            schedule_site_scope = or_(Schedule.site_id.is_(None), schedule_site_scope)
+        stmt = stmt.where(schedule_site_scope)
     rows = db.execute(stmt).all()
     items = []
     for sch, se_name, se_orb_id, se_goes_by in rows:

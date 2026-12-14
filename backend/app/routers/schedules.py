@@ -19,6 +19,10 @@ from app.services.auth_service import (
     get_accessible_site_ids,
     get_vishay_company_ids,
     validate_schedule_site_access,
+    is_main_admin,
+    is_manager,
+    is_client,
+    is_viewer,
 )
 from app.services.audit_service import log_audit, object_to_dict
 from app.models.user import User
@@ -39,6 +43,7 @@ def read_schedules(
     company_id: Optional[UUID] = Query(None),
     company_ids: Optional[List[UUID]] = Query(None),
     engineer_id: Optional[UUID] = Query(None),
+    site_id: Optional[UUID] = Query(None),
     search: Optional[str] = Query(None),
     schedule_status: Optional[str] = Query(None),
     comment_status: Optional[str] = Query(None),
@@ -60,6 +65,7 @@ def read_schedules(
             db=db,
             company_id=validated_cids,
             engineer_id=engineer_id,
+            site_id=site_id,
             search=search,
             schedule_status=schedule_status,
             comment_status=comment_status,
@@ -69,6 +75,12 @@ def read_schedules(
             page_size=page_size,
             accessible_site_ids=get_accessible_site_ids(db, current_user, "READ", scope_cids),
             vishay_company_ids=list(get_vishay_company_ids(db, scope_cids)),
+            include_unassigned_vishay=(
+                is_main_admin(current_user)
+                or is_manager(current_user)
+                or is_client(current_user)
+                or is_viewer(current_user)
+            ),
         )
         logger.info(
             "DEBUG READ_SCHEDULES: user=%s, company_id_param=%s, validated_cids=%s, comment_adressal=%s, items_returned=%d, total=%d",

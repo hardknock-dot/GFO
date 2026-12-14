@@ -22,6 +22,8 @@ export const useSchedule = (params?: any) => {
   const activeCompanyId = (companyId && companyId !== 'all-data') ? companyId : undefined;
 
   const engineerId = params?.engineerId || params?.engineer_id || undefined;
+  const siteScoped = params?.siteScoped === true;
+  const siteId = params?.siteId || params?.site_id || (siteScoped && isVishay ? selectedSiteId : undefined);
   const targetCompanyId = params?.companyId !== undefined
     ? params.companyId
     : (params?.company_id !== undefined
@@ -41,18 +43,14 @@ export const useSchedule = (params?: any) => {
     schedule_status: status || undefined,
     company_id: targetCompanyId,
     engineer_id: engineerId,
+    site_id: siteId || undefined,
     has_comments: hasComments,
     comment_adressal: commentAdressal,
   };
 
   const query = useQuery({
-    queryKey: ['schedules', targetCompanyId, engineerId, currentPage, pageSize, search, status, hasComments, commentAdressal, selectedSiteId],
+    queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage, pageSize, search, status, hasComments, commentAdressal],
     queryFn: () => getSchedules(queryParams),
-    select: (result) => {
-      if (!isVishay || !selectedSiteId) return result;
-      const data = result.data.filter((schedule) => schedule.siteId === selectedSiteId);
-      return { ...result, data, total: data.length, totalPages: data.length ? 1 : 0 };
-    },
     placeholderData: keepPreviousData,
     staleTime: 0,
   });
@@ -61,12 +59,12 @@ export const useSchedule = (params?: any) => {
     if (query.data && currentPage < query.data.totalPages) {
       const nextPageParams = { ...queryParams, page: currentPage + 1 };
       queryClient.prefetchQuery({
-        queryKey: ['schedules', targetCompanyId, engineerId, currentPage + 1, pageSize, search, status],
+        queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage + 1, pageSize, search, status],
         queryFn: () => getSchedules(nextPageParams),
         staleTime: 1000 * 60 * 5,
       });
     }
-  }, [query.data?.totalPages, currentPage, targetCompanyId, engineerId, pageSize, search, status, queryClient]);
+  }, [query.data?.totalPages, currentPage, targetCompanyId, engineerId, siteId, pageSize, search, status, queryClient]);
 
   return query;
 };
