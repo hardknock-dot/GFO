@@ -73,17 +73,15 @@ export const DashboardPage: React.FC = () => {
     // Map donut chart slices directly to stat card background colors from the active theme
     const deployedColor = activeTheme.statCard2Bg || activeTheme.primary;
     const freeColor = activeTheme.statCard1Bg || activeTheme.secondary;
-    const supportColor = activeTheme.statCard3Bg || activeTheme.accent;
     const ptoColor = activeTheme.statCard4Bg || activeTheme.darkNeutral;
 
     if (s.includes('deploy')) return deployedColor;
     if (s.includes('free') || s.includes('avail') || s.includes('idle')) return freeColor;
-    if (s.includes('support')) return supportColor;
     if (s.includes('pto') || s.includes('leave')) return ptoColor;
 
     if (item.color) return item.color;
 
-    const fallbackPalette = [deployedColor, freeColor, supportColor, ptoColor];
+    const fallbackPalette = [deployedColor, freeColor, ptoColor];
     return fallbackPalette[index % fallbackPalette.length];
   };
 
@@ -271,7 +269,7 @@ export const DashboardPage: React.FC = () => {
             <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
               Workforce Status Distribution
             </h3>
-            <p className="text-xs text-[var(--color-text-secondary)] opacity-80">Current allocation: Deployed, Idle (Available), Support, & PTO</p>
+            <p className="text-xs text-[var(--color-text-secondary)] opacity-80">Current allocation: Deployed, Idle (Available), &amp; PTO</p>
           </div>
 
           <div className="h-52 w-full flex items-center justify-center">

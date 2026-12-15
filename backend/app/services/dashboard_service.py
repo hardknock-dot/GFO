@@ -184,7 +184,6 @@ def get_dashboard_metrics(
     # 5. Status Distribution Computation
     deployed_status = 0
     free_status = 0
-    support_status = 0
     pto_status = 0
 
     for eng in engineers:
@@ -202,10 +201,10 @@ def get_dashboard_metrics(
             stype = (active_s.support_type or '').lower()
             if 'pto' in stype or 'loa' in stype or 'leave' in stype:
                 pto_status += 1
-            elif 'deployment' in stype or 'install' in stype or 'field' in stype:
-                deployed_status += 1
             else:
-                support_status += 1
+                # Any ongoing non-PTO schedule represents an active deployment
+                # for workforce distribution, regardless of support_type text.
+                deployed_status += 1
         else:
             status_lower = (eng.status or '').lower()
             if 'leave' in status_lower or 'pto' in status_lower:
@@ -219,7 +218,6 @@ def get_dashboard_metrics(
     status_distribution = [
         StatusDistributionItem(name="Deployed", value=deployed_status, color="#10B981"),
         StatusDistributionItem(name="Idle", value=free_status, color="#3B82F6"),
-        StatusDistributionItem(name="Support", value=support_status, color="#64748B"),
         StatusDistributionItem(name="PTO", value=pto_status, color="#F59E0B")
     ]
 

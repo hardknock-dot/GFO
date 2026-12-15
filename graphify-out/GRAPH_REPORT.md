@@ -1,7 +1,7 @@
 # Graph Report - GFO  (2026-12-15)
 
 ## Corpus Check
-- 650 files · ~1,413,926 words
+- 650 files · ~1,413,914 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 100 file(s) not represented in the graph (top: .css 86, (none) 5, .example 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2d7b9f38`
+- Built from commit: `411464af`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -206,10 +206,10 @@
 10. `Button()` - 75 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `test_deployment_diary_flow()` --uses--> `Engineer`  [INFERRED]
-  scratch/test_deployment_diary.py → backend/app/models/engineer.py
 - `test_deployment_diary_flow()` --uses--> `Company`  [INFERRED]
   scratch/test_deployment_diary.py → backend/app/models/company.py
+- `test_deployment_diary_flow()` --uses--> `Engineer`  [INFERRED]
+  scratch/test_deployment_diary.py → backend/app/models/engineer.py
 - `test_deployment_diary_flow()` --uses--> `DeploymentDiaryCreate`  [INFERRED]
   scratch/test_deployment_diary.py → backend/app/schemas/deployment_diary.py
 - `test_deployment_diary_flow()` --uses--> `DeploymentDiaryUpdate`  [INFERRED]
@@ -842,8 +842,8 @@ Nodes (8): read_derived_pto(), add_calendar_month(), get_derived_pto(), is_quali
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `gl()` connect `photoGL` to `mountPrint`, `scenes/lib.js`, `shader`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `engineers.py`, `client_service.py`, `upload.py`, `engineer_service.py`, `delete_my_skill`, `company_theme_service.py`, `ion_skill_service.py`, `typing`, `log_audit`, `users.py`, `get_current_engineer_profile`, `engineer_status_change_request_service.py`, `test_staging_database_guard.py`, `test_engineer_search_advanced.py`, `export_engineer_credentials`, `delete_request_service.py`, `update_my_skill`, `TestPaginationAndPerformance`, `resolve_effective_company_id`, `sites.py`, `routers/reports.py`, `create_my_pto_request`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Are the 113 inferred relationships involving `User` (e.g. with `migrate_multitenant()` and `check_main_admin()`) actually correct?**
   _`User` has 113 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }` to the rest of the system?**
@@ -851,7 +851,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `EngineerProfilePage.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.09204725797919239 - nodes in this community are weakly interconnected._
 - **Why does `lib()` connect `lib` to `consistency.mjs`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Are the 48 inferred relationships involving `Engineer` (e.g. with `request_engineer_deletion()` and `generate_engineer_report_summary()`) actually correct?**
   _`Engineer` has 48 INFERRED edges - model-reasoned connections that need verification._
 - **Should `engineers.py` be split into smaller, more focused modules?**
