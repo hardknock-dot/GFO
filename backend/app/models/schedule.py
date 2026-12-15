@@ -36,6 +36,7 @@ class Schedule(Base):
     )
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    travel_insurance_end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     schedule_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     remarks: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     comment_status: Mapped[Optional[str]] = mapped_column(String(30), default="UNADDRESSED", nullable=True)

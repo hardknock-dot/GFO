@@ -260,6 +260,7 @@ def create_schedule(db: Session, engineer_id: UUID, schedule_data: ScheduleCreat
         shift_type=schedule_data.shift_type or "GENERAL_SHIFT",
         start_date=schedule_data.start_date,
         end_date=schedule_data.end_date,
+        travel_insurance_end_date=schedule_data.travel_insurance_end_date or schedule_data.end_date,
         schedule_status=schedule_data.schedule_status or "Upcoming",
         remarks=schedule_data.remarks,
         comment_adressal=initial_adressal,
@@ -353,6 +354,8 @@ def update_schedule(db: Session, schedule_id: UUID, schedule_data: ScheduleUpdat
         db_schedule.start_date = schedule_data.start_date
     if schedule_data.end_date is not None:
         db_schedule.end_date = schedule_data.end_date
+    if "travel_insurance_end_date" in schedule_data.model_fields_set:
+        db_schedule.travel_insurance_end_date = schedule_data.travel_insurance_end_date
     if schedule_data.schedule_status is not None:
         db_schedule.schedule_status = schedule_data.schedule_status
     if schedule_data.remarks is not None:

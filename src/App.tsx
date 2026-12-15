@@ -25,6 +25,7 @@ import { TravelPage } from './pages/TravelPage';
 import { VisaPage } from './pages/VisaPage';
 import { PerformancePage } from './pages/PerformancePage';
 import { LeavesPage } from './pages/LeavesPage';
+import { PtoPage } from './pages/PtoPage';
 import { MissedSchedulesPage } from './pages/MissedSchedulesPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { UploadPage } from './pages/UploadPage';
@@ -121,6 +122,7 @@ export const App: React.FC = () => {
                             <Route path="/visa" element={<VisaPage />} />
                             <Route path="/performance" element={<PerformancePage />} />
                             <Route path="/leaves" element={<LeavesPage />} />
+                            <Route path="/pto" element={<PtoPage />} />
                             <Route path="/missed-schedules" element={<MissedSchedulesPage />} />
                             <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Ops Executive', 'Resource Manager', 'Engineer', 'Field Engineer']} />}>
                               <Route path="/alerts" element={<OperationalAlertsPage />} />

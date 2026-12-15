@@ -43,6 +43,12 @@ import { getSiteCapabilities, type FabWaferCapability } from '../services/sites'
 import { getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
 
 import type { Skill, Schedule, Visa, Travel, Performance, Leave } from '../types';
+
+const COMPETENCY_LEVEL_OPTIONS = [
+  { value: 'NONE', label: 'None' },
+  { value: 'PM_TECH', label: 'PM Tech' },
+  { value: 'SENIOR_ENGINEER', label: 'Senior Engineer' },
+];
 import { EngineerIndividualReportView } from '../components/reports/EngineerIndividualReportView';
 import { AddPerformanceModal } from '../components/common/AddPerformanceModal';
 import { EngineerPhotoUploadModal } from '../components/common/EngineerPhotoUploadModal';
@@ -132,7 +138,7 @@ export const EngineerProfilePage: React.FC = () => {
     goesBy: '',
     customerId: '',
     orbitId: '',
-    level: 'L2 Specialist',
+    level: 'NONE',
     joinDate: '',
     primaryTool: 'Etch',
     customerExperience: '',
@@ -155,7 +161,7 @@ export const EngineerProfilePage: React.FC = () => {
       goesBy: engineer.goesBy || '',
       customerId: engineer.customerId || '',
       orbitId: engineer.orbitId || '',
-      level: engineer.level || 'L2 Specialist',
+      level: engineer.level || 'NONE',
       joinDate: engineer.joinDate || '',
       primaryTool: engineer.primaryTool || 'Etch',
       customerExperience: engineer.customerExperience !== undefined ? String(engineer.customerExperience) : '',
@@ -496,6 +502,7 @@ export const EngineerProfilePage: React.FC = () => {
     fabSite: 'TSMC Fab 12',
     startDate: '',
     endDate: '',
+    travelInsuranceEndDate: '',
     scheduleStatus: 'Upcoming',
     remarks: '',
     siteId: '',
@@ -698,6 +705,7 @@ export const EngineerProfilePage: React.FC = () => {
       fabSite: 'TSMC Fab 12',
       startDate: '',
       endDate: '',
+      travelInsuranceEndDate: '',
       scheduleStatus: 'Upcoming',
       remarks: '',
       siteId: '',
@@ -720,6 +728,7 @@ export const EngineerProfilePage: React.FC = () => {
       fabSite: sch.fabSite || '',
       startDate: sch.startDate || '',
       endDate: sch.endDate || '',
+      travelInsuranceEndDate: sch.travelInsuranceEndDate || sch.endDate || '',
       scheduleStatus: sch.scheduleStatus || 'Upcoming',
       remarks: sch.remarks || '',
       siteId: sch.siteId || '',
@@ -774,6 +783,7 @@ export const EngineerProfilePage: React.FC = () => {
       fabSite: isVishay ? '' : scheduleFormData.fabSite,
       startDate: scheduleFormData.startDate,
       endDate: scheduleFormData.endDate || undefined,
+      travelInsuranceEndDate: scheduleFormData.travelInsuranceEndDate || undefined,
       scheduleStatus: scheduleFormData.scheduleStatus,
       remarks: scheduleFormData.remarks,
       senior_engineer_id: scheduleFormData.seniorEngineerId || null,
@@ -1438,6 +1448,7 @@ export const EngineerProfilePage: React.FC = () => {
     { key: 'country', header: 'Country', sortable: true },
     { key: 'fabCity', header: 'FAB City', sortable: true },
     { key: 'fabSite', header: 'FAB Site / Customer', sortable: true },
+    { key: 'travelInsuranceEndDate', header: 'Travel Insurance End', sortable: true, render: (s) => <span>{s.travelInsuranceEndDate || '—'}</span> },
     {
       key: 'seniorEngineer',
       header: 'Senior Engineer',
@@ -2523,8 +2534,23 @@ export const EngineerProfilePage: React.FC = () => {
             <DatePicker
               label="End Date"
               value={scheduleFormData.endDate}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, endDate: e.target.value })}
+              onChange={(e) => {
+                const nextEndDate = e.target.value;
+                const insuranceFollowsEndDate = !scheduleFormData.travelInsuranceEndDate || scheduleFormData.travelInsuranceEndDate === scheduleFormData.endDate;
+                if (selectedSchedule && insuranceFollowsEndDate && nextEndDate !== scheduleFormData.endDate) {
+                  const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
+                  if (!updateInsurance) window.alert('Review the travel insurance end date before saving this schedule.');
+                  setScheduleFormData({ ...scheduleFormData, endDate: nextEndDate, travelInsuranceEndDate: updateInsurance ? nextEndDate : scheduleFormData.travelInsuranceEndDate });
+                } else {
+                  setScheduleFormData({ ...scheduleFormData, endDate: nextEndDate, travelInsuranceEndDate: !selectedSchedule && insuranceFollowsEndDate ? nextEndDate : scheduleFormData.travelInsuranceEndDate });
+                }
+              }}
               error={scheduleFormErrors.endDate}
+            />
+            <DatePicker
+              label="Travel Insurance End Date"
+              value={scheduleFormData.travelInsuranceEndDate}
+              onChange={(e) => setScheduleFormData({ ...scheduleFormData, travelInsuranceEndDate: e.target.value })}
             />
           </div>
 
@@ -3222,7 +3248,9 @@ export const EngineerProfilePage: React.FC = () => {
               label="Competency Level"
               value={engineerFormData.level}
               onChange={(e) => setEngineerFormData({ ...engineerFormData, level: e.target.value })}
-              options={['L1 Junior', 'L2 Specialist', 'L3 Senior', 'L4 Master', 'L5 Principal Expert']}
+              options={COMPETENCY_LEVEL_OPTIONS.some((option) => option.value === engineerFormData.level)
+                ? COMPETENCY_LEVEL_OPTIONS
+                : [{ value: engineerFormData.level, label: `Existing: ${engineerFormData.level}` }, ...COMPETENCY_LEVEL_OPTIONS]}
               disabled={isEngineerUser}
             />
           </div>

@@ -57,6 +57,11 @@ const VISHAY_MODULE_OPTIONS = [
   'Diffusion',
   'Metrology',
 ];
+const COMPETENCY_LEVEL_OPTIONS = [
+  { value: 'NONE', label: 'None' },
+  { value: 'PM_TECH', label: 'PM Tech' },
+  { value: 'SENIOR_ENGINEER', label: 'Senior Engineer' },
+];
 
 export const EngineersPage: React.FC = () => {
   const navigate = useNavigate();
@@ -118,7 +123,7 @@ export const EngineersPage: React.FC = () => {
     goesBy: '',
     customerId: '',
     orbitId: '',
-    level: 'L2 Specialist',
+    level: 'NONE',
     joinDate: '',
     primaryTool: isVishay ? '' : 'Etch',
     customerExperience: '',
@@ -264,7 +269,7 @@ export const EngineersPage: React.FC = () => {
       goesBy: '',
       customerId: '',
       orbitId: '',
-      level: 'L2 Specialist',
+      level: 'NONE',
       joinDate: '',
       primaryTool: isVishay ? '' : 'Etch',
       customerExperience: '',
@@ -1178,7 +1183,9 @@ export const EngineersPage: React.FC = () => {
               label="Competency Level"
               value={formData.level}
               onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-              options={['L1 Junior', 'L2 Specialist', 'L3 Senior', 'L4 Master', 'L5 Principal Expert']}
+              options={COMPETENCY_LEVEL_OPTIONS.some((option) => option.value === formData.level)
+                ? COMPETENCY_LEVEL_OPTIONS
+                : [{ value: formData.level, label: `Existing: ${formData.level}` }, ...COMPETENCY_LEVEL_OPTIONS]}
             />
           </div>
 

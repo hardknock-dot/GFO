@@ -57,6 +57,7 @@ const mapApiScheduleToFrontend = (apiSch: any, engineerName?: string, orbitId?: 
     waferSize: apiSch.wafer_size ?? apiSch.waferSize ?? null,
     startDate: apiSch.start_date || '',
     endDate: apiSch.end_date || '',
+    travelInsuranceEndDate: apiSch.travel_insurance_end_date || null,
 
     // Compatibility fields:
     customerName: apiSch.fab_site || '',
@@ -172,6 +173,7 @@ export const createSchedule = async (engineerId: string, data: Partial<Schedule>
     site_id: (data as any).siteId || null,
     wafer_size: (data as any).waferSize ?? null,
     shift_type: normalizeShiftType((data as any).shiftType),
+    travel_insurance_end_date: (data as any).travelInsuranceEndDate || null,
   };
   const res = await api.post(`/engineers/${engineerId}/schedules`, payload);
   return mapApiScheduleToFrontend(res.data);
@@ -190,6 +192,7 @@ export const updateSchedule = async (id: string, data: Partial<Schedule>): Promi
   if ((data as any).siteId !== undefined) payload.site_id = (data as any).siteId || null;
   if ((data as any).waferSize !== undefined) payload.wafer_size = (data as any).waferSize ?? null;
   if ((data as any).shiftType !== undefined) payload.shift_type = normalizeShiftType((data as any).shiftType);
+  if ((data as any).travelInsuranceEndDate !== undefined) payload.travel_insurance_end_date = (data as any).travelInsuranceEndDate || null;
 
   const seId = data.senior_engineer_id !== undefined ? data.senior_engineer_id : (data as any).seniorEngineerId;
   if (seId !== undefined) {

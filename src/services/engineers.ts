@@ -83,7 +83,7 @@ const mapApiEngineerToFrontend = (apiEng: any): Engineer => {
     phoneNumber: apiEng.phone_number || null,
     status: apiEng.status || 'Active',
     primaryTool: apiEng.primary_tool_type || apiEng.primary_tool || '',
-    level: apiEng.level || 'L2 Specialist',
+    level: apiEng.level || 'NONE',
     country: apiEng.country || 'No Schedule',
     city: apiEng.city || 'No Schedule',
     assignedSite: apiEng.assigned_site || 'No Schedule',

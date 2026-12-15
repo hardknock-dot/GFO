@@ -3,8 +3,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, field_validator
 from decimal import Decimal
 import re
+from typing import Literal
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+CompetencyLevel = Literal["NONE", "PM_TECH", "SENIOR_ENGINEER"]
 
 def validate_email_val(v: str | None) -> str | None:
     if v is None:
@@ -35,7 +37,7 @@ class EngineerCreate(BaseModel):
     goes_by: str | None = None
     employee_id: str | None = None
     orbit_id: str
-    level: str | None = None
+    level: CompetencyLevel = "NONE"
     date_of_joining: date | None = None
     primary_tool: str | None = None
     customer_experience: str | None = None
@@ -62,6 +64,8 @@ class EngineerUpdate(BaseModel):
     goes_by: str | None = None
     employee_id: str | None = None
     orbit_id: str | None = None
+    # Existing rows may contain legacy labels; the route permits an unchanged
+    # legacy value while rejecting attempts to introduce a new unsupported value.
     level: str | None = None
     date_of_joining: date | None = None
     primary_tool: str | None = None

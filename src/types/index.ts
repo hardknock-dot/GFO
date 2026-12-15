@@ -1,5 +1,5 @@
 export type EngineerStatus = 'Active' | 'Deployed' | 'On Leave' | 'In Transit' | 'Training' | 'Resigned / Terminated' | 'Resigned/Terminated';
-export type CompetencyLevel = 'L1 Junior' | 'L2 Specialist' | 'L3 Senior' | 'L4 Master' | 'L5 Principal Expert';
+export type CompetencyLevel = 'NONE' | 'PM_TECH' | 'SENIOR_ENGINEER' | string;
 export type VisaStatus = 'Valid' | 'Expiring Soon' | 'Expired' | 'In Progress' | 'Renewal Pending';
 export type TravelStatus = 'Confirmed' | 'Pending Approval' | 'In Transit' | 'Completed' | 'Cancelled';
 export type ScheduleStatus = 'Active Assignment' | 'Upcoming' | 'Completed' | 'Standby';
@@ -234,6 +234,7 @@ export interface Schedule {
   assignedEngineers?: AssignedEngineerInfo[];
   siteId?: string | null;
   waferSize?: number | null;
+  travelInsuranceEndDate?: string | null;
 }
 
 export interface Travel {

@@ -128,6 +128,7 @@ export const SchedulePage: React.FC = () => {
     fabSite: '',
     startDate: '',
     endDate: '',
+    travelInsuranceEndDate: '',
     scheduleStatus: 'Upcoming',
     remarks: '',
     siteId: '',
@@ -188,6 +189,7 @@ export const SchedulePage: React.FC = () => {
         fabSite: reqCustomer || '',
         startDate: reqStartDate || '',
         endDate: reqEndDate || '',
+        travelInsuranceEndDate: reqEndDate || '',
         scheduleStatus: 'Upcoming',
         remarks: '',
         siteId: '',
@@ -219,6 +221,7 @@ export const SchedulePage: React.FC = () => {
       fabSite: '',
       startDate: '',
       endDate: '',
+      travelInsuranceEndDate: '',
       scheduleStatus: 'Upcoming',
       remarks: '',
       siteId: '',
@@ -242,6 +245,7 @@ export const SchedulePage: React.FC = () => {
       fabSite: sch.fabSite || '',
       startDate: sch.startDate || '',
       endDate: sch.endDate || '',
+      travelInsuranceEndDate: sch.travelInsuranceEndDate || sch.endDate || '',
       scheduleStatus: sch.scheduleStatus || 'Upcoming',
       remarks: sch.remarks || '',
       siteId: sch.siteId || '',
@@ -310,6 +314,7 @@ export const SchedulePage: React.FC = () => {
       fabSite: isVishay ? '' : formData.fabSite,
       startDate: formData.startDate,
       endDate: formData.endDate || undefined,
+      travelInsuranceEndDate: formData.travelInsuranceEndDate || undefined,
       scheduleStatus: formData.scheduleStatus,
       remarks: formData.remarks,
       senior_engineer_id: formData.seniorEngineerId ? formData.seniorEngineerId : null,
@@ -542,6 +547,7 @@ export const SchedulePage: React.FC = () => {
     { key: 'siteLocation', header: 'Site Location', sortable: true, render: (s) => <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400"><MapPin className="w-3.5 h-3.5 text-slate-400" /><span>{s.siteLocation}</span></div> },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
+    { key: 'travelInsuranceEndDate', header: 'Travel Insurance End', sortable: true, render: (s) => <span>{s.travelInsuranceEndDate || '—'}</span> },
     {
       key: 'status',
       header: 'Status',
@@ -956,8 +962,23 @@ export const SchedulePage: React.FC = () => {
             <DatePicker
               label="End Date"
               value={formData.endDate}
-              onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+              onChange={(e) => {
+                const nextEndDate = e.target.value;
+                const insuranceFollowsEndDate = !formData.travelInsuranceEndDate || formData.travelInsuranceEndDate === formData.endDate;
+                if (selectedSchedule && insuranceFollowsEndDate && nextEndDate !== formData.endDate) {
+                  const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
+                  if (!updateInsurance) window.alert('Review the travel insurance end date before saving this schedule.');
+                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: updateInsurance ? nextEndDate : formData.travelInsuranceEndDate });
+                } else {
+                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: !selectedSchedule && insuranceFollowsEndDate ? nextEndDate : formData.travelInsuranceEndDate });
+                }
+              }}
               error={formErrors.endDate}
+            />
+            <DatePicker
+              label="Travel Insurance End Date"
+              value={formData.travelInsuranceEndDate}
+              onChange={(e) => setFormData({ ...formData, travelInsuranceEndDate: e.target.value })}
             />
           </div>
 

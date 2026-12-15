@@ -15,6 +15,7 @@ class ScheduleCreate(BaseModel):
     shift_type: ShiftType = "GENERAL_SHIFT"
     start_date: date
     end_date: date | None = None
+    travel_insurance_end_date: date | None = None
     schedule_status: str | None = "Upcoming"
     remarks: str | None = None
     comment_adressal: bool | None = None
@@ -38,6 +39,7 @@ class ScheduleUpdate(BaseModel):
     shift_type: ShiftType | None = None
     start_date: date | None = None
     end_date: date | None = None
+    travel_insurance_end_date: date | None = None
     schedule_status: str | None = None
     remarks: str | None = None
     comment_adressal: bool | None = None
@@ -93,6 +95,7 @@ class ScheduleResponse(BaseModel):
     fab_site: str | None = None
     start_date: date
     end_date: date | None = None
+    travel_insurance_end_date: date | None = None
     schedule_status: str | None = None
     remarks: str | None = None
     comment_status: str | None = None

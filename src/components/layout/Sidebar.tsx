@@ -64,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Always use dedicated full-coverage logo layout without redundant side text
   const hasDedicatedFullLogo = true;
 
-  const isScheduleRoute = ['/schedule', '/visa', '/travel', '/leaves', '/missed-schedules'].includes(location.pathname);
+  const isScheduleRoute = ['/schedule', '/visa', '/travel', '/leaves', '/pto', '/missed-schedules'].includes(location.pathname);
   const [scheduleExpanded, setScheduleExpanded] = useState<boolean>(isScheduleRoute);
 
   useEffect(() => {
@@ -99,6 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { label: 'Visa Tracking', path: '/visa', icon: FileCheck },
           { label: 'Travel Operations', path: '/travel', icon: Plane },
           { label: 'Leave Operations', path: '/leaves', icon: Clock },
+          { label: 'Post-Deployment PTO', path: '/pto', icon: Clock },
           { label: 'Missed Schedules', path: '/missed-schedules', icon: CalendarX },
         ],
       },

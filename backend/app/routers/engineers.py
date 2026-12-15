@@ -306,6 +306,13 @@ def update_existing_engineer(
                 detail="Engineers can only update their own profile record."
             )
         get_engineer_and_verify(db, engineer_id, current_user)
+        if engineer_data.level is not None and engineer_data.level not in {"NONE", "PM_TECH", "SENIOR_ENGINEER"}:
+            existing_level = db.get(Engineer, engineer_id).level
+            if existing_level != engineer_data.level:
+                raise HTTPException(
+                    status_code=http_status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Competency level must be NONE, PM_TECH, or SENIOR_ENGINEER",
+                )
         if "primary_site_id" in engineer_data.model_fields_set:
             existing = db.get(Engineer, engineer_id)
             validate_primary_site_change(
