@@ -1,7 +1,7 @@
-# Graph Report - GFO  (2026-12-14)
+# Graph Report - GFO  (2026-12-15)
 
 ## Corpus Check
-- 643 files · ~1,361,595 words
+- 643 files · ~1,361,793 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 100 file(s) not represented in the graph (top: .css 86, (none) 5, .example 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ae254bc9`
+- Built from commit: `4e5254c5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -806,15 +806,15 @@ Nodes (3): read(), test_backend_uses_exact_shift_values_and_default(), test_fron
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `lib()` connect `lib` to `consistency.mjs`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `engineers.py`, `client_service.py`, `dashboard_service.py`, `upload.py`, `engineer_service.py`, `company_theme_service.py`, `ion_skill_service.py`, `sites.py`, `typing`, `log_audit`, `users.py`, `get_current_engineer_profile`, `test_phase5fb_transfer_backend.py`, `test_engineer_photo.py`, `test_staging_database_guard.py`, `export_engineer_credentials`, `delete_request_service.py`, `engineer_status_change_requests.py`, `TestPaginationAndPerformance`, `resolve_effective_company_id`, `test_engineer_search_advanced.py`, `is_main_admin`, `routers/reports.py`, `update_my_skill`, `datetime`, `create_my_pto_request`, `update_my_skill`, `enforce_company_isolation`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Are the 113 inferred relationships involving `User` (e.g. with `migrate_multitenant()` and `check_main_admin()`) actually correct?**
   _`User` has 113 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }` to the rest of the system?**
   _1 weakly-connected nodes found - possible missing edges._
 - **Should `EngineerProfilePage.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `gl()` connect `photoGL` to `mountPrint`, `scenes/lib.js`, `shader`?**
+- **Why does `lib()` connect `lib` to `consistency.mjs`?**
   _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Are the 49 inferred relationships involving `Engineer` (e.g. with `request_engineer_deletion()` and `generate_engineer_report_summary()`) actually correct?**
   _`Engineer` has 49 INFERRED edges - model-reasoned connections that need verification._

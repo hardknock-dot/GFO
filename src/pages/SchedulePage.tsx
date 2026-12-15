@@ -90,16 +90,19 @@ export const SchedulePage: React.FC = () => {
   const [readinessModalSchedule, setReadinessModalSchedule] = useState<Schedule | null>(null);
   const [readinessDetails, setReadinessDetails] = useState<ScheduleReadinessData | null>(null);
   const [isLoadingReadiness, setIsLoadingReadiness] = useState(false);
+  const [readinessError, setReadinessError] = useState<string | null>(null);
 
   const handleOpenReadinessModal = async (s: Schedule) => {
     setReadinessModalSchedule(s);
     setIsLoadingReadiness(true);
     setReadinessDetails(null);
+    setReadinessError(null);
     try {
       const data = await getScheduleReadiness(s.id);
       setReadinessDetails(data);
     } catch (e) {
       console.error('Failed to fetch schedule readiness:', e);
+      setReadinessError('Operational readiness could not be evaluated. Please try again.');
     } finally {
       setIsLoadingReadiness(false);
     }
@@ -129,7 +132,7 @@ export const SchedulePage: React.FC = () => {
     remarks: '',
     siteId: '',
     waferSize: '',
-    shiftType: 'GENERAL_SHIFT',
+    shiftType: '',
   });
   const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
@@ -189,7 +192,7 @@ export const SchedulePage: React.FC = () => {
         remarks: '',
         siteId: '',
         waferSize: '',
-        shiftType: 'GENERAL_SHIFT',
+        shiftType: '',
       });
       setFormErrors({});
       setApiError(null);
@@ -220,7 +223,7 @@ export const SchedulePage: React.FC = () => {
       remarks: '',
       siteId: '',
       waferSize: '',
-      shiftType: 'GENERAL_SHIFT',
+      shiftType: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -277,7 +280,7 @@ export const SchedulePage: React.FC = () => {
       errors.seniorEngineerId = 'Engineer cannot be assigned as their own Senior Engineer';
     }
     if (!formData.supportType.trim()) errors.supportType = 'Support Type is required';
-    if (!formData.country.trim()) errors.country = 'Country is required';
+    if (!isVishay && !formData.country.trim()) errors.country = 'Country is required';
     if (!formData.startDate) errors.startDate = 'Start Date is required';
     if (isVishay && !formData.siteId) errors.siteId = 'Select an authorized schedule site';
     if (isVishay && !formData.waferSize) errors.waferSize = 'Select a supported wafer size';
@@ -299,11 +302,12 @@ export const SchedulePage: React.FC = () => {
 
     if (!validateForm()) return;
 
+    const selectedVishaySite = isVishay ? sites.find((site) => site.site_id === formData.siteId) : undefined;
     const payload: Partial<Schedule> = {
       supportType: formData.supportType,
-      country: formData.country,
-      fabCity: formData.fabCity,
-      fabSite: formData.fabSite,
+      country: isVishay ? (selectedVishaySite?.country || '') : formData.country,
+      fabCity: isVishay ? '' : formData.fabCity,
+      fabSite: isVishay ? '' : formData.fabSite,
       startDate: formData.startDate,
       endDate: formData.endDate || undefined,
       scheduleStatus: formData.scheduleStatus,
@@ -867,7 +871,18 @@ export const SchedulePage: React.FC = () => {
               <Dropdown
                 label="Schedule Site"
                 value={formData.siteId}
-                onChange={(e) => setFormData({ ...formData, siteId: e.target.value, waferSize: '' })}
+                onChange={(e) => {
+                  const siteId = e.target.value;
+                  const site = sites.find((candidate) => candidate.site_id === siteId);
+                  setFormData({
+                    ...formData,
+                    siteId,
+                    country: site?.country || '',
+                    fabCity: '',
+                    fabSite: '',
+                    waferSize: '',
+                  });
+                }}
                 options={[{ value: '', label: 'Select authorized site' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} — ${site.country}` }))]}
                 required
                 error={formErrors.siteId}
@@ -892,40 +907,42 @@ export const SchedulePage: React.FC = () => {
             required
           />
 
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="Country"
-              value={formData.country}
-              onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-              error={formErrors.country}
-              required
-            />
-            <TextInput
-              label="FAB City"
-              value={formData.fabCity}
-              onChange={(e) => setFormData({ ...formData, fabCity: e.target.value })}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="FAB Site / Customer"
-              value={formData.fabSite}
-              onChange={(e) => setFormData({ ...formData, fabSite: e.target.value })}
-            />
-            <Dropdown
-              label="Status"
-              value={formData.scheduleStatus}
-              onChange={(e) => setFormData({ ...formData, scheduleStatus: e.target.value })}
-              options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
-            />
-          </div>
+          {!isVishay && <>
+            <div className="grid grid-cols-2 gap-4">
+              <TextInput
+                label="Country"
+                value={formData.country}
+                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                error={formErrors.country}
+                required
+              />
+              <TextInput
+                label="FAB City"
+                value={formData.fabCity}
+                onChange={(e) => setFormData({ ...formData, fabCity: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <TextInput
+                label="FAB Site / Customer"
+                value={formData.fabSite}
+                onChange={(e) => setFormData({ ...formData, fabSite: e.target.value })}
+              />
+              <div />
+            </div>
+          </>}
+          <Dropdown
+            label="Status"
+            value={formData.scheduleStatus}
+            onChange={(e) => setFormData({ ...formData, scheduleStatus: e.target.value })}
+            options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
+          />
 
           <Dropdown
             label="Shift Type"
             value={formData.shiftType}
             onChange={(e) => setFormData({ ...formData, shiftType: e.target.value })}
-            options={SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))}
+            options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
           />
 
           <div className="grid grid-cols-2 gap-4">
@@ -1309,6 +1326,7 @@ export const SchedulePage: React.FC = () => {
         onClose={() => {
           setReadinessModalSchedule(null);
           setReadinessDetails(null);
+          setReadinessError(null);
         }}
         title={`Readiness & Mobility Clearance: ${readinessModalSchedule?.engineerName || 'Engineer'}`}
         subtitle={`Schedule ${readinessModalSchedule?.projectCode || ''} • ${readinessModalSchedule?.siteLocation || readinessModalSchedule?.customerName || ''}`}
@@ -1318,7 +1336,11 @@ export const SchedulePage: React.FC = () => {
             <div className="p-6 text-center text-xs text-slate-500 animate-pulse">
               Evaluating engineer certifications, mobility status, travel bookings, and active PTOs...
             </div>
-          ) : (
+          ) : readinessError ? (
+            <div className="p-6 text-center text-xs text-rose-600">
+              {readinessError}
+            </div>
+          ) : readinessDetails ? (
             <>
               {/* Overall Status Banner */}
               <div className={`p-4 rounded-xl border flex items-center justify-between ${
@@ -1418,13 +1440,14 @@ export const SchedulePage: React.FC = () => {
                   onClick={() => {
                     setReadinessModalSchedule(null);
                     setReadinessDetails(null);
+                    setReadinessError(null);
                   }}
                 >
                   Close
                 </Button>
               </div>
             </>
-          )}
+          ) : null}
         </div>
       </Modal>
     </div>

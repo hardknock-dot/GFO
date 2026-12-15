@@ -36,8 +36,11 @@ export const useEngineers = (params?: EngineerQueryParams) => {
   const fullParams: EngineerQueryParams = {
     ...params,
     company_id: companyId,
-    operational_site_id: params?.operational_site_id !== undefined
-      ? params.operational_site_id
+    // The global VNL/VSIG selector represents the engineer's Assigned Fab,
+    // which is stored in primary_site_id. Temporary schedule locations remain
+    // separate and are filtered only by schedule-specific controls.
+    primary_site_id: params?.primary_site_id !== undefined
+      ? params.primary_site_id
       : (isVishay ? (selectedSiteId || undefined) : undefined),
     page: params?.page || 1,
     pageSize: params?.pageSize || params?.limit || 1000,

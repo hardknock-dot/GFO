@@ -57,4 +57,4 @@ def test_frontend_engineer_query_uses_backend_site_filtering():
     source = (Path(__file__).parents[2] / "src" / "hooks" / "useEngineers.ts").read_text(encoding="utf-8")
     assert "select: (result)" not in source
     assert "selectedSiteId" in source
-    assert "operational_site_id" in source
+    assert "primary_site_id" in source

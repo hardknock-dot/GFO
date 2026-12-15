@@ -1196,7 +1196,7 @@ export const EngineersPage: React.FC = () => {
                 setFormData((previous) => ({ ...previous, primaryTool: value }));
                 setFormErrors((previous) => ({ ...previous, primaryTool: '' }));
               }}
-              options={isVishay ? VISHAY_MODULE_OPTIONS : ['Etch', 'SENSAI', 'Kiyo', 'Purion', 'ALTUS', 'CVD', 'ALD']}
+              options={isVishay ? [{ value: '', label: 'None' }, ...VISHAY_MODULE_OPTIONS] : ['Etch', 'SENSAI', 'Kiyo', 'Purion', 'ALTUS', 'CVD', 'ALD']}
               required={isVishay}
               error={formErrors.primaryTool}
             />
@@ -1211,10 +1211,10 @@ export const EngineersPage: React.FC = () => {
                 setFormData((previous) => ({ ...previous, primarySiteId: value }));
                 setFormErrors((previous) => ({ ...previous, primarySiteId: '' }));
               }}
-              options={sites.map((site) => ({
+              options={[{ value: '', label: 'None' }, ...sites.map((site) => ({
                 value: site.site_id,
                 label: `${site.site_code} — ${site.country}`,
-              }))}
+              }))]}
               required
               error={formErrors.primarySiteId}
             />

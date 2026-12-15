@@ -500,7 +500,7 @@ export const EngineerProfilePage: React.FC = () => {
     remarks: '',
     siteId: '',
     waferSize: '',
-    shiftType: 'GENERAL_SHIFT',
+    shiftType: '',
   });
   const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
@@ -702,7 +702,7 @@ export const EngineerProfilePage: React.FC = () => {
       remarks: '',
       siteId: '',
       waferSize: '',
-      shiftType: 'GENERAL_SHIFT',
+      shiftType: '',
     });
     setScheduleFormErrors({});
     setScheduleApiError(null);
@@ -744,7 +744,7 @@ export const EngineerProfilePage: React.FC = () => {
       errors.seniorEngineerId = 'Engineer cannot be assigned as their own Senior Engineer';
     }
     if (!scheduleFormData.supportType.trim()) errors.supportType = 'Support Type is required';
-    if (!scheduleFormData.country.trim()) errors.country = 'Country is required';
+    if (!isVishay && !scheduleFormData.country.trim()) errors.country = 'Country is required';
     if (!scheduleFormData.startDate) errors.startDate = 'Start Date is required';
     if (isVishay && !scheduleFormData.siteId) errors.siteId = 'Select an authorized schedule site';
     if (isVishay && !scheduleFormData.waferSize) errors.waferSize = 'Select a supported wafer size';
@@ -766,11 +766,12 @@ export const EngineerProfilePage: React.FC = () => {
 
     if (!validateScheduleForm()) return;
 
+    const selectedVishaySite = isVishay ? sites.find((site) => site.site_id === scheduleFormData.siteId) : undefined;
     const payload: Partial<Schedule> = {
       supportType: scheduleFormData.supportType,
-      country: scheduleFormData.country,
-      fabCity: scheduleFormData.fabCity,
-      fabSite: scheduleFormData.fabSite,
+      country: isVishay ? (selectedVishaySite?.country || '') : scheduleFormData.country,
+      fabCity: isVishay ? '' : scheduleFormData.fabCity,
+      fabSite: isVishay ? '' : scheduleFormData.fabSite,
       startDate: scheduleFormData.startDate,
       endDate: scheduleFormData.endDate || undefined,
       scheduleStatus: scheduleFormData.scheduleStatus,
@@ -2437,7 +2438,18 @@ export const EngineerProfilePage: React.FC = () => {
               <Dropdown
                 label="Schedule Site"
                 value={scheduleFormData.siteId}
-                onChange={(e) => setScheduleFormData({ ...scheduleFormData, siteId: e.target.value, waferSize: '' })}
+                onChange={(e) => {
+                  const siteId = e.target.value;
+                  const site = sites.find((candidate) => candidate.site_id === siteId);
+                  setScheduleFormData({
+                    ...scheduleFormData,
+                    siteId,
+                    country: site?.country || '',
+                    fabCity: '',
+                    fabSite: '',
+                    waferSize: '',
+                  });
+                }}
                 options={[{ value: '', label: 'Select authorized site' }, ...sites.map((site) => ({ value: site.site_id, label: `${site.site_code} — ${site.country}` }))]}
                 error={scheduleFormErrors.siteId}
                 required
@@ -2466,37 +2478,39 @@ export const EngineerProfilePage: React.FC = () => {
             label="Shift Type"
             value={scheduleFormData.shiftType}
             onChange={(e) => setScheduleFormData({ ...scheduleFormData, shiftType: e.target.value })}
-            options={SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))}
+            options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
           />
 
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="Country"
-              value={scheduleFormData.country}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, country: e.target.value })}
-              error={scheduleFormErrors.country}
-              required
-            />
-            <TextInput
-              label="FAB City"
-              value={scheduleFormData.fabCity}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, fabCity: e.target.value })}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="FAB Site / Customer"
-              value={scheduleFormData.fabSite}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, fabSite: e.target.value })}
-            />
-            <Dropdown
-              label="Status"
-              value={scheduleFormData.scheduleStatus}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, scheduleStatus: e.target.value })}
-              options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
-            />
-          </div>
+          {!isVishay && <>
+            <div className="grid grid-cols-2 gap-4">
+              <TextInput
+                label="Country"
+                value={scheduleFormData.country}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, country: e.target.value })}
+                error={scheduleFormErrors.country}
+                required
+              />
+              <TextInput
+                label="FAB City"
+                value={scheduleFormData.fabCity}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, fabCity: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <TextInput
+                label="FAB Site / Customer"
+                value={scheduleFormData.fabSite}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, fabSite: e.target.value })}
+              />
+              <div />
+            </div>
+          </>}
+          <Dropdown
+            label="Status"
+            value={scheduleFormData.scheduleStatus}
+            onChange={(e) => setScheduleFormData({ ...scheduleFormData, scheduleStatus: e.target.value })}
+            options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <DatePicker
