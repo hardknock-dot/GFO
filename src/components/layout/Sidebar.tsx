@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { label: 'Visa Tracking', path: '/visa', icon: FileCheck },
           { label: 'Travel Operations', path: '/travel', icon: Plane },
           { label: 'Leave Operations', path: '/leaves', icon: Clock },
-          { label: 'Post-Deployment PTO', path: '/pto', icon: Clock },
+          ...(isVishay ? [{ label: 'Post-Deployment PTO', path: '/pto', icon: Clock }] : []),
           { label: 'Missed Schedules', path: '/missed-schedules', icon: CalendarX },
         ],
       },

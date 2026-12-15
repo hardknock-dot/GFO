@@ -37,7 +37,7 @@ def get_derived_pto(
 ):
     today = today or date.today()
     stmt = (
-        select(Schedule, Engineer, Company.name, CompanySite.site_code, CompanySite.site_name)
+        select(Schedule, Engineer, Company.company_name, CompanySite.site_code, CompanySite.site_name)
         .join(Engineer, Schedule.engineer_id == Engineer.engineer_id)
         .join(Company, Engineer.company_id == Company.company_id)
         .outerjoin(CompanySite, Schedule.site_id == CompanySite.site_id)
