@@ -145,6 +145,7 @@ export interface Engineer {
   statusReason?: string;
   resignationReason?: string;
   primaryTool: string;
+  moduleType?: string | null;
   level: CompetencyLevel;
   country: string;
   city: string;

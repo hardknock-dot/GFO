@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 from uuid import UUID
-from sqlalchemy import String, DateTime, Date, ForeignKey, ForeignKeyConstraint, Numeric, UniqueConstraint, UUID as SQLAlchemyUUID
+from sqlalchemy import String, Text, DateTime, Date, ForeignKey, ForeignKeyConstraint, Numeric, UniqueConstraint, UUID as SQLAlchemyUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -22,6 +22,7 @@ class Engineer(Base):
     level: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     date_of_joining: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     primary_tool_type: Mapped[Optional[str]] = mapped_column("primary_tool", String(100), nullable=True)
+    module_type: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     lam_experience: Mapped[Optional[str]] = mapped_column("customer_experience", String(100), nullable=True)
     industry_experience: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     status: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)

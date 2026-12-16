@@ -526,15 +526,20 @@ def create_engineer(db: Session, engineer_data: EngineerCreate, current_user_id:
         )
 
     from app.services.auth_service import is_vishay_company
-    if is_vishay_company(db, engineer_data.company_id) and engineer_data.primary_site_id is None:
+    is_vishay = is_vishay_company(db, engineer_data.company_id)
+    if is_vishay and engineer_data.primary_site_id is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An assigned fab is required for new Vishay engineers",
         )
 
-    existing = db.scalars(
-        select(Engineer).where(Engineer.orbit_id == engineer_data.orbit_id)
-    ).first()
+    orbit_id = (engineer_data.orbit_id or '').strip()
+    if not orbit_id and not is_vishay:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Orbit ID is required")
+    if not orbit_id:
+        orbit_id = f"VISHAY-{uuid.uuid4().hex[:12].upper()}"
+
+    existing = db.scalars(select(Engineer).where(Engineer.orbit_id == orbit_id)).first()
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -548,10 +553,11 @@ def create_engineer(db: Session, engineer_data: EngineerCreate, current_user_id:
         engineer_name=engineer_data.engineer_name,
         goes_by=engineer_data.goes_by,
         lam_id=engineer_data.employee_id,
-        orbit_id=engineer_data.orbit_id,
+        orbit_id=orbit_id,
         level=engineer_data.level,
         date_of_joining=engineer_data.date_of_joining,
         primary_tool_type=engineer_data.primary_tool,
+        module_type=engineer_data.module_type,
         lam_experience=engineer_data.customer_experience,
         industry_experience=engineer_data.industry_experience,
         status=engineer_data.status,
@@ -614,6 +620,8 @@ def update_engineer(db: Session, engineer_id: UUID, engineer_data: EngineerUpdat
         db_engineer.date_of_joining = update_dict["date_of_joining"]
     if "primary_tool" in update_dict:
         db_engineer.primary_tool_type = update_dict["primary_tool"]
+    if "module_type" in update_dict:
+        db_engineer.module_type = update_dict["module_type"]
     if "customer_experience" in update_dict:
         db_engineer.lam_experience = update_dict["customer_experience"]
     if "industry_experience" in update_dict:

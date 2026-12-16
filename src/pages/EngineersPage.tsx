@@ -56,6 +56,13 @@ const VISHAY_MODULE_OPTIONS = [
   'CMP',
   'Diffusion',
   'Metrology',
+  'Implant',
+];
+const MODULE_TYPE_OPTIONS = [
+  { value: '', label: 'None' },
+  { value: 'Equipment', label: 'Equipment' },
+  { value: 'Process', label: 'Process' },
+  { value: 'Implant', label: 'Implant' },
 ];
 const COMPETENCY_LEVEL_OPTIONS = [
   { value: 'NONE', label: 'None' },
@@ -126,6 +133,7 @@ export const EngineersPage: React.FC = () => {
     level: 'NONE',
     joinDate: '',
     primaryTool: isVishay ? '' : 'Etch',
+    moduleType: '',
     customerExperience: '',
     yearsExperience: '',
     status: 'Active',
@@ -272,6 +280,7 @@ export const EngineersPage: React.FC = () => {
       level: 'NONE',
       joinDate: '',
       primaryTool: isVishay ? '' : 'Etch',
+      moduleType: '',
       customerExperience: '',
       yearsExperience: '',
       status: 'Active',
@@ -312,6 +321,7 @@ export const EngineersPage: React.FC = () => {
       level: engineer.level,
       joinDate: engineer.joinDate || '',
       primaryTool: engineer.primaryTool || '',
+      moduleType: engineer.moduleType || '',
       customerExperience: custExpVal,
       yearsExperience: indExpVal,
       status: engineer.status,
@@ -335,7 +345,7 @@ export const EngineersPage: React.FC = () => {
   const validateForm = () => {
     const errors: Record<string, string> = {};
     if (!formData.name.trim()) errors.name = 'Engineer Name is required';
-    if (!formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
+    if (!isVishay && !formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
     if (isVishay && !formData.primaryTool.trim()) errors.primaryTool = 'Module is required';
     if (isVishay && !formData.primarySiteId) errors.primarySiteId = 'Assigned Fab is required';
 
@@ -367,10 +377,11 @@ export const EngineersPage: React.FC = () => {
       name: formData.name,
       goesBy: formData.goesBy,
       customerId: formData.customerId,
-      orbitId: formData.orbitId,
+      orbitId: isVishay ? undefined : formData.orbitId,
       level: formData.level as any,
       joinDate: formData.joinDate,
       primaryTool: formData.primaryTool,
+      moduleType: formData.moduleType || null,
       ...(isVishay ? {} : { customerExperience: formData.customerExperience ? String(formData.customerExperience) : undefined }),
       yearsExperience: formData.yearsExperience ? String(formData.yearsExperience) : undefined,
       status: formData.status as any,
@@ -488,7 +499,7 @@ export const EngineersPage: React.FC = () => {
         </div>
       ),
     },
-    {
+    ...(!isVishay ? [{
       key: 'orbitId',
       header: 'Orbit ID',
       sortable: true,
@@ -497,7 +508,7 @@ export const EngineersPage: React.FC = () => {
           {item.orbitId}
         </span>
       ),
-    },
+    } as Column<Engineer>] : []),
     {
       key: 'customerId',
       header: 'Customer ID',
@@ -565,6 +576,12 @@ export const EngineersPage: React.FC = () => {
           <span className="truncate max-w-[160px]">{item.primaryTool}</span>
         </div>
       ),
+    },
+    {
+      key: 'moduleType',
+      header: 'Module Type',
+      sortable: true,
+      render: (item) => <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{item.moduleType || 'None'}</span>,
     },
     {
       key: 'level',
@@ -1172,13 +1189,13 @@ export const EngineersPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <TextInput
+            {!isVishay && <TextInput
               label="Orbit ID"
               value={formData.orbitId}
               onChange={(e) => setFormData({ ...formData, orbitId: e.target.value })}
               error={formErrors.orbitId}
               required
-            />
+            />}
             <Dropdown
               label="Competency Level"
               value={formData.level}
@@ -1208,6 +1225,13 @@ export const EngineersPage: React.FC = () => {
               error={formErrors.primaryTool}
             />
           </div>
+
+          <Dropdown
+            label="Module Type"
+            value={formData.moduleType}
+            onChange={(e) => setFormData({ ...formData, moduleType: e.target.value })}
+            options={MODULE_TYPE_OPTIONS}
+          />
 
           {isVishay && (
             <Dropdown

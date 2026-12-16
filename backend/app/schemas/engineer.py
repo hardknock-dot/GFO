@@ -7,6 +7,7 @@ from typing import Literal
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 CompetencyLevel = Literal["NONE", "PM_TECH", "SENIOR_ENGINEER"]
+ModuleType = Literal["Equipment", "Process", "Implant"]
 
 def validate_email_val(v: str | None) -> str | None:
     if v is None:
@@ -36,10 +37,11 @@ class EngineerCreate(BaseModel):
     engineer_name: str
     goes_by: str | None = None
     employee_id: str | None = None
-    orbit_id: str
+    orbit_id: str | None = None
     level: CompetencyLevel = "NONE"
     date_of_joining: date | None = None
     primary_tool: str | None = None
+    module_type: ModuleType | None = None
     customer_experience: str | None = None
     industry_experience: str | None = None
     status: str | None = None
@@ -56,6 +58,11 @@ class EngineerCreate(BaseModel):
     @classmethod
     def validate_phone_number(cls, v):
         return validate_phone_val(v)
+
+    @field_validator("module_type", mode="before")
+    @classmethod
+    def normalize_module_type(cls, v):
+        return None if v == "" else v
 
 class EngineerUpdate(BaseModel):
     company_id: UUID | None = None
@@ -69,6 +76,7 @@ class EngineerUpdate(BaseModel):
     level: str | None = None
     date_of_joining: date | None = None
     primary_tool: str | None = None
+    module_type: ModuleType | None = None
     customer_experience: str | None = None
     industry_experience: str | None = None
     status: str | None = None
@@ -85,6 +93,11 @@ class EngineerUpdate(BaseModel):
     @classmethod
     def validate_phone_number(cls, v):
         return validate_phone_val(v)
+
+    @field_validator("module_type", mode="before")
+    @classmethod
+    def normalize_module_type(cls, v):
+        return None if v == "" else v
 
 class EngineerResponse(BaseModel):
     engineer_id: UUID
@@ -99,6 +112,7 @@ class EngineerResponse(BaseModel):
     date_of_joining: date | None = None
     primary_tool: str | None = None
     primary_tool_type: str | None = None
+    module_type: str | None = None
     customer_experience: str | None = None
     lam_experience: str | None = None
     industry_experience: str | None = None
