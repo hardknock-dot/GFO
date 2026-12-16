@@ -381,7 +381,7 @@ export const EngineersPage: React.FC = () => {
       level: formData.level as any,
       joinDate: formData.joinDate,
       primaryTool: formData.primaryTool,
-      moduleType: formData.moduleType || null,
+      moduleType: isVishay ? (formData.moduleType || null) : undefined,
       ...(isVishay ? {} : { customerExperience: formData.customerExperience ? String(formData.customerExperience) : undefined }),
       yearsExperience: formData.yearsExperience ? String(formData.yearsExperience) : undefined,
       status: formData.status as any,
@@ -577,12 +577,12 @@ export const EngineersPage: React.FC = () => {
         </div>
       ),
     },
-    {
+    ...(isVishay ? [{
       key: 'moduleType',
       header: 'Module Type',
       sortable: true,
       render: (item) => <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{item.moduleType || 'None'}</span>,
-    },
+    } as Column<Engineer>] : []),
     {
       key: 'level',
       header: 'Competency Level',
@@ -1188,7 +1188,7 @@ export const EngineersPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
             {!isVishay && <TextInput
               label="Orbit ID"
               value={formData.orbitId}
@@ -1226,12 +1226,14 @@ export const EngineersPage: React.FC = () => {
             />
           </div>
 
-          <Dropdown
-            label="Module Type"
-            value={formData.moduleType}
-            onChange={(e) => setFormData({ ...formData, moduleType: e.target.value })}
-            options={MODULE_TYPE_OPTIONS}
-          />
+          {isVishay && (
+            <Dropdown
+              label="Module Type"
+              value={formData.moduleType}
+              onChange={(e) => setFormData({ ...formData, moduleType: e.target.value })}
+              options={MODULE_TYPE_OPTIONS}
+            />
+          )}
 
           {isVishay && (
             <Dropdown
