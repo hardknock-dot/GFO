@@ -62,7 +62,7 @@ const MODULE_TYPE_OPTIONS = [
   { value: '', label: 'None' },
   { value: 'Equipment', label: 'Equipment' },
   { value: 'Process', label: 'Process' },
-  { value: 'Implant', label: 'Implant' },
+  
 ];
 const COMPETENCY_LEVEL_OPTIONS = [
   { value: 'NONE', label: 'None' },
@@ -180,7 +180,7 @@ export const EngineersPage: React.FC = () => {
     return {
       customerMin: custOpt?.min ?? 0,
       customerMax: Math.max(custOpt?.max ?? 20, 1),
-      industryMin: indOpt?.min ?? 0,
+      industryMin: 0,
       industryMax: Math.max(indOpt?.max ?? 20, 1),
     };
   }, [filterOptions]);

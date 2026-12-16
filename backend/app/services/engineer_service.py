@@ -1,5 +1,5 @@
 import logging
-from sqlalchemy import select, text, and_, or_, func, String, Numeric, exists, not_
+from sqlalchemy import select, text, and_, or_, func, String, Numeric, exists, not_, case
 from typing import List, Optional, Dict, Any, Union
 from uuid import UUID
 import uuid
@@ -24,6 +24,28 @@ from app.services.auth_service import (
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
+
+
+def _years_only_numeric_expression(column):
+    """Parse only the leading years value from experience text.
+
+    For example, ``23 years 10 months`` is treated as 23. Values that do not
+    start with a number are ignored instead of causing a database cast error.
+    """
+    years_pattern = r"^\s*[0-9]+(?:\.[0-9]+)?"
+    years_text = func.regexp_replace(
+        column,
+        r"^\s*([0-9]+(?:\.[0-9]+)?).*$",
+        r"\1",
+        "g",
+    )
+    return func.cast(
+        case(
+            (column.op("~")(years_pattern), years_text),
+            else_=None,
+        ),
+        Numeric,
+    )
 
 
 def get_engineer_filter_options(
@@ -157,7 +179,7 @@ def get_engineer_filter_options(
 
     # 5. Consumer Experience Min/Max
     lam_num_expr = func.cast(func.nullif(func.regexp_replace(Engineer.lam_experience, r'[^0-9.]', '', 'g'), ''), Numeric)
-    ind_num_expr = func.cast(func.nullif(func.regexp_replace(Engineer.industry_experience, r'[^0-9.]', '', 'g'), ''), Numeric)
+    ind_num_expr = _years_only_numeric_expression(Engineer.industry_experience)
 
     exp_stmt = select(
         func.min(lam_num_expr),
@@ -175,7 +197,9 @@ def get_engineer_filter_options(
         res = db.execute(exp_stmt).first()
         c_min = float(res[0]) if res and res[0] is not None else 0.0
         c_max = float(res[1]) if res and res[1] is not None else 20.0
-        i_min = float(res[2]) if res and res[2] is not None else 0.0
+        # The slider always starts at zero so engineers with no/blank value
+        # remain selectable, even when the smallest stored value is greater.
+        i_min = 0.0
         i_max = float(res[3]) if res and res[3] is not None else 20.0
     except Exception as e:
         logger.warning("Error fetching experience bounds from DB: %s", e)
@@ -286,7 +310,7 @@ def get_engineers_paginated(
 
     # 2. Consumer Experience Slider Range Filter (customer_experience / lam_experience)
     lam_num_filter = func.cast(func.nullif(func.regexp_replace(Engineer.lam_experience, r'[^0-9.]', '', 'g'), ''), Numeric)
-    ind_num_filter = func.cast(func.nullif(func.regexp_replace(Engineer.industry_experience, r'[^0-9.]', '', 'g'), ''), Numeric)
+    ind_num_filter = _years_only_numeric_expression(Engineer.industry_experience)
 
     if consumer_min is not None:
         conditions.append(func.coalesce(lam_num_filter, 0.0) >= consumer_min)
