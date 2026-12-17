@@ -534,8 +534,11 @@ def get_missed_schedule_and_verify(db: Session, missed_id: UUID, current_user: U
 
 def get_skill_and_verify(db: Session, skill_id: UUID, current_user: User) -> Any:
     from app.models.skill import Skill
+    from app.models.vishay_skill_matrix import VishaySkillMatrix
     from app.models.engineer import Engineer
     skill = db.get(Skill, skill_id)
+    if not skill:
+        skill = db.get(VishaySkillMatrix, skill_id)
     if not skill:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill record not found")
     eng = db.get(Engineer, skill.engineer_id)

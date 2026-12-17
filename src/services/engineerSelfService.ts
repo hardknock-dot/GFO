@@ -170,6 +170,21 @@ export const createEngineerSkill = async (data: Partial<Skill>): Promise<Skill> 
     previous_process_startup: data.previousProcessStartup || false,
     previous_cm_pm: data.previousCmPm || false,
     comments: data.comments || '',
+    equipment_manufacturer: data.equipmentManufacturer,
+    model: data.model,
+    process: data.process,
+    chamber: data.chamber,
+    years_experience: data.yearsExperience,
+    last_time_on_tool: data.lastTimeOnTool || null,
+    skill_level: data.skillLevel,
+    preventive_maintenance: data.preventiveMaintenance,
+    corrective_maintenance: data.correctiveMaintenance,
+    process_startup: data.processStartup,
+    installation_experience: data.installationExperience,
+    decommission_experience: data.decommissionExperience,
+    vendor_trained: data.vendorTrained,
+    most_relevant_position: data.mostRelevantPosition,
+    certification_level: data.certificationLevel,
   };
   const res = await api.post('/engineer/me/skills', payload);
   return mapApiSkillToFrontend(res.data);
@@ -189,6 +204,21 @@ export const updateEngineerSkill = async (skillId: string, data: Partial<Skill>)
     previous_process_startup: data.previousProcessStartup,
     previous_cm_pm: data.previousCmPm,
     comments: data.comments,
+    equipment_manufacturer: data.equipmentManufacturer,
+    model: data.model,
+    process: data.process,
+    chamber: data.chamber,
+    years_experience: data.yearsExperience,
+    last_time_on_tool: data.lastTimeOnTool || null,
+    skill_level: data.skillLevel,
+    preventive_maintenance: data.preventiveMaintenance,
+    corrective_maintenance: data.correctiveMaintenance,
+    process_startup: data.processStartup,
+    installation_experience: data.installationExperience,
+    decommission_experience: data.decommissionExperience,
+    vendor_trained: data.vendorTrained,
+    most_relevant_position: data.mostRelevantPosition,
+    certification_level: data.certificationLevel,
   };
   const res = await api.put(`/engineer/me/skills/${skillId}`, payload);
   return mapApiSkillToFrontend(res.data);

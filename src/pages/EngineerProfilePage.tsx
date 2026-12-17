@@ -482,6 +482,21 @@ export const EngineerProfilePage: React.FC = () => {
     previousCmPm: false,
     readyForPrimaryRole: false,
     comments: '',
+    equipmentManufacturer: '',
+    model: '',
+    process: '',
+    chamber: '',
+    yearsExperience: '',
+    lastTimeOnTool: '',
+    skillLevel: '',
+    preventiveMaintenance: false,
+    correctiveMaintenance: false,
+    processStartup: false,
+    installationExperience: false,
+    decommissionExperience: false,
+    vendorTrained: false,
+    mostRelevantPosition: '',
+    certificationLevel: '',
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -555,8 +570,8 @@ export const EngineerProfilePage: React.FC = () => {
   const handleOpenAddModal = () => {
     setSelectedSkill(null);
     setFormData({
-      country: 'Taiwan',
-      fab: 'TSMC Fab 18',
+      country: isVishay ? '' : 'Taiwan',
+      fab: isVishay ? '' : 'TSMC Fab 18',
       waferSize: '300mm',
       toolType: 'Etch',
       startDate: '',
@@ -567,6 +582,10 @@ export const EngineerProfilePage: React.FC = () => {
       previousCmPm: false,
       readyForPrimaryRole: false,
       comments: '',
+      equipmentManufacturer: '', model: '', process: '', chamber: '', yearsExperience: '',
+      lastTimeOnTool: '', skillLevel: '', preventiveMaintenance: false, correctiveMaintenance: false,
+      processStartup: false, installationExperience: false, decommissionExperience: false,
+      vendorTrained: false, mostRelevantPosition: '', certificationLevel: '',
     });
     setFormErrors({});
     setApiError(null);
@@ -577,8 +596,8 @@ export const EngineerProfilePage: React.FC = () => {
   const handleOpenEditModal = (skill: Skill) => {
     setSelectedSkill(skill);
     setFormData({
-      country: skill.country || '',
-      fab: skill.fab || '',
+      country: isVishay ? '' : (skill.country || ''),
+      fab: isVishay ? '' : (skill.fab || ''),
       waferSize: skill.waferSize || '300mm',
       toolType: skill.toolType || 'Etch',
       startDate: skill.startDate || '',
@@ -589,6 +608,21 @@ export const EngineerProfilePage: React.FC = () => {
       previousCmPm: !!skill.previousCmPm,
       readyForPrimaryRole: !!skill.readyForPrimaryRole,
       comments: skill.comments || '',
+      equipmentManufacturer: skill.equipmentManufacturer || '',
+      model: skill.model || '',
+      process: skill.process || '',
+      chamber: skill.chamber || '',
+      yearsExperience: skill.yearsExperience !== undefined ? String(skill.yearsExperience) : '',
+      lastTimeOnTool: skill.lastTimeOnTool || '',
+      skillLevel: skill.skillLevel || '',
+      preventiveMaintenance: !!skill.preventiveMaintenance,
+      correctiveMaintenance: !!skill.correctiveMaintenance,
+      processStartup: !!skill.processStartup,
+      installationExperience: !!skill.installationExperience,
+      decommissionExperience: !!skill.decommissionExperience,
+      vendorTrained: !!skill.vendorTrained,
+      mostRelevantPosition: skill.mostRelevantPosition || '',
+      certificationLevel: skill.certificationLevel || '',
     });
     setFormErrors({});
     setApiError(null);
@@ -626,7 +660,24 @@ export const EngineerProfilePage: React.FC = () => {
 
     if (!validateForm()) return;
 
-    const payload: Partial<Skill> = {
+    const payload: Partial<Skill> = isVishay ? {
+      waferSize: formData.waferSize,
+      equipmentManufacturer: formData.equipmentManufacturer,
+      model: formData.model,
+      process: formData.process,
+      chamber: formData.chamber,
+      yearsExperience: formData.yearsExperience ? Number(formData.yearsExperience) : undefined,
+      lastTimeOnTool: formData.lastTimeOnTool || undefined,
+      skillLevel: formData.skillLevel,
+      preventiveMaintenance: formData.preventiveMaintenance,
+      correctiveMaintenance: formData.correctiveMaintenance,
+      processStartup: formData.processStartup,
+      installationExperience: formData.installationExperience,
+      decommissionExperience: formData.decommissionExperience,
+      vendorTrained: formData.vendorTrained,
+      mostRelevantPosition: formData.mostRelevantPosition,
+      certificationLevel: formData.certificationLevel,
+    } : {
       country: formData.country,
       fab: formData.fab,
       waferSize: formData.waferSize,
@@ -1322,68 +1373,39 @@ export const EngineerProfilePage: React.FC = () => {
     });
   };
 
-  const calculateSkillExperience = (startDateStr?: string, endDateStr?: string): string => {
-    if (!startDateStr) return 'N/A';
-    const start = new Date(startDateStr);
-    if (isNaN(start.getTime())) return 'N/A';
-
-    const end = endDateStr ? new Date(endDateStr) : new Date();
-    if (isNaN(end.getTime())) return 'N/A';
-
-    const diffTime = Math.max(0, end.getTime() - start.getTime());
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 30) {
-      return `${diffDays} Day${diffDays === 1 ? '' : 's'}`;
-    }
-
-    const years = diffDays / 365.25;
-    if (years < 1) {
-      const months = Math.round(diffDays / 30.4375);
-      return `${months} Month${months === 1 ? '' : 's'} (${diffDays} Days)`;
-    }
-
-    const roundedYears = (Math.round(years * 10) / 10).toFixed(1);
-    return `${roundedYears} Year${parseFloat(roundedYears) === 1 ? '' : 's'} (${diffDays} Days)`;
-  };
-
-  const skillColumns: Column<Skill>[] = [
-    { key: 'toolType', header: 'Tool Type', sortable: true },
-    { key: 'fab', header: 'FAB / Facility', sortable: true },
+  const skillColumns: Column<Skill>[] = (isVishay ? [
+    { key: 'equipmentManufacturer', header: 'Equipment Manufacturer', sortable: true },
     { key: 'waferSize', header: 'Wafer Size', sortable: true },
-    { key: 'role', header: 'Role', sortable: true },
+    { key: 'model', header: 'Model', sortable: true },
+    { key: 'process', header: 'Process', sortable: true },
+    { key: 'chamber', header: 'Chamber', sortable: true },
+    { key: 'yearsExperience', header: 'Years Experience', sortable: true },
+    { key: 'lastTimeOnTool', header: 'Last Time on Tool', sortable: true },
+    { key: 'skillLevel', header: 'Skill Level', sortable: true },
+    { key: 'preventiveMaintenance', header: 'PM', render: (s) => s.preventiveMaintenance ? 'Yes' : 'No' },
+    { key: 'correctiveMaintenance', header: 'CM', render: (s) => s.correctiveMaintenance ? 'Yes' : 'No' },
+    { key: 'processStartup', header: 'Process Startup', render: (s) => s.processStartup ? 'Yes' : 'No' },
+    { key: 'installationExperience', header: 'Installation', render: (s) => s.installationExperience ? 'Yes' : 'No' },
+    { key: 'decommissionExperience', header: 'Decommission', render: (s) => s.decommissionExperience ? 'Yes' : 'No' },
+    { key: 'vendorTrained', header: 'Vendor Trained', render: (s) => s.vendorTrained ? 'Yes' : 'No' },
+    { key: 'mostRelevantPosition', header: 'Most Relevant Position', sortable: true },
+    { key: 'certificationLevel', header: 'Certification Level', sortable: true },
+  ] : [
+    { key: 'country', header: 'Country', sortable: true },
+    { key: 'fab', header: 'Fab', sortable: true },
+    { key: 'waferSize', header: 'Wafer Size', sortable: true },
+    { key: 'toolType', header: 'Tool Type', sortable: true },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
-    {
-      key: 'totalExperience',
-      header: 'Total Experience',
-      sortable: true,
-      render: (s) => (
-        <span className="font-semibold text-slate-800 dark:text-slate-50 px-2 py-0.5 rounded bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs">
-          {calculateSkillExperience(s.startDate, s.endDate)}
-        </span>
-      ),
-    },
-    {
-      key: 'numberOfTools',
-      header: 'Tools Count',
-      sortable: true,
-      render: (s) => <span>{s.numberOfTools !== undefined ? s.numberOfTools : 'N/A'}</span>,
-    },
-    {
-      key: 'readyForPrimaryRole',
-      header: 'Primary Role Ready',
-      render: (s) => (
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${s.readyForPrimaryRole
-            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-            : 'bg-slate-100 text-slate-800 border-slate-200'
-            }`}
-        >
-          {s.readyForPrimaryRole ? 'Yes' : 'No'}
-        </span>
-      ),
-    },
+    { key: 'numberOfTools', header: 'Number of Tools', sortable: true },
+    { key: 'role', header: 'Role', sortable: true },
+    { key: 'previousProcessStartup', header: 'Previous Process Startup', render: (s) => s.previousProcessStartup ? 'Yes' : 'No' },
+    { key: 'previousCmPm', header: 'Previous CM/PM', render: (s) => s.previousCmPm ? 'Yes' : 'No' },
+    { key: 'readyForPrimaryRole', header: 'Ready for Primary Role', render: (s) => s.readyForPrimaryRole ? 'Yes' : 'No' },
+    { key: 'comments', header: 'Comments', sortable: true },
+  ]) as Column<Skill>[];
+
+  skillColumns.push(
     {
       key: 'actions',
       header: 'Actions',
@@ -1411,8 +1433,7 @@ export const EngineerProfilePage: React.FC = () => {
         ) : null
       ),
     },
-
-  ];
+  );
 
   const scheduleColumns: Column<Schedule>[] = [
     {
@@ -2221,6 +2242,38 @@ export const EngineerProfilePage: React.FC = () => {
             </div>
           )}
 
+          {isVishay ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <TextInput label="Equipment Manufacturer" value={formData.equipmentManufacturer} onChange={(e) => setFormData({ ...formData, equipmentManufacturer: e.target.value })} />
+                <TextInput label="Model" value={formData.model} onChange={(e) => setFormData({ ...formData, model: e.target.value })} />
+                <TextInput label="Process" value={formData.process} onChange={(e) => setFormData({ ...formData, process: e.target.value })} />
+                <TextInput label="Chamber" value={formData.chamber} onChange={(e) => setFormData({ ...formData, chamber: e.target.value })} />
+                <Dropdown label="Wafer Size" value={formData.waferSize} onChange={(e) => setFormData({ ...formData, waferSize: e.target.value })} options={['200mm', '300mm']} />
+                <TextInput label="Years Experience" type="number" value={formData.yearsExperience} onChange={(e) => setFormData({ ...formData, yearsExperience: e.target.value })} />
+                <DatePicker label="Last Time on Tool" value={formData.lastTimeOnTool} onChange={(e) => setFormData({ ...formData, lastTimeOnTool: e.target.value })} />
+                <TextInput label="Skill Level" value={formData.skillLevel} onChange={(e) => setFormData({ ...formData, skillLevel: e.target.value })} />
+                <TextInput label="Most Relevant Position" value={formData.mostRelevantPosition} onChange={(e) => setFormData({ ...formData, mostRelevantPosition: e.target.value })} />
+                <TextInput label="Certification Level" value={formData.certificationLevel} onChange={(e) => setFormData({ ...formData, certificationLevel: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                {([
+                  ['preventiveMaintenance', 'Preventive Maintenance'],
+                  ['correctiveMaintenance', 'Corrective Maintenance'],
+                  ['processStartup', 'Process Startup'],
+                  ['installationExperience', 'Installation Experience'],
+                  ['decommissionExperience', 'Decommission Experience'],
+                  ['vendorTrained', 'Vendor Trained'],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" checked={formData[key]} onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })} className="w-4 h-4 rounded border-slate-300 text-[var(--color-secondary)]" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
           <div className="grid grid-cols-2 gap-4">
             <TextInput
               label="Country"
@@ -2337,6 +2390,8 @@ export const EngineerProfilePage: React.FC = () => {
               className="w-full rounded-lg border bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 px-3.5 py-2 transition-colors duration-150 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:border-transparent min-h-[80px]"
             />
           </div>
+            </>
+          )}
 
           <div className="flex justify-end space-x-3 pt-4 border-t border-slate-100 dark:border-slate-800">
             <Button

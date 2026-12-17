@@ -193,6 +193,21 @@ export interface Skill {
   previousCmPm?: boolean;
   readyForPrimaryRole?: boolean;
   comments?: string;
+  equipmentManufacturer?: string;
+  model?: string;
+  process?: string;
+  chamber?: string;
+  yearsExperience?: number;
+  lastTimeOnTool?: string;
+  skillLevel?: string;
+  preventiveMaintenance?: boolean;
+  correctiveMaintenance?: boolean;
+  processStartup?: boolean;
+  installationExperience?: boolean;
+  decommissionExperience?: boolean;
+  vendorTrained?: boolean;
+  mostRelevantPosition?: string;
+  certificationLevel?: string;
 }
 
 export interface AssignedEngineerInfo {

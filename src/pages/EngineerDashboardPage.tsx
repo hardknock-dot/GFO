@@ -16,6 +16,7 @@ import {
   useCreateEngineerMeLeave,
 } from '../hooks/useEngineerSelfService';
 import { useCompany, applyEngineerTheme } from '../context/CompanyContext';
+import { useSite } from '../context/SiteContext';
 import { CardSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 import { Modal } from '../components/forms/Modal';
@@ -44,6 +45,7 @@ import {
 
 export const EngineerDashboardPage: React.FC = () => {
   const { currentCompany } = useCompany();
+  const { isVishay } = useSite();
 
   // Enforce Compulsory Field Engineer Dashboard Theme (#6B9080, #A4C3B2, #CCE3DE, #EAF4F4, #F6FFF8)
   React.useEffect(() => {
@@ -97,6 +99,10 @@ export const EngineerDashboardPage: React.FC = () => {
     endDate: '',
     readyForPrimaryRole: false,
     comments: '',
+    equipmentManufacturer: '', model: '', process: '', chamber: '', yearsExperience: '',
+    lastTimeOnTool: '', skillLevel: '', preventiveMaintenance: false, correctiveMaintenance: false,
+    processStartup: false, installationExperience: false, decommissionExperience: false,
+    vendorTrained: false, mostRelevantPosition: '', certificationLevel: '',
   });
 
   const [deleteSkillModalOpen, setDeleteSkillModalOpen] = useState(false);
@@ -180,8 +186,8 @@ export const EngineerDashboardPage: React.FC = () => {
   const handleOpenAddSkillModal = () => {
     setSelectedSkill(null);
     setSkillFormData({
-      country: 'Taiwan',
-      fab: 'Fab 18',
+      country: isVishay ? '' : 'Taiwan',
+      fab: isVishay ? '' : 'Fab 18',
       waferSize: '300mm',
       toolType: 'Etch System',
       role: 'Primary',
@@ -190,6 +196,10 @@ export const EngineerDashboardPage: React.FC = () => {
       endDate: '',
       readyForPrimaryRole: false,
       comments: '',
+      equipmentManufacturer: '', model: '', process: '', chamber: '', yearsExperience: '',
+      lastTimeOnTool: '', skillLevel: '', preventiveMaintenance: false, correctiveMaintenance: false,
+      processStartup: false, installationExperience: false, decommissionExperience: false,
+      vendorTrained: false, mostRelevantPosition: '', certificationLevel: '',
     });
     setSkillModalOpen(true);
   };
@@ -197,8 +207,8 @@ export const EngineerDashboardPage: React.FC = () => {
   const handleOpenEditSkillModal = (sk: Skill) => {
     setSelectedSkill(sk);
     setSkillFormData({
-      country: sk.country || '',
-      fab: sk.fab || '',
+      country: isVishay ? '' : (sk.country || ''),
+      fab: isVishay ? '' : (sk.fab || ''),
       waferSize: sk.waferSize || '',
       toolType: sk.toolType || sk.toolModel || '',
       role: sk.role || 'Primary',
@@ -207,6 +217,11 @@ export const EngineerDashboardPage: React.FC = () => {
       endDate: sk.endDate || '',
       readyForPrimaryRole: sk.readyForPrimaryRole || false,
       comments: sk.comments || '',
+      equipmentManufacturer: sk.equipmentManufacturer || '', model: sk.model || '', process: sk.process || '', chamber: sk.chamber || '',
+      yearsExperience: sk.yearsExperience !== undefined ? String(sk.yearsExperience) : '', lastTimeOnTool: sk.lastTimeOnTool || '',
+      skillLevel: sk.skillLevel || '', preventiveMaintenance: !!sk.preventiveMaintenance, correctiveMaintenance: !!sk.correctiveMaintenance,
+      processStartup: !!sk.processStartup, installationExperience: !!sk.installationExperience, decommissionExperience: !!sk.decommissionExperience,
+      vendorTrained: !!sk.vendorTrained, mostRelevantPosition: sk.mostRelevantPosition || '', certificationLevel: sk.certificationLevel || '',
     });
     setSkillModalOpen(true);
   };
@@ -218,13 +233,17 @@ export const EngineerDashboardPage: React.FC = () => {
 
   const handleSaveSkill = async () => {
     try {
+      const skillPayload: Partial<Skill> = {
+        ...skillFormData,
+        yearsExperience: skillFormData.yearsExperience ? Number(skillFormData.yearsExperience) : undefined,
+      };
       if (selectedSkill) {
         await updateSkillMutation.mutateAsync({
           skillId: selectedSkill.id,
-          data: skillFormData,
+          data: skillPayload,
         });
       } else {
-        await createSkillMutation.mutateAsync(skillFormData);
+        await createSkillMutation.mutateAsync(skillPayload);
       }
       setSkillModalOpen(false);
     } catch (err) {
@@ -751,21 +770,44 @@ export const EngineerDashboardPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase font-mono font-semibold">
                 <tr>
-                  <th className="p-3">Country</th>
-                  <th className="p-3">Fab</th>
-                  <th className="p-3">Wafer Size</th>
-                  <th className="p-3">Tool Type</th>
-                  <th className="p-3">Role</th>
-                  <th className="p-3">Tools</th>
-                  <th className="p-3">Start Date</th>
-                  <th className="p-3">End Date</th>
-                  <th className="p-3">Primary Ready</th>
+                  {isVishay ? <>
+                    <th className="p-3">Equipment Manufacturer</th>
+                    <th className="p-3">Wafer Size</th>
+                    <th className="p-3">Model</th>
+                    <th className="p-3">Process</th>
+                    <th className="p-3">Chamber</th>
+                    <th className="p-3">Years Experience</th>
+                    <th className="p-3">Last Time on Tool</th>
+                    <th className="p-3">Skill Level</th>
+                    <th className="p-3">Preventive Maintenance</th>
+                    <th className="p-3">Corrective Maintenance</th>
+                    <th className="p-3">Process Startup</th>
+                    <th className="p-3">Installation</th>
+                    <th className="p-3">Decommission</th>
+                    <th className="p-3">Vendor Trained</th>
+                    <th className="p-3">Most Relevant Position</th>
+                    <th className="p-3">Certification Level</th>
+                  </> : <>
+                    <th className="p-3">Country</th>
+                    <th className="p-3">Fab</th>
+                    <th className="p-3">Wafer Size</th>
+                    <th className="p-3">Tool Type</th>
+                    <th className="p-3">Role</th>
+                    <th className="p-3">Tools</th>
+                    <th className="p-3">Start Date</th>
+                    <th className="p-3">End Date</th>
+                    <th className="p-3">Primary Ready</th>
+                  </>}
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {skills.map((sk) => (
                   <tr key={sk.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    {isVishay && <>
+                      <td className="p-3 font-semibold">{sk.equipmentManufacturer || '—'}</td><td className="p-3">{sk.waferSize || '—'}</td><td className="p-3">{sk.model || '—'}</td><td className="p-3">{sk.process || '—'}</td><td className="p-3">{sk.chamber || '—'}</td><td className="p-3">{sk.yearsExperience ?? '—'}</td><td className="p-3">{sk.lastTimeOnTool || '—'}</td><td className="p-3">{sk.skillLevel || '—'}</td><td className="p-3">{sk.preventiveMaintenance ? 'Yes' : 'No'}</td><td className="p-3">{sk.correctiveMaintenance ? 'Yes' : 'No'}</td><td className="p-3">{sk.processStartup ? 'Yes' : 'No'}</td><td className="p-3">{sk.installationExperience ? 'Yes' : 'No'}</td><td className="p-3">{sk.decommissionExperience ? 'Yes' : 'No'}</td><td className="p-3">{sk.vendorTrained ? 'Yes' : 'No'}</td><td className="p-3">{sk.mostRelevantPosition || '—'}</td><td className="p-3">{sk.certificationLevel || '—'}</td>
+                    </>}
+                    {!isVishay && <>
                     <td className="p-3 font-semibold text-slate-900 dark:text-white">{sk.country || 'Taiwan'}</td>
                     <td className="p-3 text-slate-600 dark:text-slate-300">{sk.fab || 'Fab 18'}</td>
                     <td className="p-3 text-slate-600 dark:text-slate-300">{sk.waferSize || '300mm'}</td>
@@ -782,7 +824,7 @@ export const EngineerDashboardPage: React.FC = () => {
                       ) : (
                         <span className="text-slate-400">No</span>
                       )}
-                    </td>
+                    </td></>}
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end space-x-2">
                         <Button
@@ -936,6 +978,35 @@ export const EngineerDashboardPage: React.FC = () => {
           title={selectedSkill ? 'Edit Skill Matrix Record' : 'Add New Skill Matrix Record'}
         >
           <div className="space-y-4">
+            {isVishay ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <TextInput label="Equipment Manufacturer" value={skillFormData.equipmentManufacturer} onChange={(e) => setSkillFormData({ ...skillFormData, equipmentManufacturer: e.target.value })} />
+                  <TextInput label="Model" value={skillFormData.model} onChange={(e) => setSkillFormData({ ...skillFormData, model: e.target.value })} />
+                  <TextInput label="Process" value={skillFormData.process} onChange={(e) => setSkillFormData({ ...skillFormData, process: e.target.value })} />
+                  <TextInput label="Chamber" value={skillFormData.chamber} onChange={(e) => setSkillFormData({ ...skillFormData, chamber: e.target.value })} />
+                  <TextInput label="Wafer Size" value={skillFormData.waferSize} onChange={(e) => setSkillFormData({ ...skillFormData, waferSize: e.target.value })} />
+                  <TextInput label="Years Experience" type="number" value={skillFormData.yearsExperience} onChange={(e) => setSkillFormData({ ...skillFormData, yearsExperience: e.target.value })} />
+                  <TextInput label="Last Time on Tool" type="date" value={skillFormData.lastTimeOnTool} onChange={(e) => setSkillFormData({ ...skillFormData, lastTimeOnTool: e.target.value })} />
+                  <TextInput label="Skill Level" value={skillFormData.skillLevel} onChange={(e) => setSkillFormData({ ...skillFormData, skillLevel: e.target.value })} />
+                  <TextInput label="Most Relevant Position" value={skillFormData.mostRelevantPosition} onChange={(e) => setSkillFormData({ ...skillFormData, mostRelevantPosition: e.target.value })} />
+                  <TextInput label="Certification Level" value={skillFormData.certificationLevel} onChange={(e) => setSkillFormData({ ...skillFormData, certificationLevel: e.target.value })} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                  {([
+                    ['preventiveMaintenance', 'Preventive Maintenance'], ['correctiveMaintenance', 'Corrective Maintenance'],
+                    ['processStartup', 'Process Startup'], ['installationExperience', 'Installation Experience'],
+                    ['decommissionExperience', 'Decommission Experience'], ['vendorTrained', 'Vendor Trained'],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                      <input type="checkbox" checked={skillFormData[key]} onChange={(e) => setSkillFormData({ ...skillFormData, [key]: e.target.checked })} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
             <div className="grid grid-cols-2 gap-4">
               <TextInput
                 label="Country"
@@ -992,6 +1063,8 @@ export const EngineerDashboardPage: React.FC = () => {
               onChange={(e) => setSkillFormData({ ...skillFormData, comments: e.target.value })}
               placeholder="e.g. Certified on 300mm dual chamber setup"
             />
+            </>
+            )}
             <div className="flex justify-end space-x-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <Button variant="secondary" onClick={() => setSkillModalOpen(false)}>
                 Cancel

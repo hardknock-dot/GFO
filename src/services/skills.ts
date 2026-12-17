@@ -5,7 +5,7 @@ import type { PaginatedResponse } from './engineers';
 
 const mapApiSkillToFrontend = (apiSkill: any): Skill => {
   return {
-    id: apiSkill.skill_id,
+    id: apiSkill.skill_id || apiSkill.skill_matrix_id,
     engineerId: apiSkill.engineer_id,
     country: apiSkill.country || '',
     fab: apiSkill.fab || '',
@@ -19,6 +19,21 @@ const mapApiSkillToFrontend = (apiSkill: any): Skill => {
     previousCmPm: apiSkill.previous_cm_pm || false,
     readyForPrimaryRole: apiSkill.ready_for_primary_role || false,
     comments: apiSkill.comments || '',
+    equipmentManufacturer: apiSkill.equipment_manufacturer || '',
+    model: apiSkill.model || '',
+    process: apiSkill.process || '',
+    chamber: apiSkill.chamber || '',
+    yearsExperience: apiSkill.years_experience !== null && apiSkill.years_experience !== undefined ? Number(apiSkill.years_experience) : undefined,
+    lastTimeOnTool: apiSkill.last_time_on_tool || '',
+    skillLevel: apiSkill.skill_level || '',
+    preventiveMaintenance: apiSkill.preventive_maintenance || false,
+    correctiveMaintenance: apiSkill.corrective_maintenance || false,
+    processStartup: apiSkill.process_startup || false,
+    installationExperience: apiSkill.installation_experience || false,
+    decommissionExperience: apiSkill.decommission_experience || false,
+    vendorTrained: apiSkill.vendor_trained || false,
+    mostRelevantPosition: apiSkill.most_relevant_position || '',
+    certificationLevel: apiSkill.certification_level || '',
 
     // Compatibility fields:
     toolModel: apiSkill.tool_type || '',
@@ -106,6 +121,21 @@ export const createSkill = async (engineerId: string, data: Partial<Skill>): Pro
     previous_cm_pm: data.previousCmPm || false,
     ready_for_primary_role: data.readyForPrimaryRole || false,
     comments: data.comments,
+    equipment_manufacturer: data.equipmentManufacturer,
+    model: data.model,
+    process: data.process,
+    chamber: data.chamber,
+    years_experience: data.yearsExperience,
+    last_time_on_tool: data.lastTimeOnTool || null,
+    skill_level: data.skillLevel,
+    preventive_maintenance: data.preventiveMaintenance,
+    corrective_maintenance: data.correctiveMaintenance,
+    process_startup: data.processStartup,
+    installation_experience: data.installationExperience,
+    decommission_experience: data.decommissionExperience,
+    vendor_trained: data.vendorTrained,
+    most_relevant_position: data.mostRelevantPosition,
+    certification_level: data.certificationLevel,
   };
   const res = await api.post(`/engineers/${engineerId}/skills`, payload);
   return mapApiSkillToFrontend(res.data);
@@ -125,6 +155,21 @@ export const updateSkill = async (id: string, data: Partial<Skill>): Promise<Ski
     previous_cm_pm: data.previousCmPm,
     ready_for_primary_role: data.readyForPrimaryRole,
     comments: data.comments,
+    equipment_manufacturer: data.equipmentManufacturer,
+    model: data.model,
+    process: data.process,
+    chamber: data.chamber,
+    years_experience: data.yearsExperience,
+    last_time_on_tool: data.lastTimeOnTool || null,
+    skill_level: data.skillLevel,
+    preventive_maintenance: data.preventiveMaintenance,
+    corrective_maintenance: data.correctiveMaintenance,
+    process_startup: data.processStartup,
+    installation_experience: data.installationExperience,
+    decommission_experience: data.decommissionExperience,
+    vendor_trained: data.vendorTrained,
+    most_relevant_position: data.mostRelevantPosition,
+    certification_level: data.certificationLevel,
   };
   const res = await api.put(`/skills/${id}`, payload);
   return mapApiSkillToFrontend(res.data);

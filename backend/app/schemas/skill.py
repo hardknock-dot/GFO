@@ -16,6 +16,22 @@ class SkillCreate(BaseModel):
     previous_cm_pm: bool | None = None
     ready_for_primary_role: bool | None = None
     comments: str | None = None
+    # Vishay skill-matrix fields. These are used only for Vishay engineers.
+    equipment_manufacturer: str | None = None
+    model: str | None = None
+    process: str | None = None
+    chamber: str | None = None
+    years_experience: float | None = None
+    last_time_on_tool: date | None = None
+    skill_level: str | None = None
+    preventive_maintenance: bool | None = None
+    corrective_maintenance: bool | None = None
+    process_startup: bool | None = None
+    installation_experience: bool | None = None
+    decommission_experience: bool | None = None
+    vendor_trained: bool | None = None
+    most_relevant_position: str | None = None
+    certification_level: str | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> Self:
@@ -37,6 +53,21 @@ class SkillUpdate(BaseModel):
     previous_cm_pm: bool | None = None
     ready_for_primary_role: bool | None = None
     comments: str | None = None
+    equipment_manufacturer: str | None = None
+    model: str | None = None
+    process: str | None = None
+    chamber: str | None = None
+    years_experience: float | None = None
+    last_time_on_tool: date | None = None
+    skill_level: str | None = None
+    preventive_maintenance: bool | None = None
+    corrective_maintenance: bool | None = None
+    process_startup: bool | None = None
+    installation_experience: bool | None = None
+    decommission_experience: bool | None = None
+    vendor_trained: bool | None = None
+    most_relevant_position: str | None = None
+    certification_level: str | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> Self:
@@ -62,5 +93,21 @@ class SkillResponse(BaseModel):
     comments: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    skill_matrix_id: UUID | None = None
+    company_id: UUID | None = None
+    equipment_manufacturer: str | None = None
+    model: str | None = None
+    process: str | None = None
+    chamber: str | None = None
+    years_experience: float | None = None
+    last_time_on_tool: date | None = None
+    skill_level: str | None = None
+    preventive_maintenance: bool | None = None
+    corrective_maintenance: bool | None = None
+    installation_experience: bool | None = None
+    decommission_experience: bool | None = None
+    vendor_trained: bool | None = None
+    most_relevant_position: str | None = None
+    certification_level: str | None = None
 
     model_config = ConfigDict(from_attributes=True)

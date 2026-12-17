@@ -91,9 +91,9 @@
     "semantic_hash": "f3e034235b6ef27984ef7b021000a662"
   },
   "backend/app/models/__init__.py": {
-    "mtime": 1796988417.3414755,
-    "seen": 1796988597.6855977,
-    "ast_hash": "2ab40f96dd02803ff5090c9a0ef72f00",
+    "mtime": 1797500794.70881,
+    "seen": 1797501570.7899148,
+    "ast_hash": "afb985a2459aca6bbe3aa0d6375c7467",
     "semantic_hash": ""
   },
   "backend/app/models/audit_log.py": {
@@ -529,10 +529,10 @@
     "semantic_hash": ""
   },
   "backend/app/schemas/skill.py": {
-    "mtime": 1796211282.0245726,
-    "seen": 1796368888.913097,
-    "ast_hash": "cb55cf4d6a30c003b425009bc766124c",
-    "semantic_hash": "cb55cf4d6a30c003b425009bc766124c"
+    "mtime": 1797500832.2133248,
+    "seen": 1797501570.824723,
+    "ast_hash": "771d02efb766b22554939dce25f1c12a",
+    "semantic_hash": ""
   },
   "backend/app/schemas/travel.py": {
     "mtime": 1796211282.0245726,
@@ -589,9 +589,9 @@
     "semantic_hash": "76f349f08395fad20f90c151e0a6651b"
   },
   "backend/app/services/auth_service.py": {
-    "mtime": 1797251804.8215373,
-    "seen": 1797251943.8509138,
-    "ast_hash": "7ea7ab04609dada3800bd9b932f0e1db",
+    "mtime": 1797500837.6032586,
+    "seen": 1797501570.8283668,
+    "ast_hash": "9b90bd8bdf41175bd7323cff0354f7e7",
     "semantic_hash": ""
   },
   "backend/app/services/bulk_upload_service.py": {
@@ -733,9 +733,9 @@
     "semantic_hash": ""
   },
   "backend/app/services/skill_service.py": {
-    "mtime": 1796990742.1423118,
-    "seen": 1796991202.3550265,
-    "ast_hash": "6cf6a295e4b06208c363dca4e1e6c18a",
+    "mtime": 1797501436.4765425,
+    "seen": 1797501570.8402045,
+    "ast_hash": "6f8fd352c7f96f165a89e193a3cdd8b6",
     "semantic_hash": ""
   },
   "backend/app/services/tier_progression_service.py": {
@@ -1496,10 +1496,10 @@
     "semantic_hash": "f207e37fb19c8c837b9cb975cc919523"
   },
   "src/pages/EngineerDashboardPage.tsx": {
-    "mtime": 1796211282.3798788,
-    "seen": 1796368888.9136062,
-    "ast_hash": "af4a9bd8c3836c6ccdac6d85faf32c92",
-    "semantic_hash": "af4a9bd8c3836c6ccdac6d85faf32c92"
+    "mtime": 1797501729.0090463,
+    "seen": 1797501809.9763565,
+    "ast_hash": "468fc21c7a9efecfceddf13b75bc6f19",
+    "semantic_hash": ""
   },
   "src/pages/EngineerLoginPage.tsx": {
     "mtime": 1797249625.9722319,
@@ -1508,9 +1508,9 @@
     "semantic_hash": ""
   },
   "src/pages/EngineerProfilePage.tsx": {
-    "mtime": 1797315487.0199442,
-    "seen": 1797315659.8224711,
-    "ast_hash": "f1bd3c662def3d878fd074b20e6c7593",
+    "mtime": 1797501094.4422648,
+    "seen": 1797501570.9175887,
+    "ast_hash": "230ddffaf758a57de4029164aae8ffa5",
     "semantic_hash": ""
   },
   "src/pages/EngineersPage.tsx": {
@@ -1622,10 +1622,10 @@
     "semantic_hash": ""
   },
   "src/pages/SkillsPage.tsx": {
-    "mtime": 1796211282.3894022,
-    "seen": 1796368888.9136658,
-    "ast_hash": "07403ee6372999ec50e8f4ecb997e019",
-    "semantic_hash": "07403ee6372999ec50e8f4ecb997e019"
+    "mtime": 1797501025.13057,
+    "seen": 1797501570.9248934,
+    "ast_hash": "a7f9d7fdfdae185da8ce911b337431ab",
+    "semantic_hash": ""
   },
   "src/pages/TravelPage.tsx": {
     "mtime": 1796211282.3894022,
@@ -1706,10 +1706,10 @@
     "semantic_hash": "ddd8827cf9015ce94c9dd5d26a77a327"
   },
   "src/services/engineerSelfService.ts": {
-    "mtime": 1796211282.3938992,
-    "seen": 1796368888.9137073,
-    "ast_hash": "6141f8872a32bc17031e56ae20c2b1c1",
-    "semantic_hash": "6141f8872a32bc17031e56ae20c2b1c1"
+    "mtime": 1797501249.507293,
+    "seen": 1797501570.929557,
+    "ast_hash": "a03477921dbaa6996c7195bac78f2201",
+    "semantic_hash": ""
   },
   "src/services/engineers.ts": {
     "mtime": 1797418788.780351,
@@ -1766,10 +1766,10 @@
     "semantic_hash": ""
   },
   "src/services/skills.ts": {
-    "mtime": 1796211282.3963912,
-    "seen": 1796368888.9137368,
-    "ast_hash": "8eb9a17e7ee139e4859fa0672a33214d",
-    "semantic_hash": "8eb9a17e7ee139e4859fa0672a33214d"
+    "mtime": 1797500990.3151536,
+    "seen": 1797501570.9333837,
+    "ast_hash": "fe097e1f184c550a6a7aed951660796b",
+    "semantic_hash": ""
   },
   "src/services/tierProgression.ts": {
     "mtime": 1796211282.397395,
@@ -1808,9 +1808,9 @@
     "semantic_hash": ""
   },
   "src/types/index.ts": {
-    "mtime": 1797417897.0984707,
-    "seen": 1797418052.1742823,
-    "ast_hash": "1a67d036f4255e707ddf240b3dd75b49",
+    "mtime": 1797500866.341082,
+    "seen": 1797501570.9354043,
+    "ast_hash": "01c8fef4146efec1a87526ef3fe9761e",
     "semantic_hash": ""
   },
   "src/types/ionSkill.ts": {
@@ -11831,6 +11831,12 @@
     "mtime": 1797418671.6792,
     "seen": 1797418867.886464,
     "ast_hash": "6bf82406ac9eae4b9e98ac26f9a4a7f1",
+    "semantic_hash": ""
+  },
+  "backend/app/models/vishay_skill_matrix.py": {
+    "mtime": 1797500990.3130553,
+    "seen": 1797501570.7988403,
+    "ast_hash": "43535bdce8c27374b7ba0f05471dc2e4",
     "semantic_hash": ""
   },
   "package-lock.json": {

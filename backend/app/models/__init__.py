@@ -4,6 +4,7 @@ from app.models.company_site import CompanySite
 from app.models.fab_wafer_capability import FabWaferCapability
 from app.models.engineer import Engineer
 from app.models.skill import Skill
+from app.models.vishay_skill_matrix import VishaySkillMatrix
 from app.models.schedule import Schedule
 from app.models.visa import Visa
 from app.models.travel import Travel
