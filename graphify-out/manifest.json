@@ -1057,9 +1057,9 @@
     "semantic_hash": ""
   },
   "src/components/client/ClientWorldMap.tsx": {
-    "mtime": 1797336125.7141528,
-    "seen": 1797418052.1534564,
-    "ast_hash": "a50d0ce4b3310b18d7c89b7fe16ab77e",
+    "mtime": 1797843762.0315454,
+    "seen": 1797843894.4126723,
+    "ast_hash": "25e6a1bacb64ff90d5ca537e55ec219e",
     "semantic_hash": ""
   },
   "src/components/common/AddPerformanceModal.tsx": {
@@ -1135,15 +1135,15 @@
     "semantic_hash": "41522afa3e283d698f57654b56c603a7"
   },
   "src/components/dashboard/WorldMapDistribution.tsx": {
-    "mtime": 1797336125.7141528,
-    "seen": 1797418052.1553373,
-    "ast_hash": "1f93e625c03f5be05d3558baea37273b",
+    "mtime": 1797843762.030368,
+    "seen": 1797843894.4142556,
+    "ast_hash": "22c1e6953b17c4b91196b3e792e7eac1",
     "semantic_hash": ""
   },
   "src/components/dashboard/worldMapSvgData.ts": {
-    "mtime": 1796211282.3568566,
-    "seen": 1796368888.9134293,
-    "ast_hash": "9269dc0146561f4b219587afe9821185",
+    "mtime": 1797843785.9103656,
+    "seen": 1797843894.4142594,
+    "ast_hash": "551a7405bddd696e77df5736ffb06454",
     "semantic_hash": ""
   },
   "src/components/engineer/DeploymentDiarySection.tsx": {
@@ -1604,9 +1604,9 @@
     "semantic_hash": "3335a3d681224a2d30d1df8c1f0b70bb"
   },
   "src/pages/SchedulePage.tsx": {
-    "mtime": 1797315450.9099681,
-    "seen": 1797315659.8242736,
-    "ast_hash": "3bc146f57faf105e046d7af4c464681a",
+    "mtime": 1797844612.0910208,
+    "seen": 1797844682.8985205,
+    "ast_hash": "15e4b9bc7d005cd79476be4c4e5c00ad",
     "semantic_hash": ""
   },
   "src/pages/ServerErrorPage.tsx": {
@@ -11837,6 +11837,12 @@
     "mtime": 1797500990.3130553,
     "seen": 1797501570.7988403,
     "ast_hash": "43535bdce8c27374b7ba0f05471dc2e4",
+    "semantic_hash": ""
+  },
+  "worldIndiaHigh (1).svg": {
+    "mtime": 1797843330.995914,
+    "seen": 1797843894.6379044,
+    "ast_hash": "a77cf41695af5b3247f855fc51b8bbf2",
     "semantic_hash": ""
   },
   "package-lock.json": {

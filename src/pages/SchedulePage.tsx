@@ -547,7 +547,7 @@ export const SchedulePage: React.FC = () => {
     { key: 'siteLocation', header: 'Site Location', sortable: true, render: (s) => <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400"><MapPin className="w-3.5 h-3.5 text-slate-400" /><span>{s.siteLocation}</span></div> },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
-    { key: 'travelInsuranceEndDate', header: 'Travel Insurance End', sortable: true, render: (s) => <span>{s.travelInsuranceEndDate || '—'}</span> },
+    ...(isVishay ? [{ key: 'travelInsuranceEndDate' as keyof Schedule, header: 'Travel Insurance End', sortable: true, render: (s: Schedule) => <span>{s.travelInsuranceEndDate || '—'}</span> }] : []),
     {
       key: 'status',
       header: 'Status',
@@ -965,21 +965,23 @@ export const SchedulePage: React.FC = () => {
               onChange={(e) => {
                 const nextEndDate = e.target.value;
                 const insuranceFollowsEndDate = !formData.travelInsuranceEndDate || formData.travelInsuranceEndDate === formData.endDate;
-                if (selectedSchedule && insuranceFollowsEndDate && nextEndDate !== formData.endDate) {
+                if (isVishay && selectedSchedule && insuranceFollowsEndDate && nextEndDate !== formData.endDate) {
                   const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
                   if (!updateInsurance) window.alert('Review the travel insurance end date before saving this schedule.');
                   setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: updateInsurance ? nextEndDate : formData.travelInsuranceEndDate });
                 } else {
-                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: !selectedSchedule && insuranceFollowsEndDate ? nextEndDate : formData.travelInsuranceEndDate });
+                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: isVishay && !selectedSchedule && insuranceFollowsEndDate ? nextEndDate : formData.travelInsuranceEndDate });
                 }
               }}
               error={formErrors.endDate}
             />
-            <DatePicker
-              label="Travel Insurance End Date"
-              value={formData.travelInsuranceEndDate}
-              onChange={(e) => setFormData({ ...formData, travelInsuranceEndDate: e.target.value })}
-            />
+            {isVishay && (
+              <DatePicker
+                label="Travel Insurance End Date"
+                value={formData.travelInsuranceEndDate}
+                onChange={(e) => setFormData({ ...formData, travelInsuranceEndDate: e.target.value })}
+              />
+            )}
           </div>
 
           {/* Live Pre-Deployment Readiness & Mobility Inspection */}

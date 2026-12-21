@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { normalizeCountryName } from '../../utils/countryNormalization';
-import { WORLD_MAP_PATHS, WORLD_MAP_VIEWBOX, type CountrySvgPath } from '../dashboard/worldMapSvgData';
+import { WORLD_MAP_CENTER, WORLD_MAP_PATHS, WORLD_MAP_VIEWBOX, type CountrySvgPath } from '../dashboard/worldMapSvgData';
 import type { GeographyCountryItem } from '../../types/client';
 import { Globe, MapPin, ZoomIn, ZoomOut, RotateCcw, ChevronDown, Navigation } from 'lucide-react';
 
@@ -52,7 +52,7 @@ function getPathBounds(d: string): { minX: number; maxX: number; minY: number; m
   }
 
   if (minX === Infinity) {
-    return { minX: 1000, maxX: 1000, minY: 428.5, maxY: 428.5 };
+    return { minX: WORLD_MAP_CENTER.x, maxX: WORLD_MAP_CENTER.x, minY: WORLD_MAP_CENTER.y, maxY: WORLD_MAP_CENTER.y };
   }
 
   return { minX, maxX, minY, maxY };
@@ -232,8 +232,8 @@ export const ClientWorldMap: React.FC<ClientWorldMapProps> = ({
     else if (maxDim < 200) targetZoom = 3.0;
     else targetZoom = 2.2;
 
-    const targetPanX = (1000 - cx) * targetZoom;
-    const targetPanY = (428.5 - cy) * targetZoom;
+    const targetPanX = (WORLD_MAP_CENTER.x - cx) * targetZoom;
+    const targetPanY = (WORLD_MAP_CENTER.y - cy) * targetZoom;
 
     setZoom(targetZoom);
     setPan({ x: targetPanX, y: targetPanY });

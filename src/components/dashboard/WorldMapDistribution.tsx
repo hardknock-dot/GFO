@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useCompany } from '../../context/CompanyContext';
 import { normalizeCountryName } from '../../utils/countryNormalization';
-import { WORLD_MAP_PATHS, WORLD_MAP_VIEWBOX, type CountrySvgPath } from './worldMapSvgData';
+import { WORLD_MAP_CENTER, WORLD_MAP_PATHS, WORLD_MAP_VIEWBOX, type CountrySvgPath } from './worldMapSvgData';
 import type { CountryDistributionItem } from '../../types';
 import { Globe, MapPin, ZoomIn, ZoomOut, RotateCcw, ChevronDown, Navigation } from 'lucide-react';
 import { getCompanyTheme } from '../../config/companyThemes';
@@ -76,7 +76,7 @@ function getPathBounds(d: string): { minX: number; maxX: number; minY: number; m
   }
 
   if (minX === Infinity) {
-    return { minX: 1000, maxX: 1000, minY: 428.5, maxY: 428.5 };
+    return { minX: WORLD_MAP_CENTER.x, maxX: WORLD_MAP_CENTER.x, minY: WORLD_MAP_CENTER.y, maxY: WORLD_MAP_CENTER.y };
   }
 
   return { minX, maxX, minY, maxY };
@@ -296,9 +296,8 @@ export const WorldMapDistribution: React.FC<WorldMapDistributionProps> = ({
     else if (maxDim < 200) targetZoom = 3.0;
     else targetZoom = 2.2;
 
-    // Center point (1000, 428.5) of 2000x857 SVG viewBox
-    const targetPanX = (1000 - cx) * targetZoom;
-    const targetPanY = (428.5 - cy) * targetZoom;
+    const targetPanX = (WORLD_MAP_CENTER.x - cx) * targetZoom;
+    const targetPanY = (WORLD_MAP_CENTER.y - cy) * targetZoom;
 
     setZoom(targetZoom);
     setPan({ x: targetPanX, y: targetPanY });
