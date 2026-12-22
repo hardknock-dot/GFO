@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Boolean, Date, Numeric, String, UUID as SQLAlchemyUUID
+from sqlalchemy import Boolean, Date, DateTime, Numeric, String, UUID as SQLAlchemyUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -30,6 +30,10 @@ class VishaySkillMatrix(Base):
     vendor_trained: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     most_relevant_position: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     certification_level: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    created_by: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, nullable=True)
+    updated_by: Mapped[Optional[UUID]] = mapped_column(SQLAlchemyUUID, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     @property
     def skill_id(self) -> UUID:

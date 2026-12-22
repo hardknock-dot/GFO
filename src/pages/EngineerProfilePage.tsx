@@ -3275,19 +3275,21 @@ export const EngineerProfilePage: React.FC = () => {
             required
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
             <TextInput
               label="Goes By"
               value={engineerFormData.goesBy}
               onChange={(e) => setEngineerFormData({ ...engineerFormData, goesBy: e.target.value })}
               disabled={isEngineerUser}
             />
-            <TextInput
-              label="Customer ID"
-              value={engineerFormData.customerId}
-              onChange={(e) => setEngineerFormData({ ...engineerFormData, customerId: e.target.value })}
-              disabled={isEngineerUser}
-            />
+            {!isVishay && (
+              <TextInput
+                label="Customer ID"
+                value={engineerFormData.customerId}
+                onChange={(e) => setEngineerFormData({ ...engineerFormData, customerId: e.target.value })}
+                disabled={isEngineerUser}
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -3378,15 +3380,7 @@ export const EngineerProfilePage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="Customer Experience (Yrs)"
-              type="number"
-              step="0.1"
-              value={engineerFormData.customerExperience}
-              onChange={(e) => setEngineerFormData({ ...engineerFormData, customerExperience: e.target.value })}
-              disabled={isEngineerUser}
-            />
+          <div className="grid grid-cols-1 gap-4">
             <TextInput
               label="Industry Experience (Yrs)"
               type="number"

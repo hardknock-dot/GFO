@@ -20,6 +20,7 @@ from app.models.user import User
 from app.models.company import Company
 from app.models.engineer import Engineer
 from app.models.skill import Skill
+from app.models.vishay_skill_matrix import VishaySkillMatrix
 from app.models.schedule import Schedule
 from app.models.company_site import CompanySite
 from app.models.visa import Visa
@@ -483,10 +484,51 @@ def parse_boolean(v):
     raise ValueError("Invalid boolean representation")
 
 SKILL_HEADER_MAP = {
+    "skillmatrixid": "skill_matrix_id",
+    "skill_matrix_id": "skill_matrix_id",
     "skillid": "skill_id",
     "skill_id": "skill_id",
     "id": "skill_id",
     "orbitid": "orbit_id",
+    "engineerid": "engineer_id",
+    "engineer_id": "engineer_id",
+    "companyid": "company_id",
+    "company_id": "company_id",
+    "equipmentmanufacturer": "equipment_manufacturer",
+    "equipment_manufacturer": "equipment_manufacturer",
+    "model": "model",
+    "process": "process",
+    "chamber": "chamber",
+    "yearsexperience": "years_experience",
+    "years_experience": "years_experience",
+    "lasttimeontool": "last_time_on_tool",
+    "last_time_on_tool": "last_time_on_tool",
+    "skilllevel": "skill_level",
+    "skill_level": "skill_level",
+    "preventivemaintenance": "preventive_maintenance",
+    "preventive_maintenance": "preventive_maintenance",
+    "correctivemaintenance": "corrective_maintenance",
+    "corrective_maintenance": "corrective_maintenance",
+    "processstartup": "process_startup",
+    "process_startup": "process_startup",
+    "installationexperience": "installation_experience",
+    "installation_experience": "installation_experience",
+    "decommissionexperience": "decommission_experience",
+    "decommission_experience": "decommission_experience",
+    "vendortrained": "vendor_trained",
+    "vendor_trained": "vendor_trained",
+    "mostrelevantposition": "most_relevant_position",
+    "most_relevant_position": "most_relevant_position",
+    "certificationlevel": "certification_level",
+    "certification_level": "certification_level",
+    "createdby": "created_by",
+    "created_by": "created_by",
+    "updatedby": "updated_by",
+    "updated_by": "updated_by",
+    "createdat": "created_at",
+    "created_at": "created_at",
+    "updatedat": "updated_at",
+    "updated_at": "updated_at",
     "country": "country",
     "fab": "fab",
     "wafersize": "wafer_size",
@@ -507,6 +549,226 @@ SKILL_HEADER_MAP = {
     "readyforprimaryrole": "ready_for_primary_role",
     "comments": "comments"
 }
+
+
+def process_vishay_skill_matrix_upload(
+    db: Session,
+    workbook_bytes: bytes,
+    filename: str,
+    upload_id: UUID,
+    current_user: User,
+    target_company_id: UUID,
+    generation_site_ids: List[UUID],
+) -> dict:
+    """Import the Vishay matrix using Orbit ID as the engineer lookup key.
+
+    Engineer/company identifiers and audit columns are derived server-side. If
+    those columns are present in the workbook, they are checked for consistency
+    but never trusted as the source of ownership or actor identity.
+    """
+    try:
+        workbook = openpyxl.load_workbook(io.BytesIO(workbook_bytes), data_only=True)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Failed to parse the Vishay skill matrix workbook.") from exc
+
+    sheet = next((ws for ws in workbook.worksheets if ws.title.strip().lower() in ("skill matrix", "skills", "skill")), None)
+    if sheet is None:
+        sheet = workbook.worksheets[0] if len(workbook.worksheets) == 1 else None
+    if sheet is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Excel workbook must contain a Skill Matrix sheet.")
+
+    headers = [normalize_header(sheet.cell(row=1, column=column).value) for column in range(1, sheet.max_column + 1)]
+    column_map: Dict[str, int] = {}
+    for index, header in enumerate(headers):
+        mapped = SKILL_HEADER_MAP.get(header)
+        if mapped:
+            column_map[mapped] = index + 1
+    if "orbit_id" not in column_map:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The Vishay skill matrix requires an Orbit ID column.")
+
+    rows: List[dict] = []
+    orbit_ids: set[str] = set()
+    for row_number in range(2, sheet.max_row + 1):
+        values = [sheet.cell(row=row_number, column=column).value for column in range(1, sheet.max_column + 1)]
+        if not any(value is not None and str(value).strip() for value in values):
+            continue
+        row = {field: clean_val(sheet.cell(row=row_number, column=column).value) for field, column in column_map.items()}
+        row["excel_row"] = row_number
+        rows.append(row)
+        if row.get("orbit_id"):
+            orbit_ids.add(norm_str(row["orbit_id"]))
+    if not rows:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The Vishay Skill Matrix sheet is empty or contains no rows.")
+
+    engineers = db.scalars(
+        select(Engineer).where(
+            Engineer.company_id == target_company_id,
+            func.lower(Engineer.orbit_id).in_(list(orbit_ids) or ["__missing__"]),
+        )
+    ).all()
+    engineer_by_orbit = {norm_str(engineer.orbit_id): engineer for engineer in engineers}
+    allowed_sites = {UUID(str(site_id)) for site_id in generation_site_ids}
+    errors: List[dict] = []
+    operations: List[tuple[str, dict, Optional[VishaySkillMatrix]]] = []
+    seen_matrix_ids: set[UUID] = set()
+    boolean_fields = (
+        "preventive_maintenance", "corrective_maintenance", "process_startup",
+        "installation_experience", "decommission_experience", "vendor_trained",
+    )
+    date_fields = ("last_time_on_tool",)
+    text_fields = (
+        "equipment_manufacturer", "wafer_size", "model", "process", "chamber",
+        "skill_level", "most_relevant_position", "certification_level",
+    )
+    actor_id = current_user.user_id
+    now = datetime.utcnow()
+
+    for row in rows:
+        row_errors: List[dict] = []
+        orbit_id = norm_str(row.get("orbit_id"))
+        engineer = engineer_by_orbit.get(orbit_id)
+        if not orbit_id:
+            row_errors.append({"field": "Orbit ID", "error": "Orbit ID is required."})
+        elif engineer is None or engineer.company_id != target_company_id:
+            row_errors.append({"field": "Orbit ID", "error": "Engineer with this Orbit ID was not found in the selected company."})
+        elif engineer.primary_site_id not in allowed_sites:
+            row_errors.append({"field": "Engineer site", "error": "The engineer is outside the authorized Vishay site scope."})
+
+        supplied_engineer_id = row.get("engineer_id")
+        if supplied_engineer_id and engineer:
+            try:
+                if UUID(str(supplied_engineer_id).strip()) != engineer.engineer_id:
+                    row_errors.append({"field": "Engineer ID", "error": "Engineer ID does not match Orbit ID."})
+            except (ValueError, TypeError):
+                row_errors.append({"field": "Engineer ID", "error": "Engineer ID must be a valid UUID."})
+        supplied_company_id = row.get("company_id")
+        if supplied_company_id:
+            try:
+                if UUID(str(supplied_company_id).strip()) != target_company_id:
+                    row_errors.append({"field": "Company ID", "error": "Company ID does not match the selected company."})
+            except (ValueError, TypeError):
+                row_errors.append({"field": "Company ID", "error": "Company ID must be a valid UUID."})
+
+        matrix_id: Optional[UUID] = None
+        raw_matrix_id = row.get("skill_matrix_id") or row.get("skill_id")
+        if raw_matrix_id:
+            try:
+                matrix_id = UUID(str(raw_matrix_id).strip())
+                if matrix_id in seen_matrix_ids:
+                    row_errors.append({"field": "Skill Matrix ID", "error": "The same Skill Matrix ID appears more than once in the upload."})
+                seen_matrix_ids.add(matrix_id)
+            except (ValueError, TypeError):
+                row_errors.append({"field": "Skill Matrix ID", "error": "Skill Matrix ID must be a valid UUID."})
+
+        parsed_dates: Dict[str, Optional[date]] = {}
+        for field in date_fields:
+            if row.get(field) not in (None, ""):
+                try:
+                    parsed_dates[field] = parse_date(row[field])
+                except ValueError:
+                    row_errors.append({"field": field, "error": "Invalid date format."})
+            else:
+                parsed_dates[field] = None
+
+        parsed_booleans: Dict[str, Optional[bool]] = {}
+        for field in boolean_fields:
+            if row.get(field) not in (None, ""):
+                try:
+                    parsed_booleans[field] = parse_boolean(row[field])
+                except ValueError:
+                    row_errors.append({"field": field, "error": "Boolean values must be Yes/No, True/False, Y/N, or 1/0."})
+            else:
+                parsed_booleans[field] = None
+
+        years_experience = None
+        if row.get("years_experience") not in (None, ""):
+            try:
+                years_experience = Decimal(str(row["years_experience"]).strip())
+                if years_experience < 0:
+                    raise ValueError
+            except (ValueError, TypeError, ArithmeticError):
+                row_errors.append({"field": "Years Experience", "error": "Years Experience must be a non-negative number."})
+
+        existing = db.get(VishaySkillMatrix, matrix_id) if matrix_id else None
+        if matrix_id and (existing is None or existing.company_id != target_company_id or (engineer and existing.engineer_id != engineer.engineer_id)):
+            row_errors.append({"field": "Skill Matrix ID", "error": "Skill Matrix ID is not authorized for this Orbit ID and company."})
+
+        if row_errors:
+            errors.append({"excel_row": row["excel_row"], "orbit_id": row.get("orbit_id"), "errors": row_errors})
+            continue
+
+        values = {field: row.get(field) for field in text_fields if field in column_map}
+        values.update({field: value for field, value in parsed_dates.items() if field in column_map})
+        values.update({field: value for field, value in parsed_booleans.items() if field in column_map})
+        if "years_experience" in column_map:
+            values["years_experience"] = years_experience
+        values.update({"engineer_id": engineer.engineer_id, "company_id": target_company_id})
+        operations.append(("UPDATE" if existing else "INSERT", values | {"skill_matrix_id": matrix_id}, existing))
+
+    inserted = updated = 0
+    try:
+        for operation, values, existing in operations:
+            if existing is None:
+                record = VishaySkillMatrix(
+                    skill_matrix_id=values.get("skill_matrix_id") or uuid_pkg.uuid4(),
+                    engineer_id=values["engineer_id"],
+                    company_id=values["company_id"],
+                    created_by=actor_id,
+                    updated_by=actor_id,
+                    created_at=now,
+                    updated_at=now,
+                )
+                for field, value in values.items():
+                    if hasattr(record, field) and field not in {"skill_matrix_id", "engineer_id", "company_id"}:
+                        setattr(record, field, value)
+                db.add(record)
+                inserted += 1
+            else:
+                for field, value in values.items():
+                    if hasattr(existing, field) and field not in {"skill_matrix_id", "engineer_id", "company_id"}:
+                        setattr(existing, field, value)
+                existing.updated_by = actor_id
+                existing.updated_at = now
+                updated += 1
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        bulk_upload_service.update_bulk_upload(db, upload_id=upload_id, status="FAILED", failed_rows=len(operations))
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Vishay skill matrix ingestion failed.") from exc
+
+    report_wb = openpyxl.Workbook()
+    summary = report_wb.active
+    summary.title = "Summary"
+    summary.append(["Vishay Skill Matrix Bulk Ingestion Report"])
+    summary.append(["File Name", filename])
+    summary.append(["Target Company UUID", str(target_company_id)])
+    summary.append(["Inserted Records", inserted])
+    summary.append(["Updated Records", updated])
+    summary.append(["Error Rows", len(errors)])
+    report_errors = report_wb.create_sheet("Errors")
+    report_errors.append(["Excel Row", "Orbit ID", "Field", "Error"])
+    for error_row in errors:
+        for error in error_row["errors"]:
+            report_errors.append([error_row["excel_row"], error_row.get("orbit_id") or "", error.get("field"), error.get("error")])
+    os.makedirs(TEMP_REPORTS_DIR, exist_ok=True)
+    report_filename = f"validation_report_{uuid_pkg.uuid4()}.xlsx"
+    report_path = os.path.join(TEMP_REPORTS_DIR, report_filename)
+    report_wb.save(report_path)
+    register_report_ownership(report_filename, current_user.user_id, target_company_id, generation_site_ids)
+    bulk_upload_service.update_bulk_upload(
+        db, upload_id=upload_id, status=("COMPLETED_WITH_ERRORS" if errors else "COMPLETED"), total_rows=len(rows),
+        valid_rows=inserted + updated, error_rows=len(errors), imported_rows=inserted + updated,
+    )
+    return {
+        "success": not errors,
+        "rowsProcessed": len(rows),
+        "errorsCount": len(errors),
+        "inserted": inserted,
+        "updated": updated,
+        "unchanged": 0,
+        "message": "Vishay skill matrix upload completed with row-level validation results.",
+        "report_url": f"/api/upload/download-report/{report_filename}",
+    }
 
 SCHEDULE_HEADER_MAP = {
     "scheduleid": "schedule_id",
@@ -823,6 +1085,17 @@ async def bulk_upload(
         entity_id=upload_id,
         description=f"Bulk upload performed for {upload_type}: {file.filename}"
     )
+
+    if module_id == "up-skills" and target_company_id in vishay_ids:
+        return process_vishay_skill_matrix_upload(
+            db=db,
+            workbook_bytes=workbook_bytes,
+            filename=file.filename or "vishay_skill_matrix.xlsx",
+            upload_id=upload_id,
+            current_user=current_user,
+            target_company_id=target_company_id,
+            generation_site_ids=generation_site_ids,
+        )
 
     try:
         if module_id not in ("up-engineers", "up-skills", "up-schedule", "up-visa", "up-travel", "up-performance", "up-leave"):

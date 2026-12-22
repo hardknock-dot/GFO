@@ -345,7 +345,7 @@ export const EngineersPage: React.FC = () => {
   const validateForm = () => {
     const errors: Record<string, string> = {};
     if (!formData.name.trim()) errors.name = 'Engineer Name is required';
-    if (!isVishay && !formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
+    if (!formData.orbitId.trim()) errors.orbitId = 'Orbit ID is required';
     if (isVishay && !formData.primaryTool.trim()) errors.primaryTool = 'Module is required';
     if (isVishay && !formData.primarySiteId) errors.primarySiteId = 'Assigned Fab is required';
 
@@ -499,7 +499,7 @@ export const EngineersPage: React.FC = () => {
         </div>
       ),
     },
-    ...(!isVishay ? [{
+    {
       key: 'orbitId',
       header: 'Orbit ID',
       sortable: true,
@@ -508,13 +508,13 @@ export const EngineersPage: React.FC = () => {
           {item.orbitId}
         </span>
       ),
-    } as Column<Engineer>] : []),
-    {
+    } as Column<Engineer>,
+    ...(!isVishay ? [{
       key: 'customerId',
       header: 'Customer ID',
       sortable: true,
-      render: (item) => <span className="font-mono text-xs text-slate-500">{item.customerId}</span>,
-    },
+      render: (item: Engineer) => <span className="font-mono text-xs text-slate-500">{item.customerId}</span>,
+    } as Column<Engineer>] : []),
     ...(isVishay ? [{
       key: 'assignedSiteCode',
       header: 'Assigned Fab',
@@ -1175,27 +1175,29 @@ export const EngineersPage: React.FC = () => {
             required
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
             <TextInput
               label="Goes By"
               value={formData.goesBy}
               onChange={(e) => setFormData({ ...formData, goesBy: e.target.value })}
             />
-            <TextInput
-              label="Employee ID"
-              value={formData.customerId}
-              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-            />
+            {!isVishay && (
+              <TextInput
+                label="Employee ID"
+                value={formData.customerId}
+                onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
+              />
+            )}
           </div>
 
-          <div className={isVishay ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
-            {!isVishay && <TextInput
+          <div className="grid grid-cols-2 gap-4">
+            <TextInput
               label="Orbit ID"
               value={formData.orbitId}
               onChange={(e) => setFormData({ ...formData, orbitId: e.target.value })}
               error={formErrors.orbitId}
               required
-            />}
+            />
             <Dropdown
               label="Competency Level"
               value={formData.level}

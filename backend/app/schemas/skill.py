@@ -95,6 +95,8 @@ class SkillResponse(BaseModel):
     updated_at: datetime | None = None
     skill_matrix_id: UUID | None = None
     company_id: UUID | None = None
+    created_by: UUID | None = None
+    updated_by: UUID | None = None
     equipment_manufacturer: str | None = None
     model: str | None = None
     process: str | None = None
