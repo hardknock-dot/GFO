@@ -2104,11 +2104,7 @@ export const EngineerProfilePage: React.FC = () => {
           <Table
             columns={scheduleColumns}
             data={engineerSchedulesList}
-            onRowClick={(s) => {
-              if (missedScheduleIds.has(s.id)) {
-                navigate(`/missed-schedules?search=${s.id}`);
-              }
-            }}
+            onRowClick={(s) => navigate(`/schedule/${s.id}`)}
             rowClassName={(s) => {
               const hasAlert = engAlerts?.some(alt => alt.schedule_id === s.id);
               return hasAlert

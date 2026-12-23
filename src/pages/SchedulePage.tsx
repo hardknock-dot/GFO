@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSchedule, useCreateSchedule, useUpdateSchedule, useDeleteSchedule } from '../hooks/useSchedule';
 import {
@@ -135,6 +135,7 @@ export const SchedulePage: React.FC = () => {
     waferSize: '',
     shiftType: '',
   });
+  const insurancePromptedEndDateRef = useRef('');
   const [siteCapabilities, setSiteCapabilities] = useState<FabWaferCapability[]>([]);
 
   // Missed Schedule Mutations & State
@@ -299,6 +300,28 @@ export const SchedulePage: React.FC = () => {
     return Object.keys(errors).length === 0;
   };
 
+  const isCompleteDate = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const parsed = new Date(year, month - 1, day);
+    return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+  };
+
+  const maybeSyncTravelInsurance = (nextEndDate: string) => {
+    if (!isVishay || !selectedSchedule || !isCompleteDate(nextEndDate)) return false;
+    if (nextEndDate === selectedSchedule.endDate || insurancePromptedEndDateRef.current === nextEndDate) return false;
+
+    const insuranceFollowsEndDate = !formData.travelInsuranceEndDate || formData.travelInsuranceEndDate === selectedSchedule.endDate;
+    if (!insuranceFollowsEndDate) return false;
+
+    insurancePromptedEndDateRef.current = nextEndDate;
+    const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
+    if (updateInsurance) {
+      setFormData((previous) => ({ ...previous, travelInsuranceEndDate: nextEndDate }));
+    }
+    return updateInsurance;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setApiError(null);
@@ -307,6 +330,9 @@ export const SchedulePage: React.FC = () => {
     if (!validateForm()) return;
 
     const selectedVishaySite = isVishay ? sites.find((site) => site.site_id === formData.siteId) : undefined;
+    const insuranceEndDate = maybeSyncTravelInsurance(formData.endDate)
+      ? formData.endDate
+      : formData.travelInsuranceEndDate || undefined;
     const payload: Partial<Schedule> = {
       supportType: formData.supportType,
       country: isVishay ? (selectedVishaySite?.country || '') : formData.country,
@@ -314,7 +340,7 @@ export const SchedulePage: React.FC = () => {
       fabSite: isVishay ? '' : formData.fabSite,
       startDate: formData.startDate,
       endDate: formData.endDate || undefined,
-      travelInsuranceEndDate: formData.travelInsuranceEndDate || undefined,
+      travelInsuranceEndDate: isVishay ? insuranceEndDate : undefined,
       scheduleStatus: formData.scheduleStatus,
       remarks: formData.remarks,
       senior_engineer_id: formData.seniorEngineerId ? formData.seniorEngineerId : null,
@@ -757,7 +783,7 @@ export const SchedulePage: React.FC = () => {
         isLoading={isLoading}
         isError={isError}
         onRetry={refetch}
-        onRowClick={(sch) => navigate(`/engineers/${sch.engineerId}`)}
+        onRowClick={(sch) => navigate(`/schedule/${sch.id}`)}
         emptyTitle="No Schedules Found"
       />
 
@@ -962,17 +988,8 @@ export const SchedulePage: React.FC = () => {
             <DatePicker
               label="End Date"
               value={formData.endDate}
-              onChange={(e) => {
-                const nextEndDate = e.target.value;
-                const insuranceFollowsEndDate = !formData.travelInsuranceEndDate || formData.travelInsuranceEndDate === formData.endDate;
-                if (isVishay && selectedSchedule && insuranceFollowsEndDate && nextEndDate !== formData.endDate) {
-                  const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
-                  if (!updateInsurance) window.alert('Review the travel insurance end date before saving this schedule.');
-                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: updateInsurance ? nextEndDate : formData.travelInsuranceEndDate });
-                } else {
-                  setFormData({ ...formData, endDate: nextEndDate, travelInsuranceEndDate: isVishay && !selectedSchedule && insuranceFollowsEndDate ? nextEndDate : formData.travelInsuranceEndDate });
-                }
-              }}
+              onChange={(e) => setFormData((previous) => ({ ...previous, endDate: e.target.value }))}
+              onBlur={(e) => { maybeSyncTravelInsurance(e.target.value); }}
               error={formErrors.endDate}
             />
             {isVishay && (

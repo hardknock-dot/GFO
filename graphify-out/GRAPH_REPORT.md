@@ -1,61 +1,61 @@
-# Graph Report - GFO  (2026-12-22)
+# Graph Report - GFO  (2026-12-23)
 
 ## Corpus Check
-- 654 files · ~1,408,490 words
+- 655 files · ~1,409,439 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 101 file(s) not represented in the graph (top: .css 86, (none) 5, .example 3)
 
 ## Summary
-- 5262 nodes · 16530 edges · 243 communities (147 shown, 96 thin omitted)
+- 5264 nodes · 16555 edges · 243 communities (150 shown, 93 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 750 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ffd8272c`
+- Built from commit: `c82917ac`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - EngineerProfilePage.tsx
-- enforce_write_permission
-- log_audit
+- schedules.py
+- User
 - package.json
 - EngineerIonSkillMatrixTab.tsx
 - export_engineer_credentials
 - travel_service.py
 - test_f0_4c_silent_noop.py
-- engineers.ts
+- useSchedule.ts
 - client_service.py
-- log_audit
-- upload.py
-- test_phase5g2_upload_security.py
+- list_engineer_deletion_requests
+- bulk_upload
+- datetime
 - CompanyContext.tsx
 - settings.py
-- ion_skill_service.py
+- enforce_company_isolation
 - useAuth
-- pydantic
+- get_tier_progression_tasks
 - lib
 - engineer_status_change_request_service.py
-- visa_service.py
-- test_phase5e_site_access.py
-- SiteAccessPage.tsx
-- useCompany
+- get_vishay_company_ids
 - object_to_dict
-- get_current_engineer_profile
+- SiteAccessPage.tsx
+- sites.py
+- engineer_me.py
+- User
 - shared.js
 - diagram.js
 - deal.mjs
 - inspect_db_metadata.py
-- sites.py
-- services/engineer_matching.py
+- test_phase5e_site_access.py
+- Engineer
 - test_staging_database_guard.py
 - alembic_fresh_rds/env.py
 - EngineersPage_20261216161456.tsx
 - clamp
 - scenes/lib.js
 - photos.mjs
-- enforce_company_isolation
-- test_f5_1_engineer_level_alignment.py
+- useVisa.ts
+- test_phase5g2_upload_security.py
 - ClientPortalPage.tsx
 - Session
 - FreshRdsInfrastructureTests
@@ -65,35 +65,36 @@
 - compilerOptions
 - index.ts
 - TestPaginationAndPerformance
-- dashboard_service.py
+- _CreateDb
 - react
 - useSkills.ts
 - SharePointServiceError
 - test_fresh_rds_schema_migrations.py
 - .oxlintrc.json
 - Settings
-- test_phase5fb_transfer_backend.py
+- log_audit
 - tsconfig.json
 - vercel.json
 - consistency.mjs
 - pathlib
 - shader
 - icons.mjs
-- VishaySkillMatrix
+- bulk_upload_service.py
 - dotted-globe/effect.js
 - build.js
-- is_main_admin
+- pick.js
 - AST
+- die
 - test_f0_2_env_compatibility.py
 - _Rows
-- get_dashboard
-- create_leave
-- useSchedule.ts
+- unittest
+- delete_existing_performance
+- useCompany
 - start.mjs
-- f0_core_fresh_schema.py
+- test_vishay_schedule_workflow.py
 - fx.js
 - copy-lint.mjs
-- 0001_add_engineer_account_fields.py
+- update_company_theme
 - staticChecks
 - photo.js
 - gate.mjs
@@ -128,58 +129,56 @@
 - create_deployment_diary
 - test_phase5g1_remaining_site_isolation.py
 - resolve_effective_company_id
-- test_vishay_engineer_directory.py
-- pathlib
+- EngineerCreate
 - product-render/auto.js
 - withLoop
-- useEngineerDeletionRequests.ts
+- EngineersPage.tsx
 - stage
 - mountProduct
 - bakeDraw
 - line-engraving/effect.js
-- test_vishay_schedule_workflow.py
+- poolCap
 - layout.js
 - test_schedule_shift_type.py
 - block
 - product-turntable/object.js
-- User
+- typing
 - halftone-screen/effect.js
 - ruled-grounds/effect.js
 - init
 - gradient-mesh/effect.js
 - s
 - painterly-landscape/effect.js
-- get_tier_progression_tasks
+- list_delete_requests
 - film-light-leak/effect.js
 - god-rays/effect.js
 - prism-dispersion/effect.js
 - _scenes/auto.js
-- Schedule
+- test_vishay_engineer_directory.py
 - aurora-curtains/effect.js
 - silk-folds/effect.js
 - print-globe/object.js
 - browserChecks
 - _print-core/auto.js
-- list_delete_requests
+- list_engineer_status_change_requests
 - picture-develops/moment.js
-- update_my_skill
-- delete_existing_leave
+- delete_existing_missed_schedule
+- delete_existing_visa
 - photo-chapters/moment.js
 - chat/fragment.js
 - word-highlight/moment.js
 - { color, normalizePalette, readPalette, GLSL_LIB }
-- check_startup_side_effects.py
+- normalizePalette
+- alembic/env.py
+- _print-core/demo.js
 - routers/reports.py
 - test_vishay_assigned_fab.py
 - refsOf
 - delete_existing_missed_schedule
 - dotOf
-- sqlalchemy
-- typing
-- create_my_pto_request
+- UUID
+- delete_request_service.py
 - shaderLint
-- download_report
-- scripts
 - read_root
 
 ## God Nodes (most connected - your core abstractions)
@@ -188,11 +187,11 @@
 3. `lib()` - 148 edges
 4. `Company` - 126 edges
 5. `enforce_company_isolation()` - 99 edges
-6. `react` - 95 edges
+6. `react` - 96 edges
 7. `useCompany()` - 94 edges
 8. `useAuth()` - 84 edges
 9. `Schedule` - 83 edges
-10. `lucide-react` - 77 edges
+10. `lucide-react` - 78 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `test_deployment_diary_flow()` --uses--> `Company`  [INFERRED]
@@ -209,23 +208,23 @@
 ## Import Cycles
 - 2-file cycle: `src/context/CompanyContext.tsx -> src/services/company.ts -> src/context/CompanyContext.tsx`
 
-## Communities (243 total, 96 thin omitted)
+## Communities (243 total, 93 thin omitted)
 
 ### Community 0 - "EngineerProfilePage.tsx"
-Cohesion: 0.09
-Nodes (85): AddPerformanceModal(), EngineerPhotoUploadModal(), GlobalSearch(), GlobalSearchProps, TableSkeleton(), Column, Table(), TableProps (+77 more)
+Cohesion: 0.10
+Nodes (73): AddPerformanceModal(), EngineerPhotoUploadModal(), GlobalSearch(), GlobalSearchProps, Column, Table(), DatePicker, Dropdown (+65 more)
 
-### Community 1 - "enforce_write_permission"
-Cohesion: 0.08
-Nodes (22): upload_engineer_photo(), create_schedule_missed_schedule(), create_schedule_performance(), create_schedule_travel(), delete_existing_schedule(), mark_schedule_comment_addressed(), read_schedule_missed_schedules(), read_schedule_performance() (+14 more)
+### Community 1 - "schedules.py"
+Cohesion: 0.06
+Nodes (30): create_schedule_missed_schedule(), create_schedule_performance(), create_schedule_travel(), delete_existing_schedule(), mark_schedule_comment_addressed(), read_schedule_missed_schedules(), read_schedule_performance(), read_schedule_readiness() (+22 more)
 
-### Community 2 - "log_audit"
-Cohesion: 0.04
-Nodes (59): CompanySettings, UserCompany, get_accessible_companies(), get_me(), login(), logout(), check_global_admin(), create_new_user() (+51 more)
+### Community 2 - "User"
+Cohesion: 0.05
+Nodes (50): User, get_accessible_companies(), get_me(), login(), logout(), refresh(), check_global_admin(), create_new_user() (+42 more)
 
 ### Community 3 - "package.json"
-Cohesion: 0.06
-Nodes (40): allowScripts, esbuild@0.25.12, dependencies, axios@^1.8.2, clsx@^2.1.1, framer-motion@^12.4.10, lucide-react@^0.479.0, react@^18.3.1 (+32 more)
+Cohesion: 0.09
+Nodes (29): allowScripts, esbuild@0.25.12, devDependencies, autoprefixer@^10.4.20, postcss@^8.5.3, tailwindcss@^3.4.17, @types/node@^22.13.10, @types/react@^18.3.18 (+21 more)
 
 ### Community 4 - "EngineerIonSkillMatrixTab.tsx"
 Cohesion: 0.09
@@ -236,84 +235,84 @@ Cohesion: 0.15
 Nodes (7): check_main_admin(), create_user(), export_engineer_credentials(), get_admin_overview(), get_audit_logs(), list_users(), update_user()
 
 ### Community 6 - "travel_service.py"
-Cohesion: 0.08
-Nodes (19): delete_existing_travel(), read_travel_arrangements(), update_existing_travel(), DeploymentDiaryCreate, DeploymentDiaryResponse, DeploymentDiaryUpdate, TravelCreate, TravelResponse (+11 more)
+Cohesion: 0.13
+Nodes (8): delete_existing_travel(), read_travel_arrangements(), update_existing_travel(), delete_travel(), get_engineer_travel(), get_schedule_travel(), get_travel_paginated(), update_travel()
 
 ### Community 7 - "test_f0_4c_silent_noop.py"
 Cohesion: 0.16
 Nodes (4): _Connection, FreshRdsSilentNoopTests, _load_pure_environment_namespace(), _Rows
 
-### Community 8 - "engineers.ts"
-Cohesion: 0.05
-Nodes (74): COUNTRY_OPTIONS, FAMILIES_BY_PROCESS, FindEngineerMatchDrawerProps, PROCESS_OPTIONS, PRODUCTS_BY_FAMILY, useLeaveDetail(), usePerformanceDetail(), useTravelDetail() (+66 more)
+### Community 8 - "useSchedule.ts"
+Cohesion: 0.09
+Nodes (47): useLeaveDetail(), usePerformanceDetail(), useMarkScheduleCommentAddressed(), useScheduleDetail(), useSchedules, useUpdateScheduleCommentStatus(), useTravelDetail(), getEngineerById() (+39 more)
 
 ### Community 9 - "client_service.py"
 Cohesion: 0.08
 Nodes (41): get_client_companies(), get_client_company_detail(), get_client_deployments(), get_client_expertise(), get_client_geography(), get_client_overview(), get_client_workforce(), ClientAuthorizedCompany (+33 more)
 
-### Community 10 - "log_audit"
-Cohesion: 0.11
-Nodes (26): DeleteRequest, EngineerDeletionRequest, IonSkillExperience, IonSkillTool, create_delete_request(), approve_deletion_request(), list_engineer_deletion_requests(), reject_deletion_request() (+18 more)
+### Community 10 - "list_engineer_deletion_requests"
+Cohesion: 0.27
+Nodes (3): approve_deletion_request(), list_engineer_deletion_requests(), reject_deletion_request()
 
-### Community 11 - "upload.py"
-Cohesion: 0.11
-Nodes (25): BulkUpload, bulk_upload(), clean_val(), get_upload_detail(), get_upload_history(), map_engineer_header(), norm_date(), norm_str() (+17 more)
+### Community 11 - "bulk_upload"
+Cohesion: 0.12
+Nodes (16): bulk_upload(), clean_val(), download_report(), norm_date(), norm_str(), norm_uuid(), parse_boolean(), parse_date() (+8 more)
 
-### Community 12 - "test_phase5g2_upload_security.py"
-Cohesion: 0.21
-Nodes (10): validate_vishay_upload_rows(), FakeDb, report_setup(), test_authorized_report_download_and_owner_enforcement(), test_cross_company_and_invalid_schedule_references_are_rejected(), test_inactive_site_reference_is_rejected(), test_two_authorized_sites_are_allowed(), test_unauthorized_engineer_and_site_references_are_rejected() (+2 more)
+### Community 12 - "datetime"
+Cohesion: 0.06
+Nodes (25): downgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), downgrade() (+17 more)
 
 ### Community 13 - "CompanyContext.tsx"
-Cohesion: 0.06
-Nodes (59): EngineerIndividualReportViewProps, CompanyThemeSection(), CompanyThemeSectionProps, applyEngineerTheme(), applyThemePreset(), AXCELIS_CCS_THEME, AXCELIS_THEME, COMPANY_IDENTIFIER_THEME_MAP (+51 more)
+Cohesion: 0.07
+Nodes (55): CompanyThemeSection(), CompanyThemeSectionProps, applyEngineerTheme(), applyThemePreset(), AXCELIS_CCS_THEME, AXCELIS_THEME, COMPANY_IDENTIFIER_THEME_MAP, COMPANY_THEMES (+47 more)
 
 ### Community 14 - "settings.py"
-Cohesion: 0.12
-Nodes (10): delete_company_endpoint(), read_companies(), update_company_endpoint(), delete_company(), get_companies(), get_company_by_id(), update_company(), get_or_create_company_theme() (+2 more)
+Cohesion: 0.11
+Nodes (15): create_company_endpoint(), delete_company_endpoint(), read_companies(), update_company_endpoint(), CompanyCreate, CompanyResponse, CompanyUpdate, create_company() (+7 more)
 
-### Community 15 - "ion_skill_service.py"
+### Community 15 - "enforce_company_isolation"
 Cohesion: 0.08
-Nodes (32): IonSkillAssessment, delete_ion_assessment(), delete_ion_experience(), get_company_ion_skills_summary(), get_engineer_current_skills(), get_engineer_skills_history(), get_single_ion_experience(), list_ion_experiences() (+24 more)
+Nodes (30): create_new_deployment_diary(), delete_existing_deployment_diary(), read_deployment_diaries(), read_single_deployment_diary(), update_existing_deployment_diary(), create_ion_experience(), delete_ion_assessment(), delete_ion_experience() (+22 more)
 
 ### Community 16 - "useAuth"
-Cohesion: 0.13
-Nodes (40): NotificationToastContainer(), useAuth(), useCreateEngineerMeLeave(), useCreateEngineerMeSkill(), useDeleteEngineerMeSkill(), useEngineerMe(), useEngineerMeCurrentSchedule(), useEngineerMeNextSchedule() (+32 more)
+Cohesion: 0.05
+Nodes (80): dependencies, clsx@^2.1.1, framer-motion@^12.4.10, lucide-react@^0.479.0, react@^18.3.1, react-dom@^18.3.1, react-router-dom@^7.3.0, tailwind-merge@^3.0.2 (+72 more)
 
-### Community 17 - "pydantic"
-Cohesion: 0.08
-Nodes (11): review_tier_progression_task(), get_weekly_review(), ReviewTaskBase, ReviewTaskCreate, ReviewTaskResponse, ReviewTaskReview, MissingFeedbackItem, OverdueActionItem (+3 more)
+### Community 17 - "get_tier_progression_tasks"
+Cohesion: 0.13
+Nodes (8): get_tier_progression_tasks(), review_tier_progression_task(), evaluate_engineer_tier_progression(), generate_tier_progression_tasks(), get_next_tier(), get_tier_progression_tasks(), normalize_tier_string(), process_tier_review_task()
 
 ### Community 18 - "lib"
 Cohesion: 0.06
 Nodes (135): lib(), add(), arrive(), audit(), backdrop(), barRoot(), beneath(), bordered() (+127 more)
 
 ### Community 19 - "engineer_status_change_request_service.py"
-Cohesion: 0.17
-Nodes (13): EngineerStatusChangeRequest, approve_status_change_request(), list_engineer_status_change_requests(), reject_status_change_request(), request_engineer_status_change(), EngineerStatusChangeRequestCreate, EngineerStatusChangeRequestResponse, EngineerStatusChangeRequestReview (+5 more)
+Cohesion: 0.29
+Nodes (10): EngineerStatusChangeRequest, request_engineer_status_change(), EngineerStatusChangeRequestCreate, EngineerStatusChangeRequestResponse, EngineerStatusChangeRequestReview, approve_status_change_request(), create_status_change_request(), get_status_change_requests() (+2 more)
 
-### Community 20 - "visa_service.py"
-Cohesion: 0.17
-Nodes (11): UserOwnerSummary, VisaCommentStatusUpdate, VisaCommentUpdate, VisaCreate, VisaUpdate, create_visa(), delete_visa(), get_engineer_visa() (+3 more)
+### Community 20 - "get_vishay_company_ids"
+Cohesion: 0.06
+Nodes (16): delete_existing_leave(), read_leaves(), update_existing_leave(), read_derived_pto(), delete_existing_skill(), read_skills(), update_existing_skill(), get_weekly_review() (+8 more)
 
-### Community 21 - "test_phase5e_site_access.py"
-Cohesion: 0.13
-Nodes (8): test_client_and_viewer_cannot_inspect_assignments(), test_delete_site_access_removes_assignment(), delete(), test_eligible_user_query_requires_active_vishay_association(), test_listing_is_server_scoped_and_returns_assignment_details(), test_site_access_scope_allows_manager_and_explicit_operations_roles(), test_site_access_scope_rejects_site_outside_authorized_scope(), user()
+### Community 21 - "object_to_dict"
+Cohesion: 0.10
+Nodes (24): IonEngineerCurrentSkillItem, IonEngineerSkillSummaryResponse, IonSkillAssessmentCreateItem, IonSkillAssessmentResponse, IonSkillAssessmentUpdateItem, IonSkillExperienceCreate, IonSkillExperienceResponse, IonSkillExperienceUpdate (+16 more)
 
 ### Community 22 - "SiteAccessPage.tsx"
+Cohesion: 0.22
+Nodes (15): SearchableMultiSelect(), SearchableMultiSelectOption, SearchableMultiSelectProps, ADMIN_ROLES, responseStatus(), SiteAccessPage(), EligibleSiteAccessUser, getEligibleSiteAccessUsers() (+7 more)
+
+### Community 23 - "sites.py"
 Cohesion: 0.15
-Nodes (21): SearchableMultiSelect(), SearchableMultiSelectOption, SearchableMultiSelectProps, isVishayCompany(), SiteContext, SiteContextValue, SiteProvider(), ADMIN_ROLES (+13 more)
+Nodes (20): get_db_health(), get_health(), change_site_access(), create_site_access(), list_eligible_site_access_users(), list_my_sites(), list_site_access(), list_site_capabilities() (+12 more)
 
-### Community 23 - "useCompany"
-Cohesion: 0.10
-Nodes (33): ErrorState(), ErrorStateProps, CardSkeleton(), LoadingSkeletonProps, StatCard(), StatCardProps, HeaderProps, ScheduleCommentsCard() (+25 more)
+### Community 24 - "engineer_me.py"
+Cohesion: 0.07
+Nodes (24): generate_engineer_report_summary(), PerformanceCreate, PerformanceResponse, PerformanceUpdate, PTOResponse, SkillResponse, SkillUpdate, TravelResponse (+16 more)
 
-### Community 24 - "object_to_dict"
-Cohesion: 0.10
-Nodes (12): create_new_performance(), delete_existing_performance(), read_performances(), update_existing_performance(), PerformanceCreate, PerformanceUpdate, create_performance(), delete_performance() (+4 more)
-
-### Community 25 - "get_current_engineer_profile"
-Cohesion: 0.14
-Nodes (11): get_current_engineer_profile(), get_my_current_schedule(), get_my_leaves(), get_my_next_schedule(), get_my_performance(), get_my_profile(), get_my_reports_summary(), get_my_schedules() (+3 more)
+### Community 25 - "User"
+Cohesion: 0.05
+Nodes (26): VishaySkillMatrix, ContactUpdatePayload, create_my_pto_request(), create_my_skill(), delete_my_skill(), get_current_engineer_profile(), get_my_current_schedule(), get_my_leaves() (+18 more)
 
 ### Community 26 - "shared.js"
 Cohesion: 0.06
@@ -329,18 +328,18 @@ Nodes (16): args, darkIds(), dealOnce(), draw(), fits(), HAS, here, hero (+8 mor
 
 ### Community 29 - "inspect_db_metadata.py"
 Cohesion: 0.05
-Nodes (49): EngineerCreate, EngineerUpdate, validate_email_val(), validate_phone_val(), _approved_query(), _collect_aggregates(), _collect_alembic_version(), _collect_constraints() (+41 more)
+Nodes (49): main(), _module_level_nodes(), visit(), _terminal_name(), _approved_query(), _collect_aggregates(), _collect_alembic_version(), _collect_constraints() (+41 more)
 
-### Community 30 - "sites.py"
-Cohesion: 0.17
-Nodes (18): get_db_health(), get_health(), change_site_access(), create_site_access(), list_eligible_site_access_users(), list_my_sites(), list_site_access(), list_site_capabilities() (+10 more)
+### Community 30 - "test_phase5e_site_access.py"
+Cohesion: 0.13
+Nodes (8): test_client_and_viewer_cannot_inspect_assignments(), test_delete_site_access_removes_assignment(), delete(), test_eligible_user_query_requires_active_vishay_association(), test_listing_is_server_scoped_and_returns_assignment_details(), test_site_access_scope_allows_manager_and_explicit_operations_roles(), test_site_access_scope_rejects_site_outside_authorized_scope(), user()
 
-### Community 31 - "services/engineer_matching.py"
-Cohesion: 0.15
-Nodes (14): EngineerMatchItem, EngineerMatchRequest, EngineerMatchResponse, evaluate_engineer_match(), match_engineers(), normalize_country(), resolve_taxonomy(), test_match_engineers_service_tenant_isolation_and_overlap() (+6 more)
+### Community 31 - "Engineer"
+Cohesion: 0.07
+Nodes (23): Engineer, EngineerMatchItem, EngineerMatchRequest, EngineerMatchResponse, evaluate_engineer_match(), match_engineers(), normalize_country(), resolve_taxonomy() (+15 more)
 
 ### Community 32 - "test_staging_database_guard.py"
-Cohesion: 0.25
+Cohesion: 0.27
 Nodes (15): verify_local_staging_database(), create_mock_session(), test_batch_provision_service_rejects_supabase_unconditionally(), test_export_endpoint_rejects_supabase_database_via_client(), test_guard_allows_valid_local_staging_ipv6(), test_guard_allows_valid_local_staging_localhost(), test_guard_allows_valid_local_staging_socket(), test_guard_rejects_arbitrary_remote_host() (+7 more)
 
 ### Community 33 - "alembic_fresh_rds/env.py"
@@ -352,8 +351,8 @@ Cohesion: 0.13
 Nodes (9): COMPETENCY_LEVEL_OPTIONS, MODULE_TYPE_OPTIONS, VISHAY_MODULE_OPTIONS, COMPETENCY_LEVEL_OPTIONS, MODULE_TYPE_OPTIONS, VISHAY_MODULE_OPTIONS, COMPETENCY_LEVEL_OPTIONS, MODULE_TYPE_OPTIONS (+1 more)
 
 ### Community 35 - "clamp"
-Cohesion: 0.19
-Nodes (20): clamp(), cssHex(), filmicInv(), filmicJs(), fromOklab(), gam22(), groundPalette(), hexRgb() (+12 more)
+Cohesion: 0.29
+Nodes (11): clamp(), filmicInv(), filmicJs(), fromOklab(), gam22(), lin22(), drawPoster(), paintColor() (+3 more)
 
 ### Community 36 - "scenes/lib.js"
 Cohesion: 0.08
@@ -363,21 +362,21 @@ Nodes (49): destroy(), cloudCanvas(), mount(), mount(), mount(), mount(), mount(
 Cohesion: 0.06
 Nodes (69): ALIAS, argv, byId, cmdPath(), craftFits(), craftOf(), CRAFTS, credit() (+61 more)
 
-### Community 38 - "enforce_company_isolation"
-Cohesion: 0.18
-Nodes (19): create_engineer(), create_engineer_schedule(), update_existing_engineer(), create_ion_experience(), enforce_company_isolation(), enforce_engineer_self_service(), enforce_record_site_access(), get_engineer_and_verify() (+11 more)
+### Community 38 - "useVisa.ts"
+Cohesion: 0.25
+Nodes (16): useExpiringVisas(), useProgressiveVisa(), useRenewVisa(), useUpdateVisaCommentStatus(), useVisaDetail(), createVisaRecord(), deleteVisaRecord(), getEngineerVisas() (+8 more)
 
-### Community 39 - "test_f5_1_engineer_level_alignment.py"
-Cohesion: 0.36
-Nodes (3): EngineerLevelAlignmentTests, _migration_level_length(), _string_length()
+### Community 39 - "test_phase5g2_upload_security.py"
+Cohesion: 0.19
+Nodes (11): map_engineer_header(), normalize_header(), _upload_row_value(), validate_vishay_upload_rows(), FakeDb, test_cross_company_and_invalid_schedule_references_are_rejected(), test_inactive_site_reference_is_rejected(), test_two_authorized_sites_are_allowed() (+3 more)
 
 ### Community 40 - "ClientPortalPage.tsx"
 Cohesion: 0.05
 Nodes (66): ClientCompanyDetailModal(), ClientCompanyDetailModalProps, ClientCompanyShowcase(), ClientCompanyShowcaseProps, ClientDeploymentSection(), ClientDeploymentSectionProps, ClientExpertiseSection(), ClientExpertiseSectionProps (+58 more)
 
 ### Community 41 - "Session"
-Cohesion: 0.11
-Nodes (17): complete_engineer_training(), create_engineer_leave(), create_engineer_skill(), create_engineer_visa(), delete_existing_engineer(), get_engineer_photo(), match_engineers_endpoint(), read_engineer() (+9 more)
+Cohesion: 0.10
+Nodes (29): complete_engineer_training(), create_engineer(), create_engineer_leave(), create_engineer_schedule(), create_engineer_skill(), create_engineer_visa(), delete_existing_engineer(), get_engineer_photo() (+21 more)
 
 ### Community 42 - "FreshRdsInfrastructureTests"
 Cohesion: 0.09
@@ -388,7 +387,7 @@ Cohesion: 0.10
 Nodes (19): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+11 more)
 
 ### Community 44 - "make-posters.mjs"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (14): args, child, guard, here, kill(), MIME, opt(), portFile (+6 more)
 
 ### Community 46 - "test_f0_migration.py"
@@ -401,19 +400,19 @@ Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib
 
 ### Community 48 - "index.ts"
 Cohesion: 0.06
-Nodes (53): AddPerformanceModalProps, DeploymentDiarySection(), DeploymentDiarySectionProps, useCreateDeploymentDiary(), useDeleteDeploymentDiary(), useDeploymentDiaries(), useUpdateDeploymentDiary(), useCategoryReport() (+45 more)
+Nodes (52): axios@^1.8.2, axios, EngineerIndividualReportViewProps, useCreateDeploymentDiary(), useDeleteDeploymentDiary(), useUpdateDeploymentDiary(), useReviewTierProgression(), useTierProgressionTasks() (+44 more)
 
-### Community 50 - "dashboard_service.py"
-Cohesion: 0.37
-Nodes (8): ActionChecklistItem, CountryDistributionItem, DashboardMetricsResponse, DeploymentTrendMonth, KPIStats, RecentActivityItem, StatusDistributionItem, get_dashboard_metrics()
+### Community 50 - "_CreateDb"
+Cohesion: 0.12
+Nodes (10): _CreateDb, _fixture(), _Scalar, test_request_creation_leaves_primary_site_unchanged(), test_request_creation_rejects_duplicate_pending(), test_self_approval_is_rejected(), execute(), test_stale_source_site_is_rejected_before_approval() (+2 more)
 
 ### Community 51 - "react"
 Cohesion: 0.06
-Nodes (68): framer-motion, lucide-react, react, react-router-dom, App(), queryClient, ClientHeaderProps, EmptyState() (+60 more)
+Nodes (51): App(), queryClient, ClientHeaderProps, ErrorBoundary, NotificationToastContainer(), AdminRoute(), ClientRoute(), EngineerRoute() (+43 more)
 
 ### Community 53 - "useSkills.ts"
-Cohesion: 0.32
-Nodes (12): useCreateSkill(), useDeleteSkill(), useEngineerSkills(), useSkillDetail(), useUpdateSkill(), createSkill(), deleteSkill(), getEngineerSkills() (+4 more)
+Cohesion: 0.30
+Nodes (13): useCreateSkill(), useDeleteSkill(), useEngineerSkills(), useSkillDetail(), useUpdateSkill(), createSkill(), deleteSkill(), getEngineerSkills() (+5 more)
 
 ### Community 56 - "test_fresh_rds_schema_migrations.py"
 Cohesion: 0.33
@@ -423,16 +422,16 @@ Nodes (5): _calls(), _columns_and_fks(), _files_by_tree(), FreshRdsSchemaMigrati
 Cohesion: 0.33
 Nodes (5): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema
 
-### Community 61 - "test_phase5fb_transfer_backend.py"
-Cohesion: 0.11
-Nodes (18): approve_transfer_request(), cancel_transfer_request(), create_transfer_request(), get_transfer_request(), list_transfer_requests(), reject_transfer_request(), EngineerSiteTransferRequestCreate, EngineerSiteTransferRequestReview (+10 more)
+### Community 61 - "log_audit"
+Cohesion: 0.08
+Nodes (55): EngineerSiteTransferRequest, get_company_theme(), get_dashboard(), approve_transfer_request(), cancel_transfer_request(), create_transfer_request(), get_transfer_request(), list_transfer_requests() (+47 more)
 
 ### Community 67 - "consistency.mjs"
 Cohesion: 0.03
 Nodes (58): argv, asJson, AUDIENCE, BANNED, BUSY_EDGE, BUSY_RNG, CATEGORY, CHECKS (+50 more)
 
 ### Community 68 - "pathlib"
-Cohesion: 0.27
+Cohesion: 0.31
 Nodes (3): B4B073DeletionWorkflowTests, _function_source(), _read()
 
 ### Community 69 - "shader"
@@ -443,25 +442,29 @@ Nodes (56): mount(), params, tones(), uniforms(), mount(), params, tones(), unif
 Cohesion: 0.08
 Nodes (54): ALIAS, argv, CACHE, checkCmd(), clean(), colours(), contentBox(), fetchCached() (+46 more)
 
-### Community 71 - "VishaySkillMatrix"
-Cohesion: 0.19
-Nodes (7): VishaySkillMatrix, create_skill(), delete_skill(), get_engineer_skills(), get_skills_paginated(), _is_vishay_company_id(), update_skill()
+### Community 71 - "bulk_upload_service.py"
+Cohesion: 0.38
+Nodes (8): BulkUpload, BulkUploadResponse, create_bulk_upload(), get_bulk_upload_by_id(), get_bulk_uploads_history(), get_bulk_uploads_history_paginated(), map_to_response(), update_bulk_upload()
 
 ### Community 72 - "dotted-globe/effect.js"
 Cohesion: 0.08
 Nodes (55): CITIES, earthSampler(), easeInOut(), easeOut(), fib(), hueIn(), LAKES, LAND (+47 more)
 
 ### Community 73 - "build.js"
-Cohesion: 0.08
-Nodes (50): add(), AXES, axisAngle(), axisOf(), build(), BUILTIN, checkSpec(), colorOf() (+42 more)
+Cohesion: 0.07
+Nodes (53): add(), AXES, axisAngle(), axisOf(), build(), BUILTIN, checkSpec(), colorOf() (+45 more)
 
-### Community 74 - "is_main_admin"
-Cohesion: 0.12
-Nodes (42): EngineerSiteTransferRequest, get_company_theme(), read_engineer_schedules(), read_engineers(), read_schedules(), require_manager_or_admin(), EngineerSiteTransferRequestResponse, get_accessible_site_ids() (+34 more)
+### Community 74 - "pick.js"
+Cohesion: 0.28
+Nodes (12): clashes(), dealable(), filterEffects(), fitsKind(), kindOf(), KINDS, parseSlot(), pick() (+4 more)
 
 ### Community 75 - "AST"
-Cohesion: 0.25
-Nodes (5): _all_field_foreign_keys(), B4B07SourceConsistencyTests, _field_foreign_keys(), _foreign_keys(), _read()
+Cohesion: 0.15
+Nodes (8): _all_field_foreign_keys(), B4B07SourceConsistencyTests, _field_foreign_keys(), _foreign_keys(), _read(), EngineerLevelAlignmentTests, _migration_level_length(), _string_length()
+
+### Community 78 - "die"
+Cohesion: 0.27
+Nodes (9): CDP, die(), findChrome(), inProject(), launch(), perf(), serve(), shot() (+1 more)
 
 ### Community 80 - "test_f0_2_env_compatibility.py"
 Cohesion: 0.21
@@ -471,17 +474,21 @@ Nodes (3): FreshRdsEnvironmentCompatibilityTests, execute(), _without_execution_
 Cohesion: 0.12
 Nodes (3): _IdentityConnection, _Rows, _sha256()
 
-### Community 85 - "create_leave"
-Cohesion: 0.23
-Nodes (5): create_leave(), delete_leave(), get_engineer_leaves(), get_leaves_paginated(), update_leave()
+### Community 85 - "delete_existing_performance"
+Cohesion: 0.24
+Nodes (4): create_new_performance(), delete_existing_performance(), read_performances(), update_existing_performance()
 
-### Community 86 - "useSchedule.ts"
-Cohesion: 0.11
-Nodes (24): @tanstack/react-query, useMarkScheduleCommentAddressed(), useScheduleDetail(), useSchedules, useUpdateScheduleCommentStatus(), useUploadHistoryById(), createSchedule(), deleteSchedule() (+16 more)
+### Community 86 - "useCompany"
+Cohesion: 0.06
+Nodes (55): recharts@^2.15.1, recharts, @tanstack/react-query, StatCard(), StatCardProps, FileUpload(), HeaderProps, ScheduleCommentsCard() (+47 more)
 
 ### Community 87 - "start.mjs"
 Cohesion: 0.05
 Nodes (45): ALIAS, allTypes, args, axisOrder(), axisVal(), block(), buttonInk(), dealTypes() (+37 more)
+
+### Community 89 - "test_vishay_schedule_workflow.py"
+Cohesion: 0.20
+Nodes (3): _CapturingDb, _EmptyRows, test_schedule_listing_applies_site_filter_before_pagination()
 
 ### Community 95 - "fx.js"
 Cohesion: 0.07
@@ -490,6 +497,10 @@ Nodes (45): BASE_UNIFORMS, CALM_SPOTS, clamp(), compose(), cssToHex(), DEFAULT_P
 ### Community 96 - "copy-lint.mjs"
 Cohesion: 0.07
 Nodes (47): APART, args, attrOf(), BLOCK, brandsOf(), CAST, CAST_CO, clip() (+39 more)
+
+### Community 98 - "update_company_theme"
+Cohesion: 0.20
+Nodes (5): update_company_theme(), CompanyThemeResponse, Config, CompanyThemeUpdate, build_company_theme_response()
 
 ### Community 110 - "staticChecks"
 Cohesion: 0.20
@@ -520,8 +531,8 @@ Cohesion: 0.13
 Nodes (36): calmMax(), clamp01(), coverScale(), finish(), guard(), hueDist(), isMuddy(), isViolet() (+28 more)
 
 ### Community 119 - "print3d.js"
-Cohesion: 0.05
-Nodes (42): EFFECT_LABEL, PAPERS, acquire(), atlas, CELL, colMajor(), COMMON_PARAMS, config (+34 more)
+Cohesion: 0.08
+Nodes (27): atlas, CELL, colMajor(), COMMON_PARAMS, config, cross(), DEFAULT_PALETTE, definePrint() (+19 more)
 
 ### Community 121 - "perf.mjs"
 Cohesion: 0.08
@@ -560,12 +571,12 @@ Cohesion: 0.08
 Nodes (21): allIds, args, boxIds, by, child, defaultProfile(), fails, guard (+13 more)
 
 ### Community 130 - "effects.mjs"
-Cohesion: 0.07
-Nodes (47): clashes(), dealable(), filterEffects(), fitsKind(), kindOf(), KINDS, parseSlot(), pick() (+39 more)
+Cohesion: 0.10
+Nodes (26): args, buildIndex(), checkFilters(), commands, ENUMS, FX, gallery(), INDEX (+18 more)
 
 ### Community 131 - "mountPrint"
-Cohesion: 0.18
-Nodes (26): isDarkPaper(), mountPrint(), adapt(), advance(), applyNarrow(), ensureGlyphs(), fit(), frameEmpty() (+18 more)
+Cohesion: 0.13
+Nodes (33): ease(), finishProgram(), glyphAtlas(), hexRgb(), injectStyles(), isDarkPaper(), monoFamily(), mountPrint() (+25 more)
 
 ### Community 132 - "system.js"
 Cohesion: 0.14
@@ -616,8 +627,8 @@ Cohesion: 0.22
 Nodes (14): cropTo(), deadIoPass(), glFallbackPass(), hiddenNow(), hiddenWalk(), lose(), narrowPass(), reducedPass() (+6 more)
 
 ### Community 145 - "create_deployment_diary"
-Cohesion: 0.09
-Nodes (12): create_new_deployment_diary(), delete_existing_deployment_diary(), read_deployment_diaries(), read_single_deployment_diary(), update_existing_deployment_diary(), create_deployment_diary(), delete_deployment_diary(), enrich_diary_metadata() (+4 more)
+Cohesion: 0.16
+Nodes (7): create_deployment_diary(), delete_deployment_diary(), enrich_diary_metadata(), get_active_schedules_for_engineer(), get_deployment_diaries(), get_deployment_diary_by_id(), update_deployment_diary()
 
 ### Community 146 - "test_phase5g1_remaining_site_isolation.py"
 Cohesion: 0.48
@@ -625,31 +636,31 @@ Nodes (5): read(), test_admin_restrictions_remain_explicit(), test_engineer_and_
 
 ### Community 147 - "resolve_effective_company_id"
 Cohesion: 0.09
-Nodes (10): update_company_theme(), check_settings_admin(), get_company_settings_by_id(), get_current_user_company_settings(), resolve_effective_company_id(), update_settings(), CompanyThemeResponse, Config (+2 more)
+Nodes (18): check_settings_admin(), get_company_settings_by_id(), get_current_user_company_settings(), resolve_effective_company_id(), update_settings(), CompanySettingsResponse, CompanySettingsUpdateRequest, ActionChecklistItem (+10 more)
 
-### Community 148 - "test_vishay_engineer_directory.py"
-Cohesion: 0.22
-Nodes (6): get_engineers_paginated(), _CapturingDb, _EmptyResult, _query(), test_company_wide_vishay_directory_includes_unassigned_engineers(), test_site_scoped_vishay_directory_does_not_expand_to_unassigned_engineers()
+### Community 148 - "EngineerCreate"
+Cohesion: 0.29
+Nodes (4): EngineerCreate, EngineerUpdate, validate_email_val(), validate_phone_val()
 
 ### Community 150 - "product-render/auto.js"
-Cohesion: 0.19
-Nodes (15): apply(), ATTRS, cache, claimed, json(), mountAll(), optsOf(), placeOf() (+7 more)
+Cohesion: 0.21
+Nodes (14): apply(), ATTRS, cache, claimed, json(), mountAll(), optsOf(), placeOf() (+6 more)
 
 ### Community 151 - "withLoop"
 Cohesion: 0.20
 Nodes (10): init(), init(), DATA, init(), PREV, isStill(), withLoop(), init() (+2 more)
 
-### Community 152 - "useEngineerDeletionRequests.ts"
-Cohesion: 0.35
-Nodes (10): useApproveEngineerDeletionRequest(), useEngineerDeletionRequests(), useRejectEngineerDeletionRequest(), useRequestEngineerDeletion(), approveEngineerDeletionRequest(), getEngineerDeletionRequests(), mapApiDeletionRequestToFrontend(), rejectEngineerDeletionRequest() (+2 more)
+### Community 152 - "EngineersPage.tsx"
+Cohesion: 0.10
+Nodes (38): COUNTRY_OPTIONS, FAMILIES_BY_PROCESS, FindEngineerMatchDrawer(), FindEngineerMatchDrawerProps, PROCESS_OPTIONS, PRODUCTS_BY_FAMILY, useApproveEngineerDeletionRequest(), useEngineerDeletionRequests() (+30 more)
 
 ### Community 153 - "stage"
 Cohesion: 0.33
 Nodes (13): renderScale(), hasWebGL(), reducedMotion(), stage(), draw(), fallBack(), fit(), flatFrame() (+5 more)
 
 ### Community 154 - "mountProduct"
-Cohesion: 0.31
-Nodes (15): mountProduct(), clearInner(), done(), layout(), measureStill(), mountLive(), palette(), renderStill() (+7 more)
+Cohesion: 0.38
+Nodes (13): mountProduct(), clearInner(), done(), layout(), measureStill(), mountLive(), palette(), renderStill() (+5 more)
 
 ### Community 155 - "bakeDraw"
 Cohesion: 0.22
@@ -659,9 +670,9 @@ Nodes (14): bakeDpr(), bakeDraw(), bakeOne(), grounds(), groundSpec(), liveOn(),
 Cohesion: 0.32
 Nodes (12): resolveParams(), clamp(), f1(), fallback(), holdStill(), inkOf(), layout(), lin() (+4 more)
 
-### Community 157 - "test_vishay_schedule_workflow.py"
-Cohesion: 0.20
-Nodes (3): _CapturingDb, _EmptyRows, test_schedule_listing_applies_site_filter_before_pagination()
+### Community 157 - "poolCap"
+Cohesion: 0.24
+Nodes (7): acquire(), LiveSet, poolCap(), tpAdd(), tpHeld(), tpMax(), unwait()
 
 ### Community 158 - "layout.js"
 Cohesion: 0.37
@@ -679,9 +690,9 @@ Nodes (13): allow(), applyWaivers(), block(), errorReason(), guard, killTree(), 
 Cohesion: 0.21
 Nodes (11): CAM, cross(), dot(), fitCamera(), FORMS, LABELS, NAMES, norm() (+3 more)
 
-### Community 163 - "User"
-Cohesion: 0.08
-Nodes (54): run_migration(), AuditLog, Company, Engineer, User, refresh(), test_engineer_deletion_requests_flow(), create_engineer() (+46 more)
+### Community 163 - "typing"
+Cohesion: 0.10
+Nodes (23): get_db(), global_exception_handler(), DeploymentDiaryCreate, DeploymentDiaryResponse, DeploymentDiaryUpdate, OperationalAlert, PaginatedResponse, CategoryReportResponse (+15 more)
 
 ### Community 164 - "halftone-screen/effect.js"
 Cohesion: 0.38
@@ -703,9 +714,9 @@ Nodes (9): ADD, at(), DEAL, L(), mount(), params, sat(), tones() (+1 more)
 Cohesion: 0.42
 Nodes (8): at(), grainLayer(), L(), mount(), params, sat(), tones(), uniforms()
 
-### Community 172 - "get_tier_progression_tasks"
-Cohesion: 0.23
-Nodes (6): evaluate_engineer_tier_progression(), generate_tier_progression_tasks(), get_next_tier(), get_tier_progression_tasks(), normalize_tier_string(), process_tier_review_task()
+### Community 172 - "list_delete_requests"
+Cohesion: 0.27
+Nodes (3): approve_delete_request(), list_delete_requests(), reject_delete_request()
 
 ### Community 173 - "film-light-leak/effect.js"
 Cohesion: 0.50
@@ -723,9 +734,9 @@ Nodes (7): hd(), layout(), mount(), params, spectrumCentre(), tones(), uniforms(
 Cohesion: 0.36
 Nodes (7): claimed, IDS, json(), LOOPING, mountAll(), scenes, srcOf()
 
-### Community 178 - "Schedule"
-Cohesion: 0.12
-Nodes (12): Schedule, ScheduleCreate, ScheduleUpdate, complete_engineer_training_workflow(), validate_schedule_readiness_and_mobility(), create_schedule(), delete_schedule(), get_engineer_schedules() (+4 more)
+### Community 178 - "test_vishay_engineer_directory.py"
+Cohesion: 0.23
+Nodes (5): _CapturingDb, _EmptyResult, _query(), test_company_wide_vishay_directory_includes_unassigned_engineers(), test_site_scoped_vishay_directory_does_not_expand_to_unassigned_engineers()
 
 ### Community 179 - "aurora-curtains/effect.js"
 Cohesion: 0.52
@@ -743,25 +754,33 @@ Nodes (11): browserChecks(), copyChecks(), errLine(), freshProfile(), inProject(
 Cohesion: 0.47
 Nodes (5): claimed, json(), mountAll(), placeOf(), prints
 
-### Community 184 - "list_delete_requests"
+### Community 184 - "list_engineer_status_change_requests"
 Cohesion: 0.27
-Nodes (3): approve_delete_request(), list_delete_requests(), reject_delete_request()
+Nodes (3): approve_status_change_request(), list_engineer_status_change_requests(), reject_status_change_request()
 
-### Community 190 - "update_my_skill"
-Cohesion: 0.13
-Nodes (6): ContactUpdatePayload, delete_my_skill(), update_my_contact_info(), update_my_schedule_comments(), update_my_skill(), update_my_visa_comments()
-
-### Community 191 - "delete_existing_leave"
+### Community 190 - "delete_existing_missed_schedule"
 Cohesion: 0.29
-Nodes (3): delete_existing_leave(), read_leaves(), update_existing_leave()
+Nodes (3): delete_existing_missed_schedule(), read_missed_schedules(), update_existing_missed_schedule()
 
-### Community 215 - "check_startup_side_effects.py"
-Cohesion: 0.31
-Nodes (4): main(), _module_level_nodes(), visit(), _terminal_name()
+### Community 191 - "delete_existing_visa"
+Cohesion: 0.29
+Nodes (3): delete_existing_visa(), read_visas(), update_existing_visa()
+
+### Community 212 - "normalizePalette"
+Cohesion: 0.57
+Nodes (7): cssHex(), groundPalette(), lightness(), mixColor(), normalizePalette(), oklab(), readPalette()
+
+### Community 213 - "alembic/env.py"
+Cohesion: 0.38
+Nodes (3): get_safe_database_url(), run_migrations_offline(), run_migrations_online()
+
+### Community 215 - "_print-core/demo.js"
+Cohesion: 0.40
+Nodes (3): EFFECT_LABEL, PAPERS, EFFECTS
 
 ### Community 217 - "routers/reports.py"
-Cohesion: 0.05
-Nodes (42): read_company_operational_alerts(), read_engineer_operational_alerts(), read_schedule_operational_alerts(), read_derived_pto(), check_not_engineer(), export_report_csv(), read_category_report(), read_deployments_by_country_report() (+34 more)
+Cohesion: 0.06
+Nodes (37): read_company_operational_alerts(), read_engineer_operational_alerts(), read_schedule_operational_alerts(), check_not_engineer(), export_report_csv(), read_category_report(), read_deployments_by_country_report(), read_escalations_report() (+29 more)
 
 ### Community 224 - "test_vishay_assigned_fab.py"
 Cohesion: 0.48
@@ -772,52 +791,44 @@ Cohesion: 0.22
 Nodes (9): attrs(), cssRefs(), jsRefs(), kindOf(), local(), metas(), refsOf(), stripRef() (+1 more)
 
 ### Community 234 - "delete_existing_missed_schedule"
-Cohesion: 0.09
-Nodes (11): delete_existing_missed_schedule(), read_missed_schedules(), update_existing_missed_schedule(), MissedScheduleCreate, MissedScheduleUpdate, create_missed_schedule(), delete_missed_schedule(), get_engineer_missed_schedules() (+3 more)
+Cohesion: 0.08
+Nodes (16): MissedScheduleCreate, MissedScheduleResponse, MissedScheduleUpdate, apply_vishay_schedule_site_scope(), create_missed_schedule(), delete_missed_schedule(), get_engineer_missed_schedules(), get_missed_schedules_paginated() (+8 more)
 
 ### Community 236 - "dotOf"
 Cohesion: 0.43
 Nodes (7): activeIn(), below(), dotOf(), findProject(), lastTouch(), traceFile(), unarmedPage()
 
-### Community 237 - "sqlalchemy"
+### Community 237 - "UUID"
 Cohesion: 0.10
-Nodes (25): get_safe_database_url(), run_migrations_offline(), run_migrations_online(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade() (+17 more)
+Nodes (52): AuditLog, Company, Leave, Performance, Schedule, Skill, Travel, Visa (+44 more)
 
-### Community 240 - "typing"
-Cohesion: 0.08
-Nodes (39): get_db(), global_exception_handler(), CompanyThemeSettings, create_company_endpoint(), generate_engineer_report_summary(), get_tier_progression_tasks(), CompanyCreate, CompanyResponse (+31 more)
+### Community 240 - "delete_request_service.py"
+Cohesion: 0.13
+Nodes (25): DeleteRequest, EngineerDeletionRequest, IonSkillAssessment, MissedSchedule, create_delete_request(), request_engineer_deletion(), DeleteRequestCreate, DeleteRequestResponse (+17 more)
 
 ### Community 243 - "shaderLint"
 Cohesion: 0.50
 Nodes (4): glslIn(), isGLSL(), lintGLSL(), shaderLint()
 
-### Community 244 - "download_report"
-Cohesion: 0.67
-Nodes (3): download_report(), _report_metadata_path(), test_report_site_scope_tampering_and_expiry_are_rejected()
-
-### Community 245 - "scripts"
-Cohesion: 0.50
-Nodes (4): scripts, build, dev, preview
-
 ## Knowledge Gaps
 - **1 isolated node(s):** `{ color, normalizePalette, readPalette, GLSL_LIB }`
   These have ≤1 connection - possible missing edges. (Counts symbols only; 1530 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **96 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **93 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `lib()` connect `lib` to `consistency.mjs`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Are the 113 inferred relationships involving `User` (e.g. with `migrate_multitenant()` and `check_main_admin()`) actually correct?**
   _`User` has 113 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `{ color, normalizePalette, readPalette, GLSL_LIB }` to the rest of the system?**
   _1 weakly-connected nodes found - possible missing edges._
 - **Should `EngineerProfilePage.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.09004417261297995 - nodes in this community are weakly interconnected._
-- **Why does `User` connect `User` to `log_audit`, `export_engineer_credentials`, `client_service.py`, `log_audit`, `upload.py`, `settings.py`, `ion_skill_service.py`, `engineer_status_change_request_service.py`, `resolve_effective_company_id`, `visa_service.py`, `get_current_engineer_profile`, `sites.py`, `test_staging_database_guard.py`, `enforce_company_isolation`, `TestPaginationAndPerformance`, `list_delete_requests`, `test_phase5fb_transfer_backend.py`, `update_my_skill`, `is_main_admin`, `routers/reports.py`, `sqlalchemy`, `typing`, `create_my_pto_request`, `test_engineer_search_advanced.py`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+  _Cohesion score 0.09860443834362846 - nodes in this community are weakly interconnected._
+- **Why does `User` connect `User` to `schedules.py`, `export_engineer_credentials`, `client_service.py`, `list_engineer_deletion_requests`, `datetime`, `settings.py`, `enforce_company_isolation`, `engineer_status_change_request_service.py`, `get_vishay_company_ids`, `resolve_effective_company_id`, `object_to_dict`, `sites.py`, `engineer_me.py`, `User`, `Engineer`, `test_staging_database_guard.py`, `typing`, `Session`, `list_delete_requests`, `TestPaginationAndPerformance`, `list_engineer_status_change_requests`, `log_audit`, `bulk_upload_service.py`, `UUID`, `delete_request_service.py`, `test_engineer_search_advanced.py`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 41 inferred relationships involving `Engineer` (e.g. with `request_engineer_deletion()` and `generate_engineer_report_summary()`) actually correct?**
   _`Engineer` has 41 INFERRED edges - model-reasoned connections that need verification._
-- **Should `enforce_write_permission` be split into smaller, more focused modules?**
-  _Cohesion score 0.07518796992481203 - nodes in this community are weakly interconnected._
+- **Should `schedules.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.06459627329192547 - nodes in this community are weakly interconnected._

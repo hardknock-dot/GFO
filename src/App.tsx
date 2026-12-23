@@ -17,6 +17,7 @@ import { AllDataPage } from './pages/AllDataPage';
 import { EngineersPage } from './pages/EngineersPage';
 import { EngineerProfilePage } from './pages/EngineerProfilePage';
 import { SchedulePage } from './pages/SchedulePage';
+import { ScheduleDetailPage } from './pages/ScheduleDetailPage';
 import { ScheduleCommentsPage } from './pages/ScheduleCommentsPage';
 
 import { SkillsPage } from './pages/SkillsPage';
@@ -96,6 +97,7 @@ export const App: React.FC = () => {
                       <Route element={<AppLayout />}>
                         {/* Main Admin Legacy Redirect */}
                         <Route path="/admin" element={<Navigate to="/users" replace />} />
+                        <Route path="/schedule/:id" element={<ScheduleDetailPage />} />
 
                         {/* Dedicated Engineer Self-Service Routes */}
                         <Route element={<EngineerRoute />}>
