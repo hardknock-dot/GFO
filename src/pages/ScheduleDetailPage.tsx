@@ -1,44 +1,39 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calendar,
   MapPin,
   Building2,
   User,
-  Clock,
-  ShieldCheck,
-  FileText,
-  BookOpen,
-  Layers,
+  Briefcase,
   MessageSquare,
+  BookOpen,
+  Plus,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
-import { getScheduleById, getShiftTypeLabel } from '../services/schedule';
-import { useDeploymentDiaries } from '../hooks/useDeploymentDiary';
+import { useScheduleDetail } from '../hooks/useSchedule';
+import { useDeploymentDiaries, useCreateDeploymentDiary } from '../hooks/useDeploymentDiary';
+import { useAuth } from '../context/AuthContext';
+import { getShiftTypeLabel } from '../services/schedule';
+import { PageHeader } from '../components/layout/PageHeader';
+import { Button } from '../components/forms/Button';
+import { Modal } from '../components/forms/Modal';
 import { CardSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
-import { Button } from '../components/forms/Button';
 
 export const ScheduleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { canEdit } = useAuth();
 
+  const { data: schedule, isLoading, isError, refetch } = useScheduleDetail(id || '');
   const {
-    data: schedule,
-    isLoading: isScheduleLoading,
-    isError: isScheduleError,
-    refetch: refetchSchedule,
-  } = useQuery({
-    queryKey: ['schedule', id],
-    queryFn: () => getScheduleById(id!),
-    enabled: Boolean(id),
-  });
-
-  const {
-    data: diaryResponse,
-    isLoading: isDiaryLoading,
-    isError: isDiaryError,
+    data: diaryRes,
+    isLoading: diaryLoading,
+    isError: diaryError,
     refetch: refetchDiary,
   } = useDeploymentDiaries({
     schedule_id: id,
@@ -46,12 +41,41 @@ export const ScheduleDetailPage: React.FC = () => {
     page_size: 100,
   });
 
-  const diaryEntries = useMemo(() => {
-    const items = diaryResponse?.items || [];
-    return [...items].sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || ''));
-  }, [diaryResponse]);
+  const createDiaryMutation = useCreateDeploymentDiary();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [entryDate, setEntryDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [entryText, setEntryText] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
-  if (isScheduleLoading) {
+  const diaryEntries = useMemo(() => {
+    const items = diaryRes?.items || [];
+    return [...items].sort((a, b) => (b.entry_date || '').localeCompare(a.entry_date || ''));
+  }, [diaryRes]);
+
+  const handleAddDiary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!schedule || !id) return;
+    if (!entryText.trim()) {
+      setFormError('Please enter deployment diary notes.');
+      return;
+    }
+    setFormError(null);
+    try {
+      await createDiaryMutation.mutateAsync({
+        engineer_id: schedule.engineerId,
+        schedule_id: id,
+        entry_date: entryDate,
+        entry: entryText.trim(),
+      });
+      setEntryText('');
+      setModalOpen(false);
+      refetchDiary();
+    } catch (err: any) {
+      setFormError(err?.response?.data?.detail || 'Failed to save diary entry.');
+    }
+  };
+
+  if (isLoading) {
     return (
       <div className="space-y-6">
         <CardSkeleton />
@@ -60,244 +84,291 @@ export const ScheduleDetailPage: React.FC = () => {
     );
   }
 
-  if (isScheduleError || !schedule) {
+  if (isError || !schedule) {
     return (
-      <div className="space-y-4">
-        <Button variant="outline" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={() => navigate(-1)}>
-          Back
-        </Button>
-        <ErrorState
-          title="Schedule Not Found"
-          message="We couldn't load the details for this deployment schedule."
-          onRetry={() => refetchSchedule()}
-        />
-      </div>
+      <ErrorState
+        title="Schedule Not Found"
+        message="Unable to load deployment details for this schedule."
+        onRetry={() => refetch()}
+      />
     );
   }
 
-  const statusBadgeClass =
-    schedule.scheduleStatus === 'Confirmed' || schedule.scheduleStatus === 'Active'
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800'
-      : schedule.scheduleStatus === 'Completed'
-        ? 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-        : schedule.scheduleStatus === 'Cancelled'
-          ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800'
-          : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800';
+  const statusLabel = schedule.scheduleStatus || schedule.status || 'Scheduled';
+  const isAddressed = schedule.commentStatus === 'ADDRESSED' || schedule.commentAdressal;
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<ArrowLeft className="w-4 h-4" />}
-            onClick={() => navigate(-1)}
-          >
-            Back
-          </Button>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                {schedule.fabSite || schedule.siteLocation || schedule.supportType || 'Deployment Details'}
-              </h1>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusBadgeClass}`}>
-                {schedule.scheduleStatus || 'Upcoming'}
-              </span>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <Button
+          variant="outline"
+          size="sm"
+          icon={<ArrowLeft className="w-4 h-4" />}
+          onClick={() => navigate(-1)}
+        >
+          Back
+        </Button>
+      </div>
+
+      <PageHeader
+        title={`Deployment: ${schedule.engineerName || 'Field Engineer'}`}
+        subtitle={`${getShiftTypeLabel(schedule.supportType)} • ${schedule.country || 'Location N/A'}`}
+        actions={
+          schedule.engineerId ? (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<User className="w-4 h-4" />}
+              onClick={() => navigate(`/engineers/${schedule.engineerId}`)}
+            >
+              View Engineer Profile
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {/* Deployment Details Card */}
+      <div className="p-6 bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+              <Briefcase className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Schedule ID: <span className="font-mono">{schedule.id}</span>
+            <div>
+              <h2 className="text-base font-bold text-[var(--color-text-primary)]">
+                Deployment Details
+              </h2>
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                Schedule ID: <span className="font-mono">{schedule.id}</span>
+              </p>
+            </div>
+          </div>
+
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-accent-soft)] text-[var(--color-primary)] border border-[var(--color-border)]">
+            {statusLabel}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <User className="w-3.5 h-3.5" />
+              <span>Engineer</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {schedule.engineerName || '—'}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>Support / Shift Type</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {getShiftTypeLabel(schedule.supportType)}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>Country & City</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {[schedule.country, schedule.fabCity].filter(Boolean).join(' — ') || '—'}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Fab / Site Location</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {schedule.fabSite || schedule.siteLocation || '—'}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Start Date</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {schedule.startDate || '—'}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+            <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+              <Calendar className="w-3.5 h-3.5" />
+              <span>End Date</span>
+            </div>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+              {schedule.endDate || 'Ongoing / Open'}
+            </p>
+          </div>
+
+          {schedule.seniorEngineerName && (
+            <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+              <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+                <User className="w-3.5 h-3.5" />
+                <span>Senior Engineer</span>
+              </div>
+              <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                {schedule.seniorEngineerName}
+              </p>
+            </div>
+          )}
+
+          <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50 sm:col-span-2">
+            <div className="flex items-center justify-between text-xs text-[var(--color-text-secondary)] mb-1">
+              <span className="flex items-center space-x-1.5">
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Remarks & Comment Status</span>
+              </span>
+              {schedule.remarks && (
+                <span className="inline-flex items-center space-x-1 text-[11px] font-semibold">
+                  {isAddressed ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-600">Addressed</span>
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                      <span className="text-amber-600">{schedule.commentStatus || 'UNADDRESSED'}</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap">
+              {schedule.remarks || 'No remarks recorded for this schedule.'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Deployment Details Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm p-6 space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-            Deployment Details
-          </h2>
-          {schedule.engineerId && (
-            <button
-              type="button"
-              onClick={() => navigate(`/engineers/${schedule.engineerId}`)}
-              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+      {/* Deployment Diary Section */}
+      <div className="p-6 bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-[var(--color-accent-soft)] text-[var(--color-primary)]">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[var(--color-text-primary)]">
+                Deployment Diary
+              </h2>
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                {diaryEntries.length} {diaryEntries.length === 1 ? 'entry' : 'entries'} logged for this deployment
+              </p>
+            </div>
+          </div>
+
+          {canEdit && (
+            <Button
+              size="sm"
+              icon={<Plus className="w-4 h-4" />}
+              onClick={() => {
+                setFormError(null);
+                setModalOpen(true);
+              }}
             >
-              View Engineer Profile →
-            </button>
+              Add Diary Entry
+            </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div className="flex items-start gap-3">
-            <User className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Engineer</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.engineerName || '—'}
-              </p>
-              {schedule.engineerOrbitId && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Orbit ID: {schedule.engineerOrbitId}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <User className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Senior Engineer</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.senior_engineer_name || '—'}
-              </p>
-              {schedule.senior_engineer_orbit_id && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Orbit ID: {schedule.senior_engineer_orbit_id}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Building2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Support Type</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.supportType || '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Location</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {[schedule.fabSite, schedule.fabCity, schedule.country].filter(Boolean).join(', ') || '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Calendar className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Deployment Dates</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.startDate || '—'} → {schedule.endDate || 'Ongoing'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Clock className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Shift Type</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {getShiftTypeLabel(schedule.shiftType)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Layers className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Wafer Size</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.waferSize || '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Travel Insurance End Date</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.travelInsuranceEndDate || '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Comment Status</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {schedule.commentStatus || '—'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {schedule.remarks && (
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-start gap-3">
-            <FileText className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Remarks</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
-                {schedule.remarks}
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Deployment Diary Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-              Deployment Diary
-            </h2>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            {diaryEntries.length} {diaryEntries.length === 1 ? 'entry' : 'entries'}
-          </span>
-        </div>
-
-        {isDiaryLoading ? (
+        {diaryLoading ? (
           <CardSkeleton />
-        ) : isDiaryError ? (
+        ) : diaryError ? (
           <ErrorState
-            title="Failed to load deployment diary"
-            message="Could not fetch diary entries for this schedule."
+            title="Failed to load diary"
+            message="Could not fetch deployment diary entries for this schedule."
             onRetry={() => refetchDiary()}
           />
         ) : diaryEntries.length === 0 ? (
-          <div className="text-center py-10 text-sm text-slate-500 dark:text-slate-400">
-            No deployment diary entries recorded for this schedule yet.
+          <div className="py-10 text-center text-sm text-[var(--color-text-secondary)]">
+            No deployment diary entries have been recorded for this schedule yet.
           </div>
         ) : (
           <div className="space-y-3">
-            {diaryEntries.map((entry) => (
+            {diaryEntries.map((item) => (
               <div
-                key={entry.id}
-                className="p-4 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2"
+                key={item.id}
+                className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50 space-y-2"
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>{entry.entry_date}</span>
-                  </div>
-                  {entry.engineer_name && (
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {entry.engineer_name}
+                <div className="flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
+                  <span className="inline-flex items-center space-x-1.5 font-semibold text-[var(--color-primary)]">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>{item.entry_date}</span>
+                  </span>
+                  {item.created_at && (
+                    <span className="inline-flex items-center space-x-1">
+                      <Clock className="w-3 h-3" />
+                      <span>{new Date(item.created_at).toLocaleDateString()}</span>
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
-                  {entry.entry}
+                <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap">
+                  {item.entry}
                 </p>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Add Diary Entry Modal */}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Add Deployment Diary Entry"
+      >
+        <form onSubmit={handleAddDiary} className="space-y-4">
+          {formError && (
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+              {formError}
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-semibold text-[var(--color-text-primary)] mb-1">
+              Entry Date
+            </label>
+            <input
+              type="date"
+              value={entryDate}
+              onChange={(e) => setEntryDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-primary)]"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--color-text-primary)] mb-1">
+              Diary Notes
+            </label>
+            <textarea
+              rows={4}
+              value={entryText}
+              onChange={(e) => setEntryText(e.target.value)}
+              placeholder="Record daily deployment progress, customer feedback, or blockers..."
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-primary)]"
+              required
+            />
+          </div>
+          <div className="flex justify-end space-x-2 pt-2">
+            <Button variant="outline" size="sm" type="button" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" type="submit" loading={createDiaryMutation.isPending}>
+              Save Entry
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
-

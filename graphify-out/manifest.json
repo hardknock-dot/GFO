@@ -1003,9 +1003,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798013684.8095558,
-    "seen": 1798013732.1346593,
-    "ast_hash": "363519c1fca967f471ce9df2e0292468",
+    "mtime": 1798014084.86591,
+    "seen": 1798014121.4597259,
+    "ast_hash": "8545f3be0d3cfe1f1d717d9b4d3556d9",
     "semantic_hash": ""
   },
   "src/components/client/ClientCompanyDetailModal.tsx": {
@@ -1466,8 +1466,8 @@
     "semantic_hash": "07b50e7b8b49a193420edb60063ce4c8"
   },
   "src/pages/AllDataPage.tsx": {
-    "mtime": 1798013343.7373636,
-    "seen": 1798013732.1491182,
+    "mtime": 1798014028.2676685,
+    "seen": 1798014121.4676292,
     "ast_hash": "1005812a4cacfcc831bd46dbe8be1603",
     "semantic_hash": ""
   },
@@ -11846,9 +11846,9 @@
     "semantic_hash": ""
   },
   "src/pages/ScheduleDetailPage.tsx": {
-    "mtime": 1798013806.8610027,
-    "seen": 1798013838.2059474,
-    "ast_hash": "22511e3cf601e01bb3f796d353d94abc",
+    "mtime": 1798014077.2466958,
+    "seen": 1798014121.469717,
+    "ast_hash": "338b1aae2e23603f6156c582114b1a26",
     "semantic_hash": ""
   },
   "package-lock.json": {
