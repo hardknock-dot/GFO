@@ -103,6 +103,19 @@ def read_schedules(
             detail="Failed to retrieve schedules from database"
         )
 
+@router.get("/{schedule_id}", response_model=ScheduleResponse)
+def read_schedule_by_id(
+    schedule_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Retrieve a single schedule record by ID with tenant and role verification.
+    """
+    schedule = get_schedule_and_verify(db, schedule_id, current_user)
+    return ScheduleResponse.model_validate(schedule)
+
+
 @router.put("/{schedule_id}", response_model=ScheduleResponse)
 def update_existing_schedule(
     schedule_id: UUID,
