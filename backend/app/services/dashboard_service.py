@@ -121,13 +121,39 @@ def get_dashboard_metrics(
         remarks = (s.remarks or '').strip().lower()
         return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
 
-    active_projects_count = sum(
-        1 for s in schedules 
-        if not is_pto_schedule(s) and (
-            s.schedule_status in ('Active Assignment', 'Active') or 
-            (s.start_date <= today and (s.end_date is None or s.end_date >= today))
+    active_projects_count = 0
+    active_fab_keys = set()
+    engineers_on_fabs = set()
+    ignored_fab_values = {'', 'n/a', 'na', 'none', '-', 'tbd', 'unknown', 'null'}
+
+    for s in schedules:
+        if is_pto_schedule(s):
+            continue
+        is_active = (
+            s.schedule_status in ('Active Assignment', 'Active')
+            or (s.start_date <= today and (s.end_date is None or s.end_date >= today))
         )
-    )
+        if not is_active:
+            continue
+
+        active_projects_count += 1
+
+        raw_fab = (s.fab_site or '').strip().lower()
+        raw_city = (s.fab_city or '').strip().lower()
+        fab_key = None
+        if raw_fab and raw_fab not in ignored_fab_values:
+            fab_key = ('fab_site', raw_fab)
+        elif getattr(s, 'site_id', None) is not None:
+            fab_key = ('site_id', str(s.site_id))
+        elif raw_city and raw_city not in ignored_fab_values:
+            fab_key = ('fab_city', raw_city)
+
+        if fab_key is not None:
+            active_fab_keys.add(fab_key)
+            engineers_on_fabs.add(s.engineer_id)
+
+    distinct_fabs_count = len(active_fab_keys)
+    engineers_on_fabs_count = len(engineers_on_fabs)
 
     kpi = KPIStats(
         total_engineers=total_engineers,
@@ -135,7 +161,9 @@ def get_dashboard_metrics(
         utilization_rate=utilization_rate,
         upcoming_travel_count=upcoming_travel_count,
         expiring_visas_count=expiring_visas_count,
-        active_projects_count=active_projects_count
+        active_projects_count=active_projects_count,
+        distinct_fabs_count=distinct_fabs_count,
+        engineers_on_fabs_count=engineers_on_fabs_count,
     )
 
     # 4. Dynamic 6-Month Deployment Trend (from 3 months ago to 2 months ahead)

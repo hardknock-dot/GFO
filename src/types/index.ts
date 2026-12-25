@@ -474,6 +474,8 @@ export interface KPIStats {
   upcoming_travel_count: number;
   expiring_visas_count: number;
   active_projects_count: number;
+  distinct_fabs_count?: number;
+  engineers_on_fabs_count?: number;
 }
 
 export interface DeploymentTrendMonth {

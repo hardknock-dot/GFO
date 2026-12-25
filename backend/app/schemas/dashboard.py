@@ -8,6 +8,8 @@ class KPIStats(BaseModel):
     upcoming_travel_count: int
     expiring_visas_count: int
     active_projects_count: int
+    distinct_fabs_count: int = 0
+    engineers_on_fabs_count: int = 0
 
 class DeploymentTrendMonth(BaseModel):
     month: str

@@ -1518,23 +1518,6 @@ export const EngineerProfilePage: React.FC = () => {
       }
     },
     {
-      key: 'commentStatus',
-      header: 'Comment Status',
-      sortable: true,
-      render: (s) => {
-        if (!s.remarks || !s.remarks.trim()) return <span className="text-xs text-slate-400">—</span>;
-        const isPending = s.commentAdressal === false || s.commentStatus === 'UNADDRESSED';
-        return (
-          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${isPending
-            ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-            }`}>
-            {isPending ? 'Pending (FALSE)' : 'Approved (NULL)'}
-          </span>
-        );
-      }
-    },
-    {
       key: 'actions',
       header: 'Actions',
       align: 'right',

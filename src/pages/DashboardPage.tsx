@@ -58,6 +58,8 @@ export const DashboardPage: React.FC = () => {
     upcoming_travel_count: 0,
     expiring_visas_count: 0,
     active_projects_count: 0,
+    distinct_fabs_count: 0,
+    engineers_on_fabs_count: 0,
   };
 
   const deploymentData = data?.deployment_trend || [];
@@ -179,11 +181,11 @@ export const DashboardPage: React.FC = () => {
             onClick={() => navigate('/visa')}
           />
           <StatCard
-            title="Active Projects"
-            value={kpi.active_projects_count}
-            change={`${kpi.active_projects_count} Active`}
+            title="Active Fabs"
+            value={kpi.distinct_fabs_count ?? 0}
+            change={`${kpi.engineers_on_fabs_count ?? 0} ${(kpi.engineers_on_fabs_count ?? 0) === 1 ? 'Engineer' : 'Engineers'}`}
             changeType="positive"
-            subtitle="Customer Fab installations"
+            subtitle={`${kpi.engineers_on_fabs_count ?? 0} ${(kpi.engineers_on_fabs_count ?? 0) === 1 ? 'person' : 'people'} working on these fabs`}
             icon={<Building2 className="w-5 h-5" />}
             variant="default"
             onClick={() => navigate('/schedule')}
