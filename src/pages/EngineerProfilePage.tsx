@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useEngineerDetail, useUpdateEngineer, useEngineers } from '../hooks/useEngineers';
+import { useEngineerDetail, useUpdateEngineer } from '../hooks/useEngineers';
 import { useEngineerMe, useUpdateEngineerMeScheduleComments } from '../hooks/useEngineerSelfService';
 import { notifyScheduleCommentAdded } from '../utils/notifications';
 import { useEngineerOperationalAlerts } from '../hooks/useOperationalAlerts';
@@ -99,7 +99,9 @@ export const EngineerProfilePage: React.FC = () => {
   const targetReportEngineerId = engineer?.id || engineerId;
 
   const isIonEngineer = (engineer?.company_id || (engineer as any)?.companyId) === ION_COMPANY_ID;
-  const isLamEngineer = (engineer?.company_id || (engineer as any)?.companyId) === '11b9d863-b83c-4af3-8db5-b6e773f78235';
+  const isVishayEngineer =
+    isVishay ||
+    (engineer?.company_id || (engineer as any)?.companyId) === '34d51cd0-fb63-4684-96a3-662477298678';
 
   const tabParam = searchParams.get('tab') as any;
   const initialTab = tabParam && ['profile', 'ion-skills', 'skills', 'schedule', 'travel', 'visa', 'performance', 'leaves', 'reports'].includes(tabParam)
@@ -281,8 +283,6 @@ export const EngineerProfilePage: React.FC = () => {
   };
 
   const targetEngineerId = engineer?.id || (isEngineerUser && meEngineer ? meEngineer.id : id);
-  const { data: allEngineersRes } = useEngineers();
-  const engineersList = allEngineersRes?.data || [];
   const { data: engAlerts } = useEngineerOperationalAlerts(targetEngineerId);
   const { data: skills } = useEngineerSkills(targetEngineerId);
   const { data: schedulesRes } = useSchedule({ engineerId: targetEngineerId, pageSize: 1000 });
@@ -1461,7 +1461,7 @@ export const EngineerProfilePage: React.FC = () => {
         );
       }
     },
-    ...(isLamEngineer ? [{
+    ...(isVishayEngineer ? [{
       key: 'shiftType' as keyof Schedule,
       header: 'Shift Type',
       sortable: true,
@@ -1471,22 +1471,6 @@ export const EngineerProfilePage: React.FC = () => {
     { key: 'fabCity', header: 'FAB City', sortable: true },
     { key: 'fabSite', header: 'FAB Site / Customer', sortable: true },
     { key: 'travelInsuranceEndDate', header: 'Travel Insurance End', sortable: true, render: (s) => <span>{s.travelInsuranceEndDate || '—'}</span> },
-    {
-      key: 'seniorEngineer',
-      header: 'Senior Engineer',
-      render: (s) => (
-        s.senior_engineer_name ? (
-          <div className="flex flex-col text-xs">
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{s.senior_engineer_name}</span>
-            {s.senior_engineer_orbit_id && (
-              <span className="font-mono text-[10px] text-slate-400">Orbit ID: {s.senior_engineer_orbit_id}</span>
-            )}
-          </div>
-        ) : (
-          <span className="text-xs text-slate-400 italic">Not Assigned</span>
-        )
-      ),
-    },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
     {
@@ -1963,25 +1947,6 @@ export const EngineerProfilePage: React.FC = () => {
                   <p className="font-bold text-slate-900 dark:text-white text-sm">
                     {currentScheduleSite}
                   </p>
-                </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-                  <span className="text-slate-400 font-medium">Assigned Senior Engineer</span>
-                  {currentOngoingSchedule?.senior_engineer_name ? (
-                    <div>
-                      <p className="font-bold text-slate-900 dark:text-white text-sm">
-                        {currentOngoingSchedule.senior_engineer_name}
-                      </p>
-                      {currentOngoingSchedule.senior_engineer_orbit_id && (
-                        <p className="text-[11px] font-mono text-slate-500">
-                          Orbit ID: {currentOngoingSchedule.senior_engineer_orbit_id}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="font-semibold text-slate-400 italic text-xs pt-0.5">
-                      Not Assigned
-                    </p>
-                  )}
                 </div>
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
                   <span className="text-slate-400 font-medium">Join Date</span>
@@ -2461,24 +2426,6 @@ export const EngineerProfilePage: React.FC = () => {
             </div>
           )}
 
-          <SearchableDropdown
-            label="Assigned Senior Engineer"
-            value={scheduleFormData.seniorEngineerId}
-            onChange={(val) => setScheduleFormData({ ...scheduleFormData, seniorEngineerId: val })}
-            options={[
-              { value: '', label: 'None (Not Assigned)' },
-              ...engineersList
-                .filter((eng) => eng.id !== targetEngineerId)
-                .map((eng) => ({
-                  value: eng.id,
-                  label: `${eng.name} — ${eng.orbitId || 'N/A'}`,
-                })),
-            ]}
-            placeholder="Search senior engineer..."
-            searchPlaceholder="Search senior engineer name or Orbit ID..."
-            error={scheduleFormErrors.seniorEngineerId}
-          />
-
           {isVishay && (
             <div className="grid grid-cols-2 gap-4">
               <Dropdown
@@ -2520,7 +2467,7 @@ export const EngineerProfilePage: React.FC = () => {
             required
           />
 
-          {isLamEngineer && (
+          {isVishayEngineer && (
             <Dropdown
               label="Shift Type"
               value={scheduleFormData.shiftType}

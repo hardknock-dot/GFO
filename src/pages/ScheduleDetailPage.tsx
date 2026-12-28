@@ -28,12 +28,14 @@ import { ErrorState } from '../components/common/ErrorState';
 export const ScheduleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { canEdit } = useAuth();
+  const { user, canEdit } = useAuth();
+  const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
+  const canAddDiary = canEdit || isEngineerUser;
   const { currentCompany } = useCompany();
-  const isLam =
-    (currentCompany.company_id || currentCompany.id) === '11b9d863-b83c-4af3-8db5-b6e773f78235' ||
-    (currentCompany.code || '').trim().toLowerCase() === 'lam' ||
-    (currentCompany.short_name || '').trim().toLowerCase() === 'lam';
+  const isVishay =
+    (currentCompany.company_id || currentCompany.id) === '34d51cd0-fb63-4684-96a3-662477298678' ||
+    (currentCompany.code || '').trim().toLowerCase() === 'vishay' ||
+    (currentCompany.short_name || '').trim().toLowerCase() === 'vishay';
 
   const { data: schedule, isLoading, isError, refetch } = useScheduleDetail(id || '');
   const {
@@ -45,6 +47,7 @@ export const ScheduleDetailPage: React.FC = () => {
     schedule_id: id,
     page: 1,
     page_size: 100,
+    enabled: !!id,
   });
 
   const createDiaryMutation = useCreateDeploymentDiary();
@@ -176,7 +179,7 @@ export const ScheduleDetailPage: React.FC = () => {
             </p>
           </div>
 
-          {isLam && (
+          {isVishay && (
             <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
               <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
                 <Clock className="w-3.5 h-3.5" />
@@ -228,18 +231,6 @@ export const ScheduleDetailPage: React.FC = () => {
             </p>
           </div>
 
-          {schedule.seniorEngineerName && (
-            <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
-              <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
-                <User className="w-3.5 h-3.5" />
-                <span>Senior Engineer</span>
-              </div>
-              <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                {schedule.seniorEngineerName}
-              </p>
-            </div>
-          )}
-
           <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50 sm:col-span-2">
             <div className="flex items-center justify-between text-xs text-[var(--color-text-secondary)] mb-1">
               <span className="flex items-center space-x-1.5">
@@ -286,7 +277,7 @@ export const ScheduleDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {canEdit && (
+          {canAddDiary && (
             <Button
               size="sm"
               icon={<Plus className="w-4 h-4" />}

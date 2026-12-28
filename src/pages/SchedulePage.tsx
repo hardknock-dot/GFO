@@ -56,16 +56,12 @@ export const SchedulePage: React.FC = () => {
   const { isVishay, sites } = useSite();
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const companyId = currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id);
-  const isLam =
-    companyId === '11b9d863-b83c-4af3-8db5-b6e773f78235' ||
-    (currentCompany.code || '').trim().toLowerCase() === 'lam' ||
-    (currentCompany.short_name || '').trim().toLowerCase() === 'lam';
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(10);
 
   // Query schedules with active company filter
   const { data: res, isLoading, isError, refetch } = useSchedule({
@@ -556,24 +552,8 @@ export const SchedulePage: React.FC = () => {
   const columns: Column<Schedule>[] = [
     { key: 'projectCode', header: 'Project Code', sortable: true, render: (s) => <span className="font-mono text-xs font-semibold text-[var(--color-secondary)]">{s.projectCode}</span> },
     { key: 'engineerName', header: 'Engineer Name', sortable: true, render: (s) => <span className="font-semibold text-slate-800 dark:text-slate-200">{s.engineerName}</span> },
-    {
-      key: 'seniorEngineer',
-      header: 'Assigned Senior Engineer',
-      render: (s) => (
-        s.senior_engineer_name ? (
-          <div className="flex flex-col text-xs">
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{s.senior_engineer_name}</span>
-            {s.senior_engineer_orbit_id && (
-              <span className="font-mono text-[10px] text-slate-400">ORB: {s.senior_engineer_orbit_id}</span>
-            )}
-          </div>
-        ) : (
-          <span className="text-xs text-slate-400 italic">Not Assigned</span>
-        )
-      ),
-    },
     { key: 'customerName', header: 'Customer Fab', sortable: true, render: (s) => <div className="flex items-center space-x-1.5"><Building2 className="w-3.5 h-3.5 text-slate-400" /><span>{s.customerName}</span></div> },
-    ...(isLam ? [{ key: 'shiftType' as keyof Schedule, header: 'Shift Type', sortable: true, render: (s: Schedule) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span> }] : []),
+    ...(isVishay ? [{ key: 'shiftType' as keyof Schedule, header: 'Shift Type', sortable: true, render: (s: Schedule) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span> }] : []),
     { key: 'siteLocation', header: 'Site Location', sortable: true, render: (s) => <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400"><MapPin className="w-3.5 h-3.5 text-slate-400" /><span>{s.siteLocation}</span></div> },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
@@ -884,24 +864,6 @@ export const SchedulePage: React.FC = () => {
             />
           )}
 
-          <SearchableDropdown
-            label="Assigned Senior Engineer"
-            value={formData.seniorEngineerId}
-            onChange={(val) => setFormData({ ...formData, seniorEngineerId: val })}
-            options={[
-              { value: '', label: 'None (Not Assigned)' },
-              ...engineersList
-                .filter((eng) => eng.id !== (formData.engineerId || selectedSchedule?.engineerId))
-                .map((eng) => ({
-                  value: eng.id,
-                  label: `${eng.name} — ${eng.orbitId || 'N/A'}`,
-                })),
-            ]}
-            placeholder="Search senior engineer..."
-            searchPlaceholder="Search senior engineer name or Orbit ID..."
-            error={formErrors.seniorEngineerId}
-          />
-
           {isVishay && (
             <div className="grid grid-cols-2 gap-4">
               <Dropdown
@@ -974,7 +936,7 @@ export const SchedulePage: React.FC = () => {
             options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
           />
 
-          {isLam && (
+          {isVishay && (
             <Dropdown
               label="Shift Type"
               value={formData.shiftType}
@@ -1033,31 +995,27 @@ export const SchedulePage: React.FC = () => {
                     <ShieldCheck className="w-4 h-4 text-indigo-500" />
                     <span>Pre-Deployment Readiness Check</span>
                   </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    !isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${!isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-amber-100 text-amber-800'
-                  }`}>
+                    }`}>
                     {!isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict ? 'Ready for Deployment' : 'Action / Review Required'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
-                  <div className={`p-2 rounded-lg border ${
-                    !isEngTraining ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-amber-50/50 border-amber-200 text-amber-800'
-                  }`}>
+                  <div className={`p-2 rounded-lg border ${!isEngTraining ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-amber-50/50 border-amber-200 text-amber-800'
+                    }`}>
                     <p className="font-semibold">Onboarding &amp; Readiness</p>
                     <p className="text-[10px] opacity-90">{!isEngTraining ? 'Primary Role Certified' : 'In Training / Incomplete'}</p>
                   </div>
-                  <div className={`p-2 rounded-lg border ${
-                    !needsVisa || hasCountryVisa ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-rose-50/50 border-rose-200 text-rose-800'
-                  }`}>
+                  <div className={`p-2 rounded-lg border ${!needsVisa || hasCountryVisa ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-rose-50/50 border-rose-200 text-rose-800'
+                    }`}>
                     <p className="font-semibold">Visa / Work Permit</p>
                     <p className="text-[10px] opacity-90">{!needsVisa ? 'Domestic / Not Required' : hasCountryVisa ? 'Active Permit Available' : `Missing Visa for ${formData.country}`}</p>
                   </div>
-                  <div className={`p-2 rounded-lg border ${
-                    !ptoConflict ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-sky-50/50 border-sky-200 text-sky-800'
-                  }`}>
+                  <div className={`p-2 rounded-lg border ${!ptoConflict ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-sky-50/50 border-sky-200 text-sky-800'
+                    }`}>
                     <p className="font-semibold">Leave Availability</p>
                     <p className="text-[10px] opacity-90">{!ptoConflict ? 'Clear of PTO Conflicts' : `PTO Overlap on ${ptoConflict.requestedDate}`}</p>
                   </div>
@@ -1389,11 +1347,10 @@ export const SchedulePage: React.FC = () => {
           ) : readinessDetails ? (
             <>
               {/* Overall Status Banner */}
-              <div className={`p-4 rounded-xl border flex items-center justify-between ${
-                readinessDetails?.is_ready
+              <div className={`p-4 rounded-xl border flex items-center justify-between ${readinessDetails?.is_ready
                   ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
                   : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-              }`}>
+                }`}>
                 <div className="flex items-center space-x-3">
                   <ShieldCheck className={`w-6 h-6 ${readinessDetails?.is_ready ? 'text-emerald-600' : 'text-amber-600'}`} />
                   <div>
@@ -1407,11 +1364,10 @@ export const SchedulePage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                  readinessDetails?.is_ready
+                <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${readinessDetails?.is_ready
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-amber-100 text-amber-800'
-                }`}>
+                  }`}>
                   {readinessDetails?.is_ready ? 'CLEARED' : 'NEEDS ATTENTION'}
                 </span>
               </div>

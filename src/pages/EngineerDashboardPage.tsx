@@ -307,19 +307,13 @@ export const EngineerDashboardPage: React.FC = () => {
     }
   }
 
-  const currentSeniorName = currentSchedule?.seniorEngineerName || currentSchedule?.senior_engineer_name;
-  const currentSeniorOrbitId = currentSchedule?.seniorEngineerOrbitId || currentSchedule?.senior_engineer_orbit_id;
   const currentJuniorEngs = currentSchedule?.assignedEngineers || [];
-  const hasCurrentSenior = !!currentSeniorName;
   const hasCurrentJuniors = !!(currentJuniorEngs && currentJuniorEngs.length > 0);
-  const isCurrentAssignedVisible = hasCurrentSenior || hasCurrentJuniors;
+  const isCurrentAssignedVisible = hasCurrentJuniors;
 
-  const nextSeniorName = nextSchedule?.seniorEngineerName || nextSchedule?.senior_engineer_name;
-  const nextSeniorOrbitId = nextSchedule?.seniorEngineerOrbitId || nextSchedule?.senior_engineer_orbit_id;
   const nextJuniorEngs = nextSchedule?.assignedEngineers || [];
-  const hasNextSenior = !!nextSeniorName;
   const hasNextJuniors = !!(nextJuniorEngs && nextJuniorEngs.length > 0);
-  const isNextAssignedVisible = hasNextSenior || hasNextJuniors;
+  const isNextAssignedVisible = hasNextJuniors;
 
   return (
     <div className="p-6 space-y-8 max-w-7xl mx-auto">
@@ -464,30 +458,6 @@ export const EngineerDashboardPage: React.FC = () => {
             {/* ONLY visible if any engineer (Senior Engineer or Junior Engineers) has been assigned */}
             {isCurrentAssignedVisible && (
               <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 space-y-2">
-                {hasCurrentSenior && (
-                  <div className="p-3 bg-indigo-50/80 dark:bg-indigo-950/40 rounded-xl border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="p-2 bg-indigo-600 text-white rounded-lg">
-                        <UserCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Assigned Senior Engineer</span>
-                        <div className="flex items-center space-x-2 mt-0.5">
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">{currentSeniorName}</span>
-                          {currentSeniorOrbitId && (
-                            <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                              Orbit ID: {currentSeniorOrbitId}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                      Senior Mentor
-                    </span>
-                  </div>
-                )}
-
                 {hasCurrentJuniors && (
                   <div className="p-3 bg-sky-50/80 dark:bg-sky-950/40 rounded-xl border border-sky-200/60 dark:border-sky-800/60 space-y-2">
                     <div className="flex items-center space-x-2">
@@ -604,27 +574,6 @@ export const EngineerDashboardPage: React.FC = () => {
             {/* ONLY visible if an engineer has been assigned */}
             {isNextAssignedVisible && (
               <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 space-y-2">
-                {hasNextSenior && (
-                  <div className="p-3 bg-indigo-50/80 dark:bg-indigo-950/40 rounded-xl border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="p-2 bg-indigo-600 text-white rounded-lg">
-                        <UserCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Assigned Senior Engineer</span>
-                        <div className="flex items-center space-x-2 mt-0.5">
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">{nextSeniorName}</span>
-                          {nextSeniorOrbitId && (
-                            <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                              Orbit ID: {nextSeniorOrbitId}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {hasNextJuniors && (
                   <div className="p-3 bg-sky-50/80 dark:bg-sky-950/40 rounded-xl border border-sky-200/60 dark:border-sky-800/60 space-y-2">
                     <div className="flex items-center space-x-2">

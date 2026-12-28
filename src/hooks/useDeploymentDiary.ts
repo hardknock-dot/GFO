@@ -21,15 +21,18 @@ export const useDeploymentDiaries = (params?: {
   search?: string;
   page?: number;
   page_size?: number;
+  enabled?: boolean;
 }) => {
   const { user } = useAuth();
   const { currentCompany } = useCompany();
   const companyId = user?.currentCompanyId || currentCompany?.company_id || currentCompany?.id;
+  const { enabled = true, ...apiParams } = params || {};
 
   return useQuery({
-    queryKey: ['deployment-diaries', companyId, params],
-    queryFn: () => getDeploymentDiary(params),
-    staleTime: 1000 * 60 * 2,
+    queryKey: ['deployment-diaries', companyId, apiParams],
+    queryFn: () => getDeploymentDiary(apiParams),
+    enabled,
+    staleTime: 0,
   });
 };
 

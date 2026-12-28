@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   Plus,
@@ -49,6 +50,7 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
   currentSchedule = null,
   engineerId
 }) => {
+  const navigate = useNavigate();
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // Fetch deployment diaries
@@ -101,6 +103,13 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
   }, [schedules, currentSchedule, todayStr]);
 
   const primaryActiveSchedule = activeSchedules[0] || null;
+
+  const otherSchedules = useMemo(() => {
+    const activeIds = new Set(activeSchedules.map((s) => s.id));
+    return (schedules || []).filter((s) => !activeIds.has(s.id));
+  }, [schedules, activeSchedules]);
+
+  const hasAnySchedules = activeSchedules.length > 0 || otherSchedules.length > 0;
 
   const diaryEntries = diaryResponse?.items || [];
 
@@ -308,7 +317,9 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
 
         {activeSchedules.length > 0 ? (
           <div
-            className="grid grid-cols-1 md:grid-cols-4 gap-5 p-4 rounded-xl border shadow-2xs"
+            onClick={() => navigate(`/schedule/${primaryActiveSchedule.id}`)}
+            title="Open deployment details and full diary"
+            className="grid grid-cols-1 md:grid-cols-4 gap-5 p-4 rounded-xl border shadow-2xs cursor-pointer hover:opacity-95 transition-opacity"
             style={{
               backgroundColor: C_SUBCARD_BG,
               borderColor: C_BORDER
@@ -402,7 +413,13 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <span
-                        className="text-xs font-semibold px-2.5 py-0.5 rounded border"
+                        onClick={() => {
+                          if (entry.schedule_id) {
+                            navigate(`/schedule/${entry.schedule_id}`);
+                          }
+                        }}
+                        title={entry.schedule_id ? 'Open deployment details page' : undefined}
+                        className={`text-xs font-semibold px-2.5 py-0.5 rounded border ${entry.schedule_id ? 'cursor-pointer hover:underline' : ''}`}
                         style={{
                           backgroundColor: C_BORDER,
                           color: C_PRIMARY,
@@ -600,7 +617,7 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
               <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: C_TEXT_MAIN }}>
                 Deployment / Schedule
               </label>
-              {activeSchedules.length > 0 ? (
+              {hasAnySchedules ? (
                 <select
                   value={selectedScheduleId}
                   onChange={(e) => setSelectedScheduleId(e.target.value)}
@@ -612,15 +629,28 @@ export const DeploymentDiarySection: React.FC<DeploymentDiarySectionProps> = ({
                   }}
                 >
                   <option value="" style={{ backgroundColor: C_SUBCARD_BG, color: C_TEXT_MAIN }}>-- Select Deployment --</option>
-                  {activeSchedules.map((sch) => (
-                    <option key={sch.id} value={sch.id} style={{ backgroundColor: C_SUBCARD_BG, color: C_TEXT_MAIN }}>
-                      {sch.fabSite || sch.fabCity || 'Fab'} ({sch.country || 'N/A'}) - {sch.supportType || 'Support'}
-                    </option>
-                  ))}
+                  {activeSchedules.length > 0 && (
+                    <optgroup label="Active Deployments">
+                      {activeSchedules.map((sch) => (
+                        <option key={sch.id} value={sch.id} style={{ backgroundColor: C_SUBCARD_BG, color: C_TEXT_MAIN }}>
+                          {sch.fabSite || sch.fabCity || 'Fab'} ({sch.country || 'N/A'}) - {sch.supportType || 'Support'}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherSchedules.length > 0 && (
+                    <optgroup label="Other Deployments">
+                      {otherSchedules.map((sch) => (
+                        <option key={sch.id} value={sch.id} style={{ backgroundColor: C_SUBCARD_BG, color: C_TEXT_MAIN }}>
+                          {sch.fabSite || sch.fabCity || 'Fab'} ({sch.country || 'N/A'}) - {sch.supportType || 'Support'} ({sch.startDate || 'N/A'})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               ) : (
                 <div className="p-3 rounded-xl border text-xs opacity-80" style={{ backgroundColor: C_SUBCARD_BG, borderColor: C_BORDER }}>
-                  No active deployment linked (optional entry without schedule)
+                  No deployments found (optional entry without schedule)
                 </div>
               )}
             </div>
