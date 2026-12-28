@@ -40,6 +40,7 @@ import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCar
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { getSiteCapabilities, type FabWaferCapability } from '../services/sites';
+import { EngineerTrainingTab } from '../components/training/EngineerTrainingTab';
 import { getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
 
 import type { Skill, Schedule, Visa, Travel, Performance, Leave } from '../types';
@@ -90,6 +91,12 @@ export const EngineerProfilePage: React.FC = () => {
   const { isVishay, sites } = useSite();
 
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
+  const canViewTrainingTab =
+    !!user &&
+    !isEngineerUser &&
+    user.role !== 'Viewer' &&
+    user.role !== 'Client' &&
+    (user.role as string) !== 'CLIENT';
   const { data: meEngineer } = useEngineerMe();
 
   const engineerId = isEngineerUser && meEngineer ? meEngineer.id : (id || 'eng-101');
@@ -104,11 +111,11 @@ export const EngineerProfilePage: React.FC = () => {
     (engineer?.company_id || (engineer as any)?.companyId) === '34d51cd0-fb63-4684-96a3-662477298678';
 
   const tabParam = searchParams.get('tab') as any;
-  const initialTab = tabParam && ['profile', 'ion-skills', 'skills', 'schedule', 'travel', 'visa', 'performance', 'leaves', 'reports'].includes(tabParam)
+  const initialTab = tabParam && ['profile', 'ion-skills', 'skills', 'schedule', 'travel', 'visa', 'performance', 'leaves', 'reports', 'training'].includes(tabParam)
     ? tabParam
     : 'profile';
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'ion-skills' | 'skills' | 'schedule' | 'travel' | 'visa' | 'performance' | 'leaves' | 'reports'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'profile' | 'ion-skills' | 'skills' | 'schedule' | 'travel' | 'visa' | 'performance' | 'leaves' | 'reports' | 'training'>(initialTab);
 
   // Tier progression tasks for this engineer
   const { data: allTierTasks = [] } = useTierProgressionTasks('PENDING');
@@ -1907,6 +1914,7 @@ export const EngineerProfilePage: React.FC = () => {
           { id: 'visa', label: 'Visas & Permits', icon: FileCheck },
           { id: 'performance', label: 'Performance Evaluations', icon: TrendingUp },
           { id: 'leaves', label: 'Leaves & Absence', icon: Clock },
+          ...(canViewTrainingTab ? [{ id: 'training', label: 'Training & Assessment', icon: Award }] : []),
           { id: 'reports', label: 'Reports', icon: BarChart3 },
         ].map((t) => {
           const Icon = t.icon;
@@ -2157,6 +2165,10 @@ export const EngineerProfilePage: React.FC = () => {
             emptyDescription="Click Request Leave to log a new absence record for this engineer."
           />
         </div>
+      )}
+
+      {activeTab === 'training' && canViewTrainingTab && (
+        <EngineerTrainingTab engineerId={targetReportEngineerId} />
       )}
 
       {activeTab === 'reports' && (

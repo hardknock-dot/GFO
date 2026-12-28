@@ -19,6 +19,11 @@ import { EngineerProfilePage } from './pages/EngineerProfilePage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ScheduleDetailPage } from './pages/ScheduleDetailPage';
 import { ScheduleCommentsPage } from './pages/ScheduleCommentsPage';
+import { TrainingOverviewPage } from './pages/TrainingOverviewPage';
+import { TrainingAssessmentsPage } from './pages/TrainingAssessmentsPage';
+import { TrainingRecordFormPage } from './pages/TrainingRecordFormPage';
+import { TrainingAssessmentFormPage } from './pages/TrainingAssessmentFormPage';
+import { TrainingAssessmentDetailPage } from './pages/TrainingAssessmentDetailPage';
 
 import { SkillsPage } from './pages/SkillsPage';
 import { IonSkillsPage } from './pages/IonSkillsPage';
@@ -128,6 +133,15 @@ export const App: React.FC = () => {
                             <Route path="/missed-schedules" element={<MissedSchedulesPage />} />
                             <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Ops Executive', 'Resource Manager', 'Engineer', 'Field Engineer']} />}>
                               <Route path="/alerts" element={<OperationalAlertsPage />} />
+                            </Route>
+                            <Route element={<RoleGuard allowedRoles={['Main Admin', 'Global Admin', 'Manager', 'Company Admin', 'Ops Executive', 'Resource Manager', 'Fab Manager']} />}>
+                              <Route path="/training" element={<TrainingOverviewPage />} />
+                              <Route path="/training/assessments" element={<TrainingAssessmentsPage />} />
+                              <Route path="/training/assessments/new" element={<TrainingAssessmentFormPage />} />
+                              <Route path="/training/assessments/:id" element={<TrainingAssessmentDetailPage />} />
+                              <Route path="/training/assessments/:id/edit" element={<TrainingAssessmentFormPage />} />
+                              <Route path="/training/records/new" element={<TrainingRecordFormPage />} />
+                              <Route path="/training/records/:id" element={<TrainingRecordFormPage />} />
                             </Route>
                             <Route path="/reports" element={<ReportsPage />} />
                           </Route>

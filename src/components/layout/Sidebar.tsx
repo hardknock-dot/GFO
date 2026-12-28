@@ -21,6 +21,7 @@ import {
   Settings as SettingsIcon,
   LogOut,
   Award,
+  GraduationCap,
 } from 'lucide-react';
 import { ION_COMPANY_ID } from '../../config/ionSkillLevels';
 
@@ -104,6 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ],
       },
       { label: 'Performance', path: '/performance', icon: TrendingUp },
+      ...(user?.role !== 'Viewer' ? [{ label: 'Training & Development', path: '/training', icon: GraduationCap }] : []),
       ...(user?.role !== 'Viewer' ? [{ label: 'Operational Alerts', path: '/alerts', icon: Bell }] : []),
       { label: 'Reports', path: '/reports', icon: BarChart3 },
       ...((isMainAdmin || isManager) ? [{ label: 'Settings', path: '/settings', icon: SettingsIcon }] : []),

@@ -24,3 +24,11 @@ from app.models.engineer_status_change_request import EngineerStatusChangeReques
 from app.models.engineer_site_transfer_request import EngineerSiteTransferRequest
 from app.models.ion_skill import IonSkillTool, IonSkillExperience, IonSkillAssessment
 from app.models.review_task import ReviewTask
+from app.models.training import (
+    TrainingProgram,
+    EngineerTrainingRecord,
+    TrainingSession,
+    TrainingAssessment,
+    TrainingAssessmentScore,
+    TrainingAssessmentHistory,
+)
