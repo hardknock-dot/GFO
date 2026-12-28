@@ -99,6 +99,7 @@ export const EngineerProfilePage: React.FC = () => {
   const targetReportEngineerId = engineer?.id || engineerId;
 
   const isIonEngineer = (engineer?.company_id || (engineer as any)?.companyId) === ION_COMPANY_ID;
+  const isLamEngineer = (engineer?.company_id || (engineer as any)?.companyId) === '11b9d863-b83c-4af3-8db5-b6e773f78235';
 
   const tabParam = searchParams.get('tab') as any;
   const initialTab = tabParam && ['profile', 'ion-skills', 'skills', 'schedule', 'travel', 'visa', 'performance', 'leaves', 'reports'].includes(tabParam)
@@ -1460,12 +1461,12 @@ export const EngineerProfilePage: React.FC = () => {
         );
       }
     },
-    {
-      key: 'shiftType',
+    ...(isLamEngineer ? [{
+      key: 'shiftType' as keyof Schedule,
       header: 'Shift Type',
       sortable: true,
-      render: (s) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span>,
-    },
+      render: (s: Schedule) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span>,
+    }] : []),
     { key: 'country', header: 'Country', sortable: true },
     { key: 'fabCity', header: 'FAB City', sortable: true },
     { key: 'fabSite', header: 'FAB Site / Customer', sortable: true },
@@ -2519,12 +2520,14 @@ export const EngineerProfilePage: React.FC = () => {
             required
           />
 
-          <Dropdown
-            label="Shift Type"
-            value={scheduleFormData.shiftType}
-            onChange={(e) => setScheduleFormData({ ...scheduleFormData, shiftType: e.target.value })}
-            options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
-          />
+          {isLamEngineer && (
+            <Dropdown
+              label="Shift Type"
+              value={scheduleFormData.shiftType}
+              onChange={(e) => setScheduleFormData({ ...scheduleFormData, shiftType: e.target.value })}
+              options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
+            />
+          )}
 
           {!isVishay && <>
             <div className="grid grid-cols-2 gap-4">

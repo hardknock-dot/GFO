@@ -122,7 +122,6 @@ export const AllDataPage: React.FC = () => {
     { key: 'engineerName', header: 'Engineer Name', sortable: true },
     { key: 'customerName', header: 'Customer Fab Site', sortable: true },
     { key: 'siteLocation', header: 'Fab Location', sortable: true },
-    { key: 'shiftType', header: 'Shift' },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true },
     { key: 'status', header: 'Status', render: (s) => <span className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">{s.status}</span> },

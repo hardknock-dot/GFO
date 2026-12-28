@@ -37,6 +37,8 @@ export interface EngineerQueryParams {
   page?: number;
   limit?: number;
   pageSize?: number;
+  sort_by?: string;
+  sort_order?: 'asc' | 'desc';
   company_id?: string;
   operational_site_id?: string;
   primary_site_id?: string;

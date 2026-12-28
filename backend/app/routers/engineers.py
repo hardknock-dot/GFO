@@ -147,6 +147,8 @@ def read_engineers(
     operational_site_id: Optional[UUID] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=1000),
+    sort_by: Optional[str] = Query(None),
+    sort_order: Optional[str] = Query("asc"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -188,6 +190,8 @@ def read_engineers(
             operational_site_id=operational_site_id,
             page=page,
             page_size=page_size,
+            sort_by=sort_by,
+            sort_order=sort_order,
             accessible_site_ids=site_ids,
             vishay_company_ids=list(vishay_cids),
             include_unassigned_vishay=(

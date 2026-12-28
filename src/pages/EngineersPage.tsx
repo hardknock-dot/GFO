@@ -62,7 +62,7 @@ const MODULE_TYPE_OPTIONS = [
   { value: '', label: 'None' },
   { value: 'Equipment', label: 'Equipment' },
   { value: 'Process', label: 'Process' },
-  
+
 ];
 const COMPETENCY_LEVEL_OPTIONS = [
   { value: 'NONE', label: 'None' },
@@ -114,7 +114,9 @@ export const EngineersPage: React.FC = () => {
 
   // Pagination state
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(100);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   // Modals state
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
@@ -238,6 +240,8 @@ export const EngineersPage: React.FC = () => {
     page,
     limit: pageSize,
     pageSize,
+    sort_by: sortKey || undefined,
+    sort_order: sortKey ? sortDirection : undefined,
   });
 
   // Display engineers directly from server response to maintain precise database-level filtering and pagination
@@ -301,17 +305,17 @@ export const EngineersPage: React.FC = () => {
       engineer.customerExperience !== undefined && engineer.customerExperience !== null && String(engineer.customerExperience).trim() !== ''
         ? String(engineer.customerExperience)
         : (engineer as any).customer_experience !== undefined && (engineer as any).customer_experience !== null
-        ? String((engineer as any).customer_experience)
-        : (engineer as any).lam_experience !== undefined && (engineer as any).lam_experience !== null
-        ? String((engineer as any).lam_experience)
-        : '';
+          ? String((engineer as any).customer_experience)
+          : (engineer as any).lam_experience !== undefined && (engineer as any).lam_experience !== null
+            ? String((engineer as any).lam_experience)
+            : '';
 
     const indExpVal =
       engineer.yearsExperience !== undefined && engineer.yearsExperience !== null && String(engineer.yearsExperience).trim() !== ''
         ? String(engineer.yearsExperience)
         : (engineer as any).industry_experience !== undefined && (engineer as any).industry_experience !== null
-        ? String((engineer as any).industry_experience)
-        : '';
+          ? String((engineer as any).industry_experience)
+          : '';
 
     setFormData({
       name: engineer.name,
@@ -597,6 +601,15 @@ export const EngineersPage: React.FC = () => {
       key: 'customerExperience',
       header: 'Customer Exp',
       sortable: true,
+      sortFn: (a, b) => {
+        const parseExp = (v?: string | number | null) => {
+          if (v === undefined || v === null) return 0;
+          if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+          const match = String(v).match(/-?\d+(?:\.\d+)?/);
+          return match ? parseFloat(match[0]) : 0;
+        };
+        return parseExp(a.customerExperience) - parseExp(b.customerExperience);
+      },
       render: (item) => (
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
           {item.customerExperience ?? 0}
@@ -607,6 +620,15 @@ export const EngineersPage: React.FC = () => {
       key: 'yearsExperience',
       header: 'Industry Exp',
       sortable: true,
+      sortFn: (a, b) => {
+        const parseExp = (v?: string | number | null) => {
+          if (v === undefined || v === null) return 0;
+          if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+          const match = String(v).match(/-?\d+(?:\.\d+)?/);
+          return match ? parseFloat(match[0]) : 0;
+        };
+        return parseExp(a.yearsExperience) - parseExp(b.yearsExperience);
+      },
       render: (item) => (
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
           {item.yearsExperience ?? 0}
@@ -788,8 +810,8 @@ export const EngineersPage: React.FC = () => {
               type="button"
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
               className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${isFilterPanelOpen || activeFiltersCount > 0
-                  ? 'bg-[var(--color-accent)]/10 text-[var(--color-primary)] border-[var(--color-accent)]/30 font-bold shadow-2xs'
-                  : 'bg-[#C1121F] text-white border-[#C1121F] hover:bg-[#a80f1b] shadow-xs'
+                ? 'bg-[var(--color-accent)]/10 text-[var(--color-primary)] border-[var(--color-accent)]/30 font-bold shadow-2xs'
+                : 'bg-[#C1121F] text-white border-[#C1121F] hover:bg-[#a80f1b] shadow-xs'
                 }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1080,6 +1102,13 @@ export const EngineersPage: React.FC = () => {
         emptyTitle="No Engineers Found"
         emptyDescription="No field engineer records match your current filter parameters."
         hidePagination={true}
+        sortKey={sortKey}
+        sortDirection={sortDirection}
+        onSortChange={(nextKey, nextDir) => {
+          setSortKey(nextKey);
+          setSortDirection(nextDir);
+          setPage(1);
+        }}
       />
 
       {/* Pagination Bar */}

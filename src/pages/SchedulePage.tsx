@@ -56,6 +56,10 @@ export const SchedulePage: React.FC = () => {
   const { isVishay, sites } = useSite();
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const companyId = currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id);
+  const isLam =
+    companyId === '11b9d863-b83c-4af3-8db5-b6e773f78235' ||
+    (currentCompany.code || '').trim().toLowerCase() === 'lam' ||
+    (currentCompany.short_name || '').trim().toLowerCase() === 'lam';
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -569,7 +573,7 @@ export const SchedulePage: React.FC = () => {
       ),
     },
     { key: 'customerName', header: 'Customer Fab', sortable: true, render: (s) => <div className="flex items-center space-x-1.5"><Building2 className="w-3.5 h-3.5 text-slate-400" /><span>{s.customerName}</span></div> },
-    { key: 'shiftType', header: 'Shift Type', sortable: true, render: (s) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span> },
+    ...(isLam ? [{ key: 'shiftType' as keyof Schedule, header: 'Shift Type', sortable: true, render: (s: Schedule) => <span className="text-xs font-semibold">{getShiftTypeLabel(s.shiftType)}</span> }] : []),
     { key: 'siteLocation', header: 'Site Location', sortable: true, render: (s) => <div className="flex items-center space-x-1 text-xs text-slate-600 dark:text-slate-400"><MapPin className="w-3.5 h-3.5 text-slate-400" /><span>{s.siteLocation}</span></div> },
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
@@ -970,12 +974,14 @@ export const SchedulePage: React.FC = () => {
             options={['Upcoming', 'Confirmed', 'Completed', 'Cancelled']}
           />
 
-          <Dropdown
-            label="Shift Type"
-            value={formData.shiftType}
-            onChange={(e) => setFormData({ ...formData, shiftType: e.target.value })}
-            options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
-          />
+          {isLam && (
+            <Dropdown
+              label="Shift Type"
+              value={formData.shiftType}
+              onChange={(e) => setFormData({ ...formData, shiftType: e.target.value })}
+              options={[{ value: '', label: 'None' }, ...SCHEDULE_SHIFT_TYPES.map((value) => ({ value, label: getShiftTypeLabel(value) }))]}
+            />
+          )}
 
           <div className="grid grid-cols-2 gap-4">
             <DatePicker

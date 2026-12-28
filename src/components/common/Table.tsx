@@ -9,6 +9,7 @@ export interface Column<T> {
   header: string;
   render?: (item: T, index: number) => React.ReactNode;
   sortable?: boolean;
+  sortFn?: (a: T, b: T) => number;
   width?: string;
   align?: 'left' | 'center' | 'right';
 }
@@ -25,6 +26,9 @@ interface TableProps<T> {
   pageSize?: number;
   hidePagination?: boolean;
   rowClassName?: (item: T) => string;
+  sortKey?: string | null;
+  sortDirection?: 'asc' | 'desc';
+  onSortChange?: (key: string | null, direction: 'asc' | 'desc') => void;
 }
 
 export function Table<T extends { id?: string | number }>({
@@ -39,10 +43,17 @@ export function Table<T extends { id?: string | number }>({
   pageSize = 10,
   hidePagination = false,
   rowClassName,
+  sortKey: controlledSortKey,
+  sortDirection: controlledSortDirection,
+  onSortChange,
 }: TableProps<T>) {
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [internalSortKey, setInternalSortKey] = useState<string | null>(null);
+  const [internalSortDirection, setInternalSortDirection] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const isControlledSort = typeof onSortChange === 'function';
+  const sortKey = isControlledSort ? (controlledSortKey ?? null) : internalSortKey;
+  const sortDirection = isControlledSort ? (controlledSortDirection ?? 'asc') : internalSortDirection;
 
   if (isLoading) {
     return <TableSkeleton rows={pageSize} columns={columns.length} />;
@@ -52,10 +63,15 @@ export function Table<T extends { id?: string | number }>({
     return <ErrorState onRetry={onRetry} />;
   }
 
-  // Handle sorting
+  // Handle sorting (skip client-side sort when controlled server-side sorting is active)
   let sortedData = [...data];
-  if (sortKey) {
+  if (!isControlledSort && sortKey) {
+    const activeCol = columns.find((col) => col.key === sortKey);
     sortedData.sort((a: any, b: any) => {
+      if (activeCol?.sortFn) {
+        const cmp = activeCol.sortFn(a, b);
+        return sortDirection === 'asc' ? cmp : -cmp;
+      }
       const valA = a[sortKey] ?? '';
       const valB = b[sortKey] ?? '';
       if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
@@ -70,12 +86,21 @@ export function Table<T extends { id?: string | number }>({
   const paginatedData = hidePagination ? sortedData : sortedData.slice(startIndex, startIndex + pageSize);
 
   const handleSort = (key: string) => {
+    let nextKey: string | null = key;
+    let nextDirection: 'asc' | 'desc' = 'asc';
     if (sortKey === key) {
-      if (sortDirection === 'asc') setSortDirection('desc');
-      else setSortKey(null);
+      if (sortDirection === 'asc') {
+        nextDirection = 'desc';
+      } else {
+        nextKey = null;
+        nextDirection = 'asc';
+      }
+    }
+    if (isControlledSort) {
+      onSortChange?.(nextKey, nextDirection);
     } else {
-      setSortKey(key);
-      setSortDirection('asc');
+      setInternalSortKey(nextKey);
+      setInternalSortDirection(nextDirection);
     }
   };
 

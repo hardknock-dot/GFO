@@ -248,6 +248,8 @@ def get_engineers_paginated(
     operational_site_id: Optional[UUID] = None,
     page: int = 1,
     page_size: int = 20,
+    sort_by: Optional[str] = None,
+    sort_order: Optional[str] = "asc",
     accessible_site_ids: Optional[List[UUID]] = None,
     vishay_company_ids: Optional[List[UUID]] = None,
     include_unassigned_vishay: bool = False,
@@ -488,10 +490,43 @@ def get_engineers_paginated(
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = db.scalar(count_stmt) or 0
 
+    # Sort across all matching engineers before paginating
+    sort_direction = "desc" if (sort_order or "").strip().lower() == "desc" else "asc"
+    sort_key = (sort_by or "").strip()
+    sort_expr_map = {
+        "name": func.lower(Engineer.engineer_name),
+        "engineer_name": func.lower(Engineer.engineer_name),
+        "orbitId": func.lower(Engineer.orbit_id),
+        "orbit_id": func.lower(Engineer.orbit_id),
+        "customerId": func.lower(Engineer.lam_id),
+        "lam_id": func.lower(Engineer.lam_id),
+        "employee_id": func.lower(Engineer.lam_id),
+        "status": func.lower(Engineer.status),
+        "level": func.lower(Engineer.level),
+        "primaryTool": func.lower(Engineer.primary_tool_type),
+        "primary_tool": func.lower(Engineer.primary_tool_type),
+        "primary_tool_type": func.lower(Engineer.primary_tool_type),
+        "moduleType": func.lower(Engineer.module_type),
+        "module_type": func.lower(Engineer.module_type),
+        "customerExperience": lam_num_filter,
+        "customer_experience": lam_num_filter,
+        "lam_experience": lam_num_filter,
+        "yearsExperience": ind_num_filter,
+        "industry_experience": ind_num_filter,
+        "joinDate": Engineer.date_of_joining,
+        "date_of_joining": Engineer.date_of_joining,
+    }
+    sort_expr = sort_expr_map.get(sort_key)
+
     # Paginate in PostgreSQL
     total_pages = math.ceil(total / page_size) if page_size > 0 else (1 if total > 0 else 0)
     offset = (page - 1) * page_size
-    stmt = stmt.order_by(Engineer.engineer_name.asc()).offset(offset).limit(page_size)
+    if sort_expr is not None:
+        order_clause = sort_expr.desc().nullslast() if sort_direction == "desc" else sort_expr.asc().nullslast()
+        stmt = stmt.order_by(order_clause, Engineer.engineer_name.asc(), Engineer.engineer_id.asc())
+    else:
+        stmt = stmt.order_by(Engineer.engineer_name.asc(), Engineer.engineer_id.asc())
+    stmt = stmt.offset(offset).limit(page_size)
 
     items = list(db.scalars(stmt).all())
 

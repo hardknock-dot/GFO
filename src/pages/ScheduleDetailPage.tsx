@@ -17,6 +17,7 @@ import {
 import { useScheduleDetail } from '../hooks/useSchedule';
 import { useDeploymentDiaries, useCreateDeploymentDiary } from '../hooks/useDeploymentDiary';
 import { useAuth } from '../context/AuthContext';
+import { useCompany } from '../context/CompanyContext';
 import { getShiftTypeLabel } from '../services/schedule';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
@@ -28,6 +29,11 @@ export const ScheduleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { canEdit } = useAuth();
+  const { currentCompany } = useCompany();
+  const isLam =
+    (currentCompany.company_id || currentCompany.id) === '11b9d863-b83c-4af3-8db5-b6e773f78235' ||
+    (currentCompany.code || '').trim().toLowerCase() === 'lam' ||
+    (currentCompany.short_name || '').trim().toLowerCase() === 'lam';
 
   const { data: schedule, isLoading, isError, refetch } = useScheduleDetail(id || '');
   const {
@@ -112,7 +118,7 @@ export const ScheduleDetailPage: React.FC = () => {
 
       <PageHeader
         title={`Deployment: ${schedule.engineerName || 'Field Engineer'}`}
-        subtitle={`${getShiftTypeLabel(schedule.supportType)} • ${schedule.country || 'Location N/A'}`}
+        subtitle={`${schedule.supportType || 'Deployment'} • ${schedule.country || 'Location N/A'}`}
         actions={
           schedule.engineerId ? (
             <Button
@@ -163,12 +169,24 @@ export const ScheduleDetailPage: React.FC = () => {
           <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
             <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
               <Briefcase className="w-3.5 h-3.5" />
-              <span>Support / Shift Type</span>
+              <span>Support Type</span>
             </div>
             <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-              {getShiftTypeLabel(schedule.supportType)}
+              {schedule.supportType || '—'}
             </p>
           </div>
+
+          {isLam && (
+            <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
+              <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Shift Type</span>
+              </div>
+              <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                {getShiftTypeLabel(schedule.shiftType)}
+              </p>
+            </div>
+          )}
 
           <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/50">
             <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)] mb-1">
