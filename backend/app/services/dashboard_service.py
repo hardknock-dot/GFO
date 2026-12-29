@@ -357,7 +357,7 @@ def get_active_fabs_summary(
     including total vs active deployments and distinct engineers per fab.
     """
     today = date.today()
-    s_stmt = select(Schedule)
+    s_stmt = select(Schedule).join(Engineer, Schedule.engineer_id == Engineer.engineer_id)
 
     if company_ids is not None:
         if len(company_ids) == 0:
@@ -369,24 +369,25 @@ def get_active_fabs_summary(
                 total_distinct_engineers=0,
                 fabs=[],
             )
-        s_stmt = s_stmt.where(Schedule.company_id.in_(company_ids))
-        vishay_cids = get_vishay_company_ids(db, company_ids)
-        if vishay_cids:
-            if not site_ids:
-                s_stmt = s_stmt.where(Schedule.company_id.notin_(vishay_cids))
+        s_stmt = s_stmt.where(Engineer.company_id.in_(company_ids))
+        from app.services.auth_service import get_vishay_company_ids
+        vishay_cids = get_vishay_company_ids(db, list(company_ids))
+        if vishay_cids and site_ids is not None:
+            if len(site_ids) == 0 and not include_unassigned_vishay:
+                s_stmt = s_stmt.where(~Engineer.company_id.in_(vishay_cids))
             else:
                 if include_unassigned_vishay:
                     vishay_cond = and_(
-                        Schedule.company_id.in_(vishay_cids),
+                        Engineer.company_id.in_(vishay_cids),
                         or_(Schedule.site_id.in_(site_ids), Schedule.site_id.is_(None)),
                     )
                 else:
                     vishay_cond = and_(
-                        Schedule.company_id.in_(vishay_cids),
+                        Engineer.company_id.in_(vishay_cids),
                         Schedule.site_id.in_(site_ids),
                     )
                 s_stmt = s_stmt.where(
-                    or_(Schedule.company_id.notin_(vishay_cids), vishay_cond)
+                    or_(~Engineer.company_id.in_(vishay_cids), vishay_cond)
                 )
 
     schedules = list(db.scalars(s_stmt).all())
