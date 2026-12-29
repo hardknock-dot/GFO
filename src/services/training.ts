@@ -87,6 +87,13 @@ export interface TrainingAssessment {
   training_completion_date?: string | null;
   laptop_issue_date?: string | null;
   assessment_date: string;
+  safety_score?: number | null;
+  learning_attitude_score?: number | null;
+  ownership_score?: number | null;
+  behaviour_score?: number | null;
+  confidence_score?: number | null;
+  mindset_score?: number | null;
+  communication_score?: number | null;
   total_score?: number | null;
   max_score: number;
   rag_classification?: RagClassification | null;
@@ -180,7 +187,14 @@ export const getTrainingAssessment = async (id: string): Promise<TrainingAssessm
 export const createTrainingAssessment = async (data: {
   training_record_id: string;
   assessment_date: string;
-  scores: { criterion_key: string; score: number }[];
+  safety_score?: number | null;
+  learning_attitude_score?: number | null;
+  ownership_score?: number | null;
+  behaviour_score?: number | null;
+  confidence_score?: number | null;
+  mindset_score?: number | null;
+  communication_score?: number | null;
+  scores?: { criterion_key: string; score: number }[];
   analysis_by_engineer?: string;
   strengths?: string;
   improvement_areas?: string;

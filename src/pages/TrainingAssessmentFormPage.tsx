@@ -47,7 +47,16 @@ export const TrainingAssessmentFormPage: React.FC = () => {
       setRecommendedActions(existing.recommended_actions || '');
       setAdditionalRemarks(existing.additional_remarks || '');
       const map: Record<string, string> = {};
-      existing.scores.forEach((s) => { map[s.criterion_key] = String(s.score); });
+      if (existing.safety_score != null) map.SAFETY = String(existing.safety_score);
+      if (existing.learning_attitude_score != null) map.LEARNING_ATTITUDE = String(existing.learning_attitude_score);
+      if (existing.ownership_score != null) map.OWNERSHIP = String(existing.ownership_score);
+      if (existing.behaviour_score != null) map.BEHAVIOUR = String(existing.behaviour_score);
+      if (existing.confidence_score != null) map.CONFIDENCE = String(existing.confidence_score);
+      if (existing.mindset_score != null) map.MINDSET = String(existing.mindset_score);
+      if (existing.communication_score != null) map.COMMUNICATION = String(existing.communication_score);
+      if (Object.keys(map).length === 0) {
+        existing.scores.forEach((s) => { map[s.criterion_key] = String(s.score); });
+      }
       setScores(map);
     }
   }, [existing]);
@@ -70,18 +79,25 @@ export const TrainingAssessmentFormPage: React.FC = () => {
     return { liveTotal: rounded, allFilled: complete, liveRag: previewRag(rounded, complete) };
   }, [scores]);
 
-  const buildPayloadScores = () =>
-    TRAINING_CRITERIA.filter((c) => scores[c.key] !== undefined && scores[c.key] !== '').map((c) => ({
-      criterion_key: c.key,
-      score: Number(scores[c.key]),
-    }));
+  const buildScoreColumns = () => {
+    const parseIntOrNull = (val?: string) => (val !== undefined && val !== '' ? Math.round(Number(val)) : null);
+    return {
+      safety_score: parseIntOrNull(scores.SAFETY),
+      learning_attitude_score: parseIntOrNull(scores.LEARNING_ATTITUDE),
+      ownership_score: parseIntOrNull(scores.OWNERSHIP),
+      behaviour_score: parseIntOrNull(scores.BEHAVIOUR),
+      confidence_score: parseIntOrNull(scores.CONFIDENCE),
+      mindset_score: parseIntOrNull(scores.MINDSET),
+      communication_score: parseIntOrNull(scores.COMMUNICATION),
+    };
+  };
 
   const saveDraft = async (): Promise<string | null> => {
     setError(null);
-    const payloadScores = buildPayloadScores();
-    for (const s of payloadScores) {
-      if (!Number.isFinite(s.score) || s.score < 0 || s.score > 10) {
-        setError(`Score for ${s.criterion_key} must be between 0 and 10.`);
+    const colScores = buildScoreColumns();
+    for (const [k, v] of Object.entries(colScores)) {
+      if (v !== null && (!Number.isInteger(v) || v < 0 || v > 10)) {
+        setError(`Score for ${k} must be an integer between 0 and 10.`);
         return null;
       }
     }
@@ -94,7 +110,7 @@ export const TrainingAssessmentFormPage: React.FC = () => {
         const created = await createAssessment.mutateAsync({
           training_record_id: effectiveRecordId,
           assessment_date: assessmentDate,
-          scores: payloadScores,
+          ...colScores,
           analysis_by_engineer: analysisByEngineer,
           strengths,
           improvement_areas: improvementAreas,
@@ -107,7 +123,7 @@ export const TrainingAssessmentFormPage: React.FC = () => {
         id: id!,
         data: {
           assessment_date: assessmentDate,
-          scores: payloadScores,
+          ...colScores,
           analysis_by_engineer: analysisByEngineer,
           strengths,
           improvement_areas: improvementAreas,
@@ -184,7 +200,7 @@ export const TrainingAssessmentFormPage: React.FC = () => {
                   type="number"
                   min={0}
                   max={10}
-                  step={0.5}
+                  step={1}
                   value={scores[c.key] ?? ''}
                   onChange={(e) => setScores((prev) => ({ ...prev, [c.key]: e.target.value }))}
                   placeholder="0–10"

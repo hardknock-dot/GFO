@@ -197,6 +197,13 @@ class TrainingAssessmentCreate(BaseModel):
     training_record_id: UUID
     assessment_date: date
     assessor_user_id: Optional[UUID] = None
+    safety_score: Optional[int] = Field(None, ge=0, le=10)
+    learning_attitude_score: Optional[int] = Field(None, ge=0, le=10)
+    ownership_score: Optional[int] = Field(None, ge=0, le=10)
+    behaviour_score: Optional[int] = Field(None, ge=0, le=10)
+    confidence_score: Optional[int] = Field(None, ge=0, le=10)
+    mindset_score: Optional[int] = Field(None, ge=0, le=10)
+    communication_score: Optional[int] = Field(None, ge=0, le=10)
     scores: List[AssessmentScoreInput] = Field(default_factory=list)
     analysis_by_engineer: Optional[str] = None
     strengths: Optional[str] = None
@@ -207,6 +214,13 @@ class TrainingAssessmentCreate(BaseModel):
 
 class TrainingAssessmentUpdate(BaseModel):
     assessment_date: Optional[date] = None
+    safety_score: Optional[int] = Field(None, ge=0, le=10)
+    learning_attitude_score: Optional[int] = Field(None, ge=0, le=10)
+    ownership_score: Optional[int] = Field(None, ge=0, le=10)
+    behaviour_score: Optional[int] = Field(None, ge=0, le=10)
+    confidence_score: Optional[int] = Field(None, ge=0, le=10)
+    mindset_score: Optional[int] = Field(None, ge=0, le=10)
+    communication_score: Optional[int] = Field(None, ge=0, le=10)
     scores: Optional[List[AssessmentScoreInput]] = None
     analysis_by_engineer: Optional[str] = None
     strengths: Optional[str] = None
@@ -252,6 +266,13 @@ class TrainingAssessmentResponse(BaseModel):
     training_completion_date: Optional[date] = None
     laptop_issue_date: Optional[date] = None
     assessment_date: date
+    safety_score: Optional[int] = None
+    learning_attitude_score: Optional[int] = None
+    ownership_score: Optional[int] = None
+    behaviour_score: Optional[int] = None
+    confidence_score: Optional[int] = None
+    mindset_score: Optional[int] = None
+    communication_score: Optional[int] = None
     total_score: Optional[float] = None
     max_score: float = 70.0
     rag_classification: Optional[str] = None

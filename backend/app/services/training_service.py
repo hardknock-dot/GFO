@@ -218,26 +218,88 @@ def serialize_record(db: Session, r: EngineerTrainingRecord, include_sessions: b
     }
 
 
+CRITERION_COLUMN_MAP: Dict[str, str] = {
+    "SAFETY": "safety_score",
+    "LEARNING_ATTITUDE": "learning_attitude_score",
+    "OWNERSHIP": "ownership_score",
+    "BEHAVIOUR": "behaviour_score",
+    "CONFIDENCE": "confidence_score",
+    "MINDSET": "mindset_score",
+    "COMMUNICATION": "communication_score",
+}
+
+
+def _extract_column_scores(
+    data: Union[TrainingAssessmentCreate, TrainingAssessmentUpdate],
+    existing: Optional[TrainingAssessment] = None,
+) -> Dict[str, Optional[int]]:
+    """
+    Build the 7-column integer score dict from either explicit column fields
+    or legacy `scores` array (explicit column fields take precedence).
+    """
+    result: Dict[str, Optional[int]] = {}
+    for key, col in CRITERION_COLUMN_MAP.items():
+        if existing is not None:
+            result[col] = getattr(existing, col, None)
+        else:
+            result[col] = None
+
+    # Apply legacy `scores` array if provided
+    if data.scores:
+        for s in data.scores:
+            k = s.criterion_key.strip().upper()
+            if k in CRITERION_COLUMN_MAP:
+                col = CRITERION_COLUMN_MAP[k]
+                val = int(round(float(s.score)))
+                if val < 0 or val > 10:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Score for '{k}' must be an integer between 0 and 10.",
+                    )
+                result[col] = val
+
+    # Explicit column fields override array
+    fields_set = data.model_fields_set
+    for key, col in CRITERION_COLUMN_MAP.items():
+        if col in fields_set:
+            val = getattr(data, col)
+            if val is not None and (val < 0 or val > 10):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Score for '{key}' must be an integer between 0 and 10.",
+                )
+            result[col] = int(val) if val is not None else None
+    return result
+
+
+def _scores_dict_to_inputs(col_scores: Dict[str, Optional[int]]) -> List[AssessmentScoreInput]:
+    inputs: List[AssessmentScoreInput] = []
+    for key, col in CRITERION_COLUMN_MAP.items():
+        val = col_scores.get(col)
+        if val is not None:
+            inputs.append(AssessmentScoreInput(criterion_key=key, score=float(val)))
+    return inputs
+
+
 def serialize_assessment(db: Session, a: TrainingAssessment, include_history: bool = False) -> Dict[str, Any]:
     eng = db.get(Engineer, a.engineer_id)
     comp = db.get(Company, a.company_id)
     rec = db.get(EngineerTrainingRecord, a.training_record_id)
-    scores = list(a.scores or [])
     history = list(a.history or []) if include_history else []
     uids = {a.assessor_user_id, a.approved_by} | {h.performed_by for h in history}
     users = _user_map(db, uids)
 
-    score_map = {s.criterion_key: s for s in scores}
     ordered_scores = []
     for key in CRITERION_KEYS:
-        if key in score_map:
-            sc = score_map[key]
+        col = CRITERION_COLUMN_MAP[key]
+        val = getattr(a, col, None)
+        if val is not None:
             ordered_scores.append({
-                "id": sc.id,
-                "assessment_id": sc.assessment_id,
-                "criterion_key": sc.criterion_key,
-                "criterion_label": CRITERION_LABELS.get(sc.criterion_key, sc.criterion_key),
-                "score": float(sc.score),
+                "id": a.id,
+                "assessment_id": a.id,
+                "criterion_key": key,
+                "criterion_label": CRITERION_LABELS.get(key, key),
+                "score": int(val),
             })
 
     return {
@@ -256,6 +318,13 @@ def serialize_assessment(db: Session, a: TrainingAssessment, include_history: bo
         "training_completion_date": rec.completion_date if rec else None,
         "laptop_issue_date": rec.laptop_issue_date if rec else None,
         "assessment_date": a.assessment_date,
+        "safety_score": a.safety_score,
+        "learning_attitude_score": a.learning_attitude_score,
+        "ownership_score": a.ownership_score,
+        "behaviour_score": a.behaviour_score,
+        "confidence_score": a.confidence_score,
+        "mindset_score": a.mindset_score,
+        "communication_score": a.communication_score,
         "total_score": float(a.total_score) if a.total_score is not None else None,
         "max_score": 70.0,
         "rag_classification": a.rag_classification,
@@ -526,34 +595,21 @@ def update_training_session(
     return session
 
 
-# --- Assessments ---
-def _replace_scores(db: Session, assessment: TrainingAssessment, scores: List[AssessmentScoreInput]) -> None:
-    for existing in list(assessment.scores):
-        db.delete(existing)
-    db.flush()
-    for sc in scores:
-        db.add(
-            TrainingAssessmentScore(
-                id=uuid.uuid4(),
-                assessment_id=assessment.id,
-                criterion_key=sc.criterion_key.strip().upper(),
-                score=Decimal(str(round(float(sc.score), 2))),
-            )
-        )
-
-
+# --- Assessments (stored directly as 7 INTEGER columns on training_assessments) ---
 def create_assessment(
     db: Session,
     record: EngineerTrainingRecord,
     data: TrainingAssessmentCreate,
     current_user: User,
 ) -> TrainingAssessment:
-    total, rag = calculate_total_and_rag(data.scores, require_all_seven=False)
+    col_scores = _extract_column_scores(data)
+    score_inputs = _scores_dict_to_inputs(col_scores)
+    total, rag = calculate_total_and_rag(score_inputs, require_all_seven=False)
 
-    # Determine next revision number for this training record
+    # Determine next revision number for this engineer (never overwrites prior assessments)
     prev_max = db.scalar(
         select(func.max(TrainingAssessment.revision_number)).where(
-            TrainingAssessment.training_record_id == record.id
+            TrainingAssessment.engineer_id == record.engineer_id
         )
     ) or 0
 
@@ -564,6 +620,13 @@ def create_assessment(
         company_id=record.company_id,
         assessor_user_id=data.assessor_user_id or current_user.user_id,
         assessment_date=data.assessment_date,
+        safety_score=col_scores["safety_score"],
+        learning_attitude_score=col_scores["learning_attitude_score"],
+        ownership_score=col_scores["ownership_score"],
+        behaviour_score=col_scores["behaviour_score"],
+        confidence_score=col_scores["confidence_score"],
+        mindset_score=col_scores["mindset_score"],
+        communication_score=col_scores["communication_score"],
         total_score=Decimal(str(total)) if total is not None else None,
         rag_classification=rag,
         analysis_by_engineer=data.analysis_by_engineer,
@@ -578,8 +641,6 @@ def create_assessment(
     )
     db.add(assessment)
     db.flush()
-    if data.scores:
-        _replace_scores(db, assessment, data.scores)
 
     _record_history(
         db=db,
@@ -590,7 +651,7 @@ def create_assessment(
             "assessment_status": "DRAFT",
             "total_score": total,
             "rag_classification": rag,
-            "scores": {s.criterion_key: s.score for s in data.scores},
+            **col_scores,
         },
     )
     db.commit()
@@ -622,12 +683,12 @@ def update_assessment_draft(
             detail=f"Cannot edit assessment in status '{assessment.assessment_status}'. Only DRAFT or RETURNED assessments can be edited.",
         )
 
-    old_scores = {s.criterion_key: float(s.score) for s in assessment.scores}
+    old_col_scores = {col: getattr(assessment, col, None) for col in CRITERION_COLUMN_MAP.values()}
     old_vals = {
         "total_score": float(assessment.total_score) if assessment.total_score is not None else None,
         "rag_classification": assessment.rag_classification,
         "assessment_status": assessment.assessment_status,
-        "scores": old_scores,
+        **old_col_scores,
     }
 
     fields = data.model_fields_set
@@ -635,19 +696,25 @@ def update_assessment_draft(
         if f in fields:
             setattr(assessment, f, getattr(data, f))
 
-    if "scores" in fields and data.scores is not None:
-        total, rag = calculate_total_and_rag(data.scores, require_all_seven=False)
-        _replace_scores(db, assessment, data.scores)
+    score_field_touched = ("scores" in fields and data.scores is not None) or any(
+        col in fields for col in CRITERION_COLUMN_MAP.values()
+    )
+    if score_field_touched:
+        new_col_scores = _extract_column_scores(data, existing=assessment)
+        for col, val in new_col_scores.items():
+            setattr(assessment, col, val)
+        total, rag = calculate_total_and_rag(_scores_dict_to_inputs(new_col_scores), require_all_seven=False)
         assessment.total_score = Decimal(str(total)) if total is not None else None
         assessment.rag_classification = rag
+    else:
+        new_col_scores = old_col_scores
 
     assessment.updated_at = datetime.utcnow()
-    new_scores = {s.criterion_key: float(s.score) for s in (data.scores or [])} if data.scores is not None else old_scores
     new_vals = {
         "total_score": float(assessment.total_score) if assessment.total_score is not None else None,
         "rag_classification": assessment.rag_classification,
         "assessment_status": assessment.assessment_status,
-        "scores": new_scores,
+        **new_col_scores,
     }
 
     _record_history(
@@ -686,11 +753,8 @@ def submit_assessment(
             detail=f"Cannot submit assessment in status '{assessment.assessment_status}'.",
         )
 
-    score_inputs = [
-        AssessmentScoreInput(criterion_key=s.criterion_key, score=float(s.score))
-        for s in assessment.scores
-    ]
-    total, rag = calculate_total_and_rag(score_inputs, require_all_seven=True)
+    col_scores = {col: getattr(assessment, col, None) for col in CRITERION_COLUMN_MAP.values()}
+    total, rag = calculate_total_and_rag(_scores_dict_to_inputs(col_scores), require_all_seven=True)
 
     old_status = assessment.assessment_status
     assessment.total_score = Decimal(str(total))

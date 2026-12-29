@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     JSON,
     Numeric,
     String,
@@ -186,6 +187,13 @@ class TrainingAssessment(Base):
         index=True,
     )
     assessment_date: Mapped[date] = mapped_column(Date, nullable=False)
+    safety_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    learning_attitude_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ownership_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    behaviour_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    confidence_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    mindset_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    communication_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     total_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2), nullable=True)
     rag_classification: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     analysis_by_engineer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -215,11 +223,6 @@ class TrainingAssessment(Base):
     training_record: Mapped[EngineerTrainingRecord] = relationship(
         "EngineerTrainingRecord", back_populates="assessments"
     )
-    scores: Mapped[List["TrainingAssessmentScore"]] = relationship(
-        "TrainingAssessmentScore",
-        back_populates="assessment",
-        cascade="all, delete-orphan",
-    )
     history: Mapped[List["TrainingAssessmentHistory"]] = relationship(
         "TrainingAssessmentHistory",
         back_populates="assessment",
@@ -240,6 +243,13 @@ class TrainingAssessment(Base):
             "total_score IS NULL OR (total_score >= 0 AND total_score <= 70)",
             name="ck_ta_total_score_range",
         ),
+        CheckConstraint("safety_score IS NULL OR (safety_score >= 0 AND safety_score <= 10)", name="ck_ta_safety_score"),
+        CheckConstraint("learning_attitude_score IS NULL OR (learning_attitude_score >= 0 AND learning_attitude_score <= 10)", name="ck_ta_learning_attitude_score"),
+        CheckConstraint("ownership_score IS NULL OR (ownership_score >= 0 AND ownership_score <= 10)", name="ck_ta_ownership_score"),
+        CheckConstraint("behaviour_score IS NULL OR (behaviour_score >= 0 AND behaviour_score <= 10)", name="ck_ta_behaviour_score"),
+        CheckConstraint("confidence_score IS NULL OR (confidence_score >= 0 AND confidence_score <= 10)", name="ck_ta_confidence_score"),
+        CheckConstraint("mindset_score IS NULL OR (mindset_score >= 0 AND mindset_score <= 10)", name="ck_ta_mindset_score"),
+        CheckConstraint("communication_score IS NULL OR (communication_score >= 0 AND communication_score <= 10)", name="ck_ta_communication_score"),
         Index("ix_ta_company_status", "company_id", "assessment_status"),
         Index("ix_ta_company_rag", "company_id", "rag_classification"),
     )
@@ -259,10 +269,6 @@ class TrainingAssessmentScore(Base):
     )
     criterion_key: Mapped[str] = mapped_column(String(40), nullable=False)
     score: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False)
-
-    assessment: Mapped[TrainingAssessment] = relationship(
-        "TrainingAssessment", back_populates="scores"
-    )
 
     __table_args__ = (
         UniqueConstraint(

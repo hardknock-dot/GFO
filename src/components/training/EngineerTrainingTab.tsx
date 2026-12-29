@@ -101,20 +101,35 @@ export const EngineerTrainingTab: React.FC<{ engineerId: string }> = ({ engineer
       {assessments.length > 0 && (
         <div className="p-4 bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] space-y-2 text-xs">
           <h4 className="font-semibold text-[var(--color-text-primary)]">Assessment History ({assessments.length})</h4>
-          <div className="divide-y divide-[var(--color-border)]">
-            {assessments.map((a) => (
-              <button
-                key={a.id}
-                onClick={() => navigate(`/training/assessments/${a.id}`)}
-                className="w-full py-2 flex items-center justify-between hover:bg-[var(--color-surface-subtle,#F8F9FA)] px-2 rounded-lg text-left"
-              >
-                <span>Rev {a.revision_number} • {a.assessment_date} • <strong>{a.total_score != null ? `${a.total_score}/70` : 'Draft'}</strong></span>
-                <span className="flex items-center gap-2">
-                  <RagBadge rag={a.rag_classification} />
-                  <AssessmentStatusBadge status={a.assessment_status} />
-                </span>
-              </button>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-[var(--color-border)] text-[var(--color-text-secondary)] text-left">
+                  <th className="py-2 pr-3 font-medium">Assessment Date</th>
+                  <th className="py-2 pr-3 font-medium">Assessor</th>
+                  <th className="py-2 pr-3 font-medium">Total Score</th>
+                  <th className="py-2 pr-3 font-medium">RAG</th>
+                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--color-border)]">
+                {assessments.map((a) => (
+                  <tr key={a.id} className="hover:bg-[var(--color-surface-subtle,#F8F9FA)]">
+                    <td className="py-2.5 pr-3 tabular-nums">{a.assessment_date}</td>
+                    <td className="py-2.5 pr-3 text-[var(--color-text-secondary)]">{a.assessor_name || '—'}</td>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums">{a.total_score != null ? `${a.total_score}/70` : 'Draft'}</td>
+                    <td className="py-2.5 pr-3"><RagBadge rag={a.rag_classification} /></td>
+                    <td className="py-2.5 pr-3"><AssessmentStatusBadge status={a.assessment_status} /></td>
+                    <td className="py-2.5 text-right">
+                      <Button size="sm" variant="outline" icon={<Eye className="w-3.5 h-3.5" />} onClick={() => navigate(`/training/assessments/${a.id}`)}>
+                        View Details
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

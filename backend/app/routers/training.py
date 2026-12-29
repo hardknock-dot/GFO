@@ -88,7 +88,20 @@ def get_training_overview(
     training_service.enforce_management_assessment_access(current_user)
     target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
     validated_cids = enforce_company_isolation(db, current_user, target_cids)
-    return training_service.get_training_overview(db, validated_cids)
+    try:
+        return training_service.get_training_overview(db, validated_cids)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception(
+            "Error computing training overview for user=%s company_id=%s",
+            current_user.user_id,
+            company_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to load training overview.",
+        )
 
 
 @router.get("/records", response_model=PaginatedResponse[TrainingRecordResponse])
@@ -387,7 +400,7 @@ def get_engineer_training_summary(
         db.scalars(
             select(TrainingAssessment)
             .where(TrainingAssessment.engineer_id == engineer_id)
-            .order_by(TrainingAssessment.created_at.desc())
+            .order_by(TrainingAssessment.assessment_date.desc(), TrainingAssessment.created_at.desc())
         ).all()
     )
     approved = [a for a in assessments if a.assessment_status == "APPROVED"]
