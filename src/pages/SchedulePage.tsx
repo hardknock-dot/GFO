@@ -757,7 +757,14 @@ export const SchedulePage: React.FC = () => {
       <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <GlobalSearch onSearch={(q) => setSearch(q)} placeholder="Search by project code, engineer, customer fab..." />
         <div className="w-full sm:w-48">
-          <Dropdown value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={['All', 'Upcoming', 'Confirmed', 'Completed', 'Cancelled']} />
+          <Dropdown
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            options={['All', 'Ongoing', 'Upcoming', 'Completed', 'Confirmed', 'Cancelled']}
+          />
         </div>
       </div>
 

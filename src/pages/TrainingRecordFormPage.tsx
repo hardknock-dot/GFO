@@ -1,273 +1,439 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, CheckCircle2, ClipboardCheck, Calendar } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  GraduationCap,
+  Info,
+  Laptop,
+  Layers,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { useEngineers } from '../hooks/useEngineers';
-import { useTrainingMutations, useTrainingRecord } from '../hooks/useTraining';
-import type { TrainingStage, TrainingStatus } from '../services/training';
+import { useCompany } from '../context/CompanyContext';
+import {
+  useEngineerTrainingSummary,
+  useTrainingMutations,
+  useTrainingPrograms,
+} from '../hooks/useTraining';
+import type { TrainingStatus } from '../services/training';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
-import { TrainingStatusBadge } from '../components/training/TrainingBadges';
+
+const TRAINING_STATUS_OPTIONS: { value: TrainingStatus; label: string; hint: string }[] = [
+  { value: 'NOT_STARTED', label: 'Not Started', hint: 'Record created, awaiting kickoff session' },
+  { value: 'SCHEDULED', label: 'Scheduled', hint: 'Sessions planned with trainer' },
+  { value: 'IN_PROGRESS', label: 'In Progress', hint: 'Engineer actively attending shift training' },
+  { value: 'ON_HOLD', label: 'On Hold', hint: 'Temporarily paused due to schedule or readiness' },
+  { value: 'COMPLETED', label: 'Completed', hint: 'Training completed (assessments stay independent)' },
+];
 
 export const TrainingRecordFormPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
-  const isNew = !id || id === 'new';
   const navigate = useNavigate();
+  const { currentCompany, companies } = useCompany();
 
-  const { data: existing, isLoading } = useTrainingRecord(isNew ? '' : id!);
-  const { data: engineersRes } = useEngineers({ pageSize: 1000 });
+  const { data: engineersRes, isLoading: loadingEngineers } = useEngineers({ pageSize: 1000 });
   const engineers = engineersRes?.data || [];
-  const { createRecord, updateRecord, completeRecord, addSession } = useTrainingMutations();
 
   const [engineerId, setEngineerId] = useState('');
+  const [engineerSearch, setEngineerSearch] = useState('');
+  const [programId, setProgramId] = useState('');
+  const [trainerName, setTrainerName] = useState('');
   const [trainingStatus, setTrainingStatus] = useState<TrainingStatus>('NOT_STARTED');
-  const [startDate, setStartDate] = useState('');
-  const [completionDate, setCompletionDate] = useState('');
-  const [laptopIssueDate, setLaptopIssueDate] = useState('');
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [remarks, setRemarks] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
-  // Add Session state
-  const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [sessionStage, setSessionStage] = useState<TrainingStage>('PRE_LAPTOP');
-  const [sessionTopic, setSessionTopic] = useState('');
-  const [sessionDuration, setSessionDuration] = useState('');
-  const [sessionRemarks, setSessionRemarks] = useState('');
+  const selectedEngineer = useMemo(
+    () => engineers.find((e) => e.id === engineerId) || null,
+    [engineers, engineerId],
+  );
 
+  const derivedCompanyId = selectedEngineer?.company_id || selectedEngineer?.companyId || undefined;
+
+  const derivedCompanyName = useMemo(() => {
+    if (!derivedCompanyId) {
+      return currentCompany.id !== 'all-data' ? currentCompany.name : 'Derived from engineer';
+    }
+    const match = companies.find((c) => c.company_id === derivedCompanyId || c.id === derivedCompanyId);
+    return match?.name || (currentCompany.company_id === derivedCompanyId ? currentCompany.name : 'Assigned Company');
+  }, [derivedCompanyId, companies, currentCompany]);
+
+  // Retrieve existing training records for the selected engineer to read any existing laptop_issue_date
+  const { data: engineerTrainingSummary, isLoading: loadingEngSummary } = useEngineerTrainingSummary(
+    engineerId || undefined,
+    Boolean(engineerId),
+  );
+
+  const existingLaptopIssueDate = useMemo(() => {
+    const records = engineerTrainingSummary?.training_records || [];
+    const withDate = records.find((r) => Boolean(r.laptop_issue_date));
+    return withDate?.laptop_issue_date || null;
+  }, [engineerTrainingSummary]);
+
+  const { data: programs = [], isLoading: loadingPrograms } = useTrainingPrograms(derivedCompanyId);
+  const { createRecord } = useTrainingMutations();
+
+  // Default program to Shift Training when DB programs are loaded
   useEffect(() => {
-    if (existing) {
-      setEngineerId(existing.engineer_id);
-      setTrainingStatus(existing.training_status);
-      setStartDate(existing.start_date || '');
-      setCompletionDate(existing.completion_date || '');
-      setLaptopIssueDate(existing.laptop_issue_date || '');
-      setRemarks(existing.remarks || '');
+    if (programs.length > 0 && !programId) {
+      const shiftProg = programs.find((p) => p.name.toLowerCase().includes('shift')) || programs[0];
+      setProgramId(shiftProg.id);
     }
-  }, [existing]);
+  }, [programs, programId]);
 
-  const handleSaveRecord = async (e: React.FormEvent) => {
+  const filteredEngineers = useMemo(() => {
+    const q = engineerSearch.trim().toLowerCase();
+    if (!q) return engineers;
+    return engineers.filter(
+      (e) =>
+        e.name.toLowerCase().includes(q) ||
+        (e.orbitId || '').toLowerCase().includes(q) ||
+        (e.customerId || '').toLowerCase().includes(q),
+    );
+  }, [engineers, engineerSearch]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
-    try {
-      if (isNew) {
-        if (!engineerId) {
-          setError('Please select an existing engineer.');
-          return;
-        }
-        const created = await createRecord.mutateAsync({
-          engineer_id: engineerId,
-          training_status: trainingStatus,
-          start_date: startDate || undefined,
-          completion_date: completionDate || undefined,
-          laptop_issue_date: laptopIssueDate || undefined,
-          remarks: remarks || undefined,
-        });
-        navigate(`/training/records/${created.id}`);
-      } else {
-        await updateRecord.mutateAsync({
-          id: id!,
-          data: {
-            training_status: trainingStatus,
-            start_date: startDate || null,
-            completion_date: completionDate || null,
-            laptop_issue_date: laptopIssueDate || null,
-            remarks: remarks || null,
-          },
-        });
-        setSuccess('Training record updated.');
-      }
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to save training record.');
+    if (!engineerId) {
+      setError('Please select an existing engineer to link this training record.');
+      return;
     }
-  };
-
-  const handleComplete = async () => {
-    if (isNew || !id) return;
-    setError(null);
+    if (!trainerName.trim()) {
+      setError('Please enter the assigned trainer name.');
+      return;
+    }
+    if (!startDate) {
+      setError('Please enter a training start date.');
+      return;
+    }
     try {
-      await completeRecord.mutateAsync({
-        id,
-        data: { completion_date: completionDate || new Date().toISOString().split('T')[0], remarks: remarks || undefined },
+      const created = await createRecord.mutateAsync({
+        engineer_id: engineerId,
+        training_program_id: programId || undefined,
+        trainer_name: trainerName.trim(),
+        training_status: trainingStatus,
+        start_date: startDate,
+        remarks: remarks.trim() || undefined,
       });
-      setSuccess('Training marked COMPLETED (assessment remains independent).');
+      navigate(`/training/records/${created.id}`);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to complete training.');
+      setError(err?.response?.data?.detail || 'Failed to create training record.');
     }
   };
-
-  const handleAddSession = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isNew || !id || !sessionTopic.trim()) return;
-    setError(null);
-    try {
-      await addSession.mutateAsync({
-        recordId: id,
-        data: {
-          session_date: sessionDate,
-          training_stage: sessionStage,
-          topic: sessionTopic.trim(),
-          duration: sessionDuration || undefined,
-          remarks: sessionRemarks || undefined,
-        },
-      });
-      setSessionTopic('');
-      setSessionDuration('');
-      setSessionRemarks('');
-      setSuccess('Training session added.');
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Failed to add training session.');
-    }
-  };
-
-  if (!isNew && isLoading) return <CardSkeleton />;
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <Button variant="outline" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={() => navigate('/training')}>
+    <div className="space-y-5 max-w-5xl mx-auto pb-10">
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          icon={<ArrowLeft className="w-4 h-4" />}
+          onClick={() => navigate('/training')}
+        >
           Back to Training Overview
         </Button>
-        {!isNew && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" icon={<CheckCircle2 className="w-3.5 h-3.5" />} onClick={handleComplete} disabled={existing?.training_status === 'COMPLETED'}>
-              Mark Completed
-            </Button>
-            <Button size="sm" icon={<ClipboardCheck className="w-3.5 h-3.5" />} onClick={() => navigate(`/training/assessments/new?recordId=${id}`)}>
-              Create Assessment
-            </Button>
-          </div>
-        )}
       </div>
 
       <PageHeader
-        title={isNew ? 'New Shift Training Record' : `Shift Training: ${existing?.engineer_name || ''}`}
-        subtitle={isNew ? 'Link training to an existing engineer record (no duplicates).' : `Orbit ID: ${existing?.orbit_id || '—'} • LAM ID: ${existing?.lam_id || 'Pending'}`}
-        actions={!isNew && existing ? <TrainingStatusBadge status={existing.training_status} /> : undefined}
+        title="New Training Record"
+        subtitle="Create an overarching Shift Training record linked to an existing engineer. Sessions and independent assessments are managed from the record detail workspace."
       />
 
-      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-[#BE1727]">{error}</div>}
-      {success && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{success}</div>}
-
-      <form onSubmit={handleSaveRecord} className="p-5 bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-          <div>
-            <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Engineer *</label>
-            <select
-              value={engineerId}
-              onChange={(e) => setEngineerId(e.target.value)}
-              disabled={!isNew}
-              required
-              className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white disabled:bg-slate-100"
-            >
-              <option value="">-- Select Engineer --</option>
-              {engineers.map((eng) => (
-                <option key={eng.id} value={eng.id}>
-                  {eng.name} ({eng.orbitId || 'No Orbit ID'}{eng.customerId ? ` / LAM: ${eng.customerId}` : ''})
-                </option>
-              ))}
-            </select>
+      {/* Workflow Overview Stepper */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="p-3.5 rounded-xl border border-[#BE1727]/30 bg-[#F9EDEE]/60 flex items-start gap-3">
+          <div className="w-7 h-7 rounded-lg bg-[#BE1727] text-white flex items-center justify-center text-xs font-semibold shrink-0">
+            1
           </div>
-
-          <div>
-            <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Training Status</label>
-            <select value={trainingStatus} onChange={(e) => setTrainingStatus(e.target.value as TrainingStatus)} className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white">
-              <option value="NOT_STARTED">NOT STARTED</option>
-              <option value="SCHEDULED">SCHEDULED</option>
-              <option value="IN_PROGRESS">IN PROGRESS</option>
-              <option value="COMPLETED">COMPLETED</option>
-              <option value="ON_HOLD">ON HOLD</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Laptop Issue Date</label>
-            <input type="date" value={laptopIssueDate} onChange={(e) => setLaptopIssueDate(e.target.value)} className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)]" />
-          </div>
-
-          <div>
-            <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Training Start Date</label>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)]" />
-          </div>
-
-          <div>
-            <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Training Completion Date</label>
-            <input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)]" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#27343A]">Training Record</p>
+            <p className="text-[11px] text-[#737D83] mt-0.5">
+              Link engineer, assign trainer, program & kickoff date.
+            </p>
           </div>
         </div>
-
-        <div className="text-xs">
-          <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Remarks</label>
-          <textarea rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} className="w-full p-3 rounded-lg border border-[var(--color-border)]" placeholder="Optional training notes..." />
+        <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-white flex items-start gap-3">
+          <div className="w-7 h-7 rounded-lg bg-slate-100 text-[#27343A] flex items-center justify-center text-xs font-semibold shrink-0">
+            2
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#27343A] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#8FAABD]" />
+              Training Sessions
+            </p>
+            <p className="text-[11px] text-[#737D83] mt-0.5">
+              Log multiple PRE_LAPTOP and POST_LAPTOP sessions.
+            </p>
+          </div>
         </div>
-
-        <div className="flex justify-end">
-          <Button type="submit" size="sm" loading={createRecord.isPending || updateRecord.isPending}>
-            {isNew ? 'Create Training Record' : 'Save Changes'}
-          </Button>
+        <div className="p-3.5 rounded-xl border border-[var(--color-border)] bg-white flex items-start gap-3">
+          <div className="w-7 h-7 rounded-lg bg-slate-100 text-[#27343A] flex items-center justify-center text-xs font-semibold shrink-0">
+            3
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#27343A] flex items-center gap-1.5">
+              <ClipboardCheck className="w-3.5 h-3.5 text-[#293E40]" />
+              Assessments
+            </p>
+            <p className="text-[11px] text-[#737D83] mt-0.5">
+              Create independent 7-criterion evaluations with auto RAG.
+            </p>
+          </div>
         </div>
-      </form>
+      </div>
 
-      {!isNew && (
-        <div className="p-5 bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] space-y-4">
-          <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Training Sessions (PRE_LAPTOP / POST_LAPTOP)</h3>
-
-          <form onSubmit={handleAddSession} className="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs items-end pb-4 border-b border-[var(--color-border)]">
-            <div>
-              <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Session Date</label>
-              <input type="date" required value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)]" />
-            </div>
-            <div>
-              <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Stage</label>
-              <select value={sessionStage} onChange={(e) => setSessionStage(e.target.value as TrainingStage)} className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)] bg-white">
-                <option value="PRE_LAPTOP">PRE_LAPTOP</option>
-                <option value="POST_LAPTOP">POST_LAPTOP</option>
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Topic *</label>
-              <input type="text" required value={sessionTopic} onChange={(e) => setSessionTopic(e.target.value)} placeholder="e.g., Cleanroom safety orientation" className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)]" />
-            </div>
-            <div>
-              <label className="block font-medium text-[var(--color-text-secondary)] mb-1">Duration</label>
-              <input type="text" value={sessionDuration} onChange={(e) => setSessionDuration(e.target.value)} placeholder="e.g., 2h" className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)]" />
-            </div>
-            <div className="md:col-span-4">
-              <input type="text" value={sessionRemarks} onChange={(e) => setSessionRemarks(e.target.value)} placeholder="Session remarks (optional)" className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)]" />
-            </div>
-            <Button type="submit" size="sm" icon={<Plus className="w-3.5 h-3.5" />} loading={addSession.isPending}>
-              Add Session
-            </Button>
-          </form>
-
-          {(existing?.sessions || []).length === 0 ? (
-            <p className="text-xs text-[var(--color-text-secondary)] py-4 text-center">No training sessions logged yet.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {existing?.sessions.map((s) => (
-                <div key={s.id} className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-subtle,#F8F9FA)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[var(--color-text-primary)]">{s.topic}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${s.training_stage === 'PRE_LAPTOP' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-200'}`}>
-                        {s.training_stage}
-                      </span>
-                    </div>
-                    {s.remarks && <p className="text-[var(--color-text-secondary)] mt-0.5">{s.remarks}</p>}
-                  </div>
-                  <div className="flex items-center gap-3 text-[var(--color-text-secondary)] tabular-nums shrink-0">
-                    <span className="inline-flex items-center gap-1"><Calendar className="w-3 h-3" />{s.session_date}</span>
-                    {s.duration && <span>{s.duration}</span>}
-                    {s.trainer_name && <span>{s.trainer_name}</span>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+      {error && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-[#BE1727] flex items-start gap-2">
+          <Info className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
         </div>
       )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Section 1: Engineer Selection & Derived Profile */}
+        <section className="bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle,#F8F9FA)] flex items-center gap-2.5">
+            <Users className="w-4 h-4 text-[#BE1727]" />
+            <div>
+              <h2 className="text-sm font-semibold text-[#27343A]">1. Engineer Selection</h2>
+              <p className="text-[11px] text-[#737D83]">
+                Select an existing engineer record. Company access and identifiers are derived automatically — no duplicate records are created.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-5 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div>
+                <label className="block font-medium text-[#27343A] mb-1">Filter Engineers</label>
+                <input
+                  type="text"
+                  value={engineerSearch}
+                  onChange={(e) => setEngineerSearch(e.target.value)}
+                  placeholder="Search by name, Orbit ID, LAM ID..."
+                  className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+                />
+                <p className="text-[11px] text-[#737D83] mt-1">
+                  Showing {filteredEngineers.length} of {engineers.length} engineers in your scope.
+                </p>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block font-medium text-[#27343A] mb-1">
+                  Engineer <span className="text-[#BE1727]">*</span>
+                </label>
+                <select
+                  value={engineerId}
+                  onChange={(e) => setEngineerId(e.target.value)}
+                  required
+                  disabled={loadingEngineers}
+                  className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727] disabled:bg-slate-50"
+                >
+                  <option value="">
+                    {loadingEngineers ? 'Loading engineers...' : '-- Select an existing engineer --'}
+                  </option>
+                  {filteredEngineers.map((eng) => (
+                    <option key={eng.id} value={eng.id}>
+                      {eng.name} ({eng.orbitId || 'No Orbit ID'}
+                      {eng.customerId ? ` • LAM: ${eng.customerId}` : ''})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-[#737D83] mt-1">
+                  All training sessions and assessments will be linked directly to this engineer's UUID.
+                </p>
+              </div>
+            </div>
+
+            {/* Derived read-only profile context */}
+            {selectedEngineer ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[#F8F9FA]">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-[#737D83] flex items-center gap-1">
+                    <Building2 className="w-3 h-3" /> Company (Derived)
+                  </p>
+                  <p className="text-xs font-semibold text-[#27343A] mt-1 truncate">{derivedCompanyName}</p>
+                </div>
+                <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[#F8F9FA]">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-[#737D83]">Orbit ID</p>
+                  <p className="text-xs font-semibold text-[#27343A] mt-1 tabular-nums">
+                    {selectedEngineer.orbitId || '—'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[#F8F9FA]">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-[#737D83]">LAM ID</p>
+                  <p className="text-xs font-semibold text-[#27343A] mt-1 tabular-nums">
+                    {selectedEngineer.customerId || 'Pending'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[#F8F9FA]">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-[#737D83] flex items-center gap-1">
+                    <Laptop className="w-3 h-3" /> Laptop Issue Date (Read-Only)
+                  </p>
+                  <p className="text-xs font-semibold text-[#27343A] mt-1 tabular-nums">
+                    {loadingEngSummary
+                      ? 'Checking...'
+                      : existingLaptopIssueDate || (
+                          <span className="text-[#737D83] font-medium">Not issued</span>
+                        )}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-lg border border-dashed border-[var(--color-border)] bg-[#F8F9FA] text-center text-xs text-[#737D83]">
+                Select an engineer above to preview their derived company, identifiers, and existing laptop issuance status.
+              </div>
+            )}
+
+            {selectedEngineer && (engineerTrainingSummary?.training_records?.length || 0) > 0 && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                <span>
+                  This engineer already has{' '}
+                  <strong>{engineerTrainingSummary!.training_records.length}</strong> training record(s). Creating a new record adds another overarching program record without altering existing records or assessments.
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Section 2: Program & Assignment */}
+        <section className="bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle,#F8F9FA)] flex items-center gap-2.5">
+            <GraduationCap className="w-4 h-4 text-[#293E40]" />
+            <div>
+              <h2 className="text-sm font-semibold text-[#27343A]">2. Program & Assignment</h2>
+              <p className="text-[11px] text-[#737D83]">
+                Specify the training program, responsible trainer, current status, and start date.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-medium text-[#27343A] mb-1">
+                Training Program <span className="text-[#BE1727]">*</span>
+              </label>
+              <select
+                value={programId}
+                onChange={(e) => setProgramId(e.target.value)}
+                disabled={loadingPrograms}
+                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+              >
+                {programs.length === 0 ? (
+                  <option value="">Shift Training</option>
+                ) : (
+                  programs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))
+                )}
+              </select>
+              <p className="text-[11px] text-[#737D83] mt-1">
+                Defaults to Shift Training for onboarding and floor readiness.
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-medium text-[#27343A] mb-1 flex items-center gap-1">
+                <UserCheck className="w-3.5 h-3.5 text-[#8FAABD]" />
+                Assigned Trainer <span className="text-[#BE1727]">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={trainerName}
+                onChange={(e) => setTrainerName(e.target.value)}
+                placeholder="e.g., Rahul Sharma"
+                maxLength={150}
+                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+              />
+              <p className="text-[11px] text-[#737D83] mt-1">
+                Enter the full name of the trainer responsible for this engineer.
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-medium text-[#27343A] mb-1">
+                Training Status <span className="text-[#BE1727]">*</span>
+              </label>
+              <select
+                value={trainingStatus}
+                onChange={(e) => setTrainingStatus(e.target.value as TrainingStatus)}
+                required
+                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+              >
+                {TRAINING_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-[#737D83] mt-1">
+                {TRAINING_STATUS_OPTIONS.find((o) => o.value === trainingStatus)?.hint}
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-medium text-[#27343A] mb-1 flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-[#8FAABD]" />
+                Training Start Date <span className="text-[#BE1727]">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+              />
+              <p className="text-[11px] text-[#737D83] mt-1">
+                Official kickoff date for this shift training cycle.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Remarks */}
+        <section className="bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle,#F8F9FA)]">
+            <h2 className="text-sm font-semibold text-[#27343A]">3. Kickoff Remarks & Context</h2>
+            <p className="text-[11px] text-[#737D83]">
+              Optional notes regarding shift allocation, prerequisites, or focus areas.
+            </p>
+          </div>
+          <div className="p-5 text-xs">
+            <textarea
+              rows={3}
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="e.g., Engineer assigned to morning shift onboarding. Cleanroom safety session scheduled prior to laptop issuance..."
+              className="w-full p-3 rounded-lg border border-[var(--color-border)] bg-white focus:outline-none focus:border-[#BE1727]"
+            />
+          </div>
+        </section>
+
+        {/* Submit Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] text-[#737D83] flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            After saving, you will be redirected to the Training Record Detail page to add sessions and assessments.
+          </p>
+          <div className="flex items-center gap-2.5 justify-end">
+            <Button variant="outline" size="sm" type="button" onClick={() => navigate('/training')}>
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" loading={createRecord.isPending}>
+              Create Training Record
+            </Button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 };
-

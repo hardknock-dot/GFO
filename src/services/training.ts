@@ -15,6 +15,34 @@ export const TRAINING_CRITERIA = [
   { key: 'COMMUNICATION', label: 'Communication' },
 ] as const;
 
+export interface TrainingProgram {
+  id: string;
+  company_id?: string | null;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TrainingTrainerOption {
+  user_id: string;
+  full_name: string;
+  email?: string | null;
+  role: string;
+}
+
+export interface TrainingActivityItem {
+  id: string;
+  source: 'RECORD' | 'SESSION' | 'ASSESSMENT' | string;
+  action: string;
+  description: string;
+  performed_by?: string | null;
+  performed_by_name?: string | null;
+  reason?: string | null;
+  created_at: string;
+}
+
 export interface TrainingSession {
   id: string;
   training_record_id: string;
@@ -169,8 +197,30 @@ export const completeTrainingRecord = async (id: string, data?: { completion_dat
   return res.data;
 };
 
+export const getTrainingPrograms = async (companyId?: string): Promise<TrainingProgram[]> => {
+  const params = companyId && companyId !== 'all-data' ? { company_id: companyId } : undefined;
+  const res = await api.get<TrainingProgram[]>('/training/programs', { params });
+  return res.data;
+};
+
+export const getTrainingTrainers = async (companyId?: string): Promise<TrainingTrainerOption[]> => {
+  const params = companyId && companyId !== 'all-data' ? { company_id: companyId } : undefined;
+  const res = await api.get<TrainingTrainerOption[]>('/training/trainers', { params });
+  return res.data;
+};
+
+export const getTrainingRecordActivity = async (recordId: string): Promise<TrainingActivityItem[]> => {
+  const res = await api.get<TrainingActivityItem[]>(`/training/records/${recordId}/activity`);
+  return res.data;
+};
+
 export const addTrainingSession = async (recordId: string, data: Partial<TrainingSession>): Promise<TrainingSession> => {
   const res = await api.post<TrainingSession>(`/training/records/${recordId}/sessions`, data);
+  return res.data;
+};
+
+export const updateTrainingSession = async (sessionId: string, data: Partial<TrainingSession>): Promise<TrainingSession> => {
+  const res = await api.put<TrainingSession>(`/training/sessions/${sessionId}`, data);
   return res.data;
 };
 
@@ -223,6 +273,10 @@ export const approveTrainingAssessment = async (id: string, reason?: string): Pr
 export const returnTrainingAssessment = async (id: string, reason: string): Promise<TrainingAssessment> => {
   const res = await api.post<TrainingAssessment>(`/training/assessments/${id}/return`, { reason });
   return res.data;
+};
+
+export const deleteTrainingAssessment = async (id: string): Promise<void> => {
+  await api.delete(`/training/assessments/${id}`);
 };
 
 export const getEngineerTrainingSummary = async (engineerId: string): Promise<EngineerTrainingSummary> => {

@@ -3,7 +3,7 @@ from typing import List, Optional, Dict, Any, Union
 from uuid import UUID
 import uuid
 import math
-from datetime import datetime
+from datetime import date, datetime
 
 from app.models.schedule import Schedule
 from app.models.engineer import Engineer
@@ -70,8 +70,55 @@ def get_schedules_paginated(
             )
         )
 
-    if schedule_status:
-        conditions.append(Schedule.schedule_status == schedule_status)
+    if schedule_status and schedule_status.strip().lower() != "all":
+        st_norm = schedule_status.strip().lower()
+        today = date.today()
+        not_cancelled = or_(
+            Schedule.schedule_status.is_(None),
+            func.lower(Schedule.schedule_status) != "cancelled",
+        )
+        if st_norm == "cancelled":
+            conditions.append(func.lower(Schedule.schedule_status) == "cancelled")
+        elif st_norm == "ongoing":
+            conditions.append(
+                and_(
+                    not_cancelled,
+                    Schedule.start_date.isnot(None),
+                    Schedule.start_date <= today,
+                    or_(Schedule.end_date.is_(None), Schedule.end_date >= today),
+                )
+            )
+        elif st_norm == "completed":
+            conditions.append(
+                and_(
+                    not_cancelled,
+                    or_(
+                        and_(Schedule.end_date.isnot(None), Schedule.end_date < today),
+                        and_(
+                            Schedule.start_date.is_(None),
+                            func.lower(Schedule.schedule_status) == "completed",
+                        ),
+                    ),
+                )
+            )
+        elif st_norm == "upcoming":
+            conditions.append(
+                and_(
+                    not_cancelled,
+                    or_(
+                        and_(Schedule.start_date.isnot(None), Schedule.start_date > today),
+                        and_(
+                            Schedule.start_date.is_(None),
+                            or_(
+                                Schedule.schedule_status.is_(None),
+                                func.lower(Schedule.schedule_status) == "upcoming",
+                            ),
+                        ),
+                    ),
+                )
+            )
+        else:
+            conditions.append(Schedule.schedule_status == schedule_status)
 
     if comment_adressal is False:
         conditions.append(

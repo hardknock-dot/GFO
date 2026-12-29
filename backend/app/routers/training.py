@@ -27,6 +27,7 @@ from app.schemas.training import (
     TrainingAssessmentUpdate,
     TrainingOverviewResponse,
     TrainingProgramResponse,
+    TrainingActivityItem,
     TrainingRecordCompleteRequest,
     TrainingRecordCreate,
     TrainingRecordResponse,
@@ -34,6 +35,7 @@ from app.schemas.training import (
     TrainingSessionCreate,
     TrainingSessionResponse,
     TrainingSessionUpdate,
+    TrainingTrainerOption,
 )
 from app.services import training_service
 from app.services.auth_service import enforce_company_isolation, get_current_user
@@ -76,6 +78,30 @@ def list_training_programs(
         cids = validated if isinstance(validated, list) else [validated]
         stmt = stmt.where((TrainingProgram.company_id.is_(None)) | (TrainingProgram.company_id.in_(cids)))
     return list(db.scalars(stmt.order_by(TrainingProgram.name.asc())).all())
+
+
+@router.get("/trainers", response_model=List[TrainingTrainerOption])
+def list_training_trainers(
+    company_id: Optional[UUID] = Query(None),
+    company_ids: Optional[List[UUID]] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    training_service.enforce_management_assessment_access(current_user)
+    target_cids = company_ids if company_ids is not None else ([company_id] if company_id else None)
+    validated_cids = enforce_company_isolation(db, current_user, target_cids)
+    return training_service.list_authorized_trainers(db, validated_cids)
+
+
+@router.get("/records/{record_id}/activity", response_model=List[TrainingActivityItem])
+def get_training_record_activity(
+    record_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    training_service.enforce_management_assessment_access(current_user)
+    rec = _get_record_or_404(db, record_id, current_user)
+    return training_service.get_training_record_activity(db, rec)
 
 
 @router.get("/overview", response_model=TrainingOverviewResponse)
@@ -325,6 +351,18 @@ def update_assessment(
     a = _get_assessment_or_404(db, assessment_id, current_user)
     updated = training_service.update_assessment_draft(db, a, data, current_user)
     return training_service.serialize_assessment(db, updated, include_history=True)
+
+
+@router.delete("/assessments/{assessment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_assessment(
+    assessment_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    training_service.enforce_trainer_or_management_write(current_user)
+    a = _get_assessment_or_404(db, assessment_id, current_user)
+    training_service.delete_assessment(db, a, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/assessments/{assessment_id}/submit", response_model=TrainingAssessmentResponse)

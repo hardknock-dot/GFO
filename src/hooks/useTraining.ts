@@ -6,16 +6,21 @@ import {
   completeTrainingRecord,
   createTrainingAssessment,
   createTrainingRecord,
+  deleteTrainingAssessment,
   getEngineerTrainingSummary,
   getTrainingAssessment,
   getTrainingAssessments,
   getTrainingOverview,
+  getTrainingPrograms,
   getTrainingRecord,
+  getTrainingRecordActivity,
   getTrainingRecords,
+  getTrainingTrainers,
   returnTrainingAssessment,
   submitTrainingAssessment,
   updateTrainingAssessment,
   updateTrainingRecord,
+  updateTrainingSession,
 } from '../services/training';
 
 export const useTrainingOverview = () => {
@@ -44,6 +49,34 @@ export const useTrainingRecord = (id: string) =>
     queryKey: ['training-record', id],
     queryFn: () => getTrainingRecord(id),
     enabled: !!id,
+    staleTime: 0,
+  });
+
+export const useTrainingPrograms = (companyId?: string) => {
+  const { currentCompany } = useCompany();
+  const effectiveCompanyId = companyId ?? (currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id));
+  return useQuery({
+    queryKey: ['training-programs', effectiveCompanyId],
+    queryFn: () => getTrainingPrograms(effectiveCompanyId),
+    staleTime: 60_000,
+  });
+};
+
+export const useTrainingTrainers = (companyId?: string) => {
+  const { currentCompany } = useCompany();
+  const effectiveCompanyId = companyId ?? (currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id));
+  return useQuery({
+    queryKey: ['training-trainers', effectiveCompanyId],
+    queryFn: () => getTrainingTrainers(effectiveCompanyId),
+    staleTime: 60_000,
+  });
+};
+
+export const useTrainingRecordActivity = (recordId: string, enabled = true) =>
+  useQuery({
+    queryKey: ['training-record-activity', recordId],
+    queryFn: () => getTrainingRecordActivity(recordId),
+    enabled: !!recordId && enabled,
     staleTime: 0,
   });
 
@@ -80,6 +113,7 @@ export const useTrainingMutations = () => {
     qc.invalidateQueries({ queryKey: ['training-overview'] });
     qc.invalidateQueries({ queryKey: ['training-records'] });
     qc.invalidateQueries({ queryKey: ['training-record'] });
+    qc.invalidateQueries({ queryKey: ['training-record-activity'] });
     qc.invalidateQueries({ queryKey: ['training-assessments'] });
     qc.invalidateQueries({ queryKey: ['training-assessment'] });
     qc.invalidateQueries({ queryKey: ['engineer-training-summary'] });
@@ -100,6 +134,10 @@ export const useTrainingMutations = () => {
       mutationFn: ({ recordId, data }: { recordId: string; data: any }) => addTrainingSession(recordId, data),
       onSuccess: invalidateAll,
     }),
+    updateSession: useMutation({
+      mutationFn: ({ sessionId, data }: { sessionId: string; data: any }) => updateTrainingSession(sessionId, data),
+      onSuccess: invalidateAll,
+    }),
     createAssessment: useMutation({ mutationFn: createTrainingAssessment, onSuccess: invalidateAll }),
     updateAssessment: useMutation({
       mutationFn: ({ id, data }: { id: string; data: any }) => updateTrainingAssessment(id, data),
@@ -112,6 +150,10 @@ export const useTrainingMutations = () => {
     }),
     returnAssessment: useMutation({
       mutationFn: ({ id, reason }: { id: string; reason: string }) => returnTrainingAssessment(id, reason),
+      onSuccess: invalidateAll,
+    }),
+    deleteAssessment: useMutation({
+      mutationFn: (id: string) => deleteTrainingAssessment(id),
       onSuccess: invalidateAll,
     }),
   };

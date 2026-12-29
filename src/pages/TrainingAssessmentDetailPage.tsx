@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Edit2, RotateCcw, Send, History } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Edit2, RotateCcw, Send, History, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTrainingAssessment, useTrainingMutations, useTrainingRecord } from '../hooks/useTraining';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -18,10 +18,11 @@ export const TrainingAssessmentDetailPage: React.FC = () => {
 
   const { data: a, isLoading, isError, refetch } = useTrainingAssessment(id || '');
   const { data: record } = useTrainingRecord(a?.training_record_id || '');
-  const { submitAssessment, approveAssessment, returnAssessment } = useTrainingMutations();
+  const { submitAssessment, approveAssessment, returnAssessment, deleteAssessment } = useTrainingMutations();
 
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (isLoading) return <CardSkeleton />;
@@ -71,6 +72,15 @@ export const TrainingAssessmentDetailPage: React.FC = () => {
               </Button>
             </>
           )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-[#BE1727] border-red-200 hover:bg-red-50"
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            onClick={() => setDeleteOpen(true)}
+          >
+            Delete
+          </Button>
         </div>
       </div>
 
@@ -182,6 +192,34 @@ export const TrainingAssessmentDetailPage: React.FC = () => {
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setReturnOpen(false)}>Cancel</Button>
             <Button size="sm" loading={returnAssessment.isPending} onClick={handleReturn}>Return Assessment</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete Assessment">
+        <div className="space-y-4 text-xs">
+          <p className="text-[#27343A]">
+            Permanently delete assessment Rev <strong>{a.revision_number}</strong> for{' '}
+            <strong>{a.engineer_name || 'this engineer'}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button
+              size="sm"
+              loading={deleteAssessment.isPending}
+              onClick={async () => {
+                try {
+                  await deleteAssessment.mutateAsync(a.id);
+                  setDeleteOpen(false);
+                  navigate('/training/assessments');
+                } catch (err: any) {
+                  setError(err?.response?.data?.detail || 'Failed to delete assessment.');
+                  setDeleteOpen(false);
+                }
+              }}
+            >
+              Confirm Delete
+            </Button>
           </div>
         </div>
       </Modal>

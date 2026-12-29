@@ -43,6 +43,27 @@ class TrainingProgramResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# --- Authorized Trainers ---
+class TrainingTrainerOption(BaseModel):
+    user_id: UUID
+    full_name: str
+    email: Optional[str] = None
+    role: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Unified Record Activity History ---
+class TrainingActivityItem(BaseModel):
+    id: UUID
+    source: str
+    action: str
+    description: str
+    performed_by: Optional[UUID] = None
+    performed_by_name: Optional[str] = None
+    reason: Optional[str] = None
+    created_at: datetime
+
+
 # --- Training Sessions ---
 class TrainingSessionCreate(BaseModel):
     session_date: date
@@ -99,6 +120,7 @@ class TrainingRecordCreate(BaseModel):
     engineer_id: UUID
     training_program_id: Optional[UUID] = None
     trainer_user_id: Optional[UUID] = None
+    trainer_name: Optional[str] = Field(None, max_length=150)
     training_status: str = "NOT_STARTED"
     start_date: Optional[date] = None
     completion_date: Optional[date] = None
@@ -117,6 +139,7 @@ class TrainingRecordCreate(BaseModel):
 class TrainingRecordUpdate(BaseModel):
     training_program_id: Optional[UUID] = None
     trainer_user_id: Optional[UUID] = None
+    trainer_name: Optional[str] = Field(None, max_length=150)
     training_status: Optional[str] = None
     start_date: Optional[date] = None
     completion_date: Optional[date] = None

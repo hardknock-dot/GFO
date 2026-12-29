@@ -22,6 +22,7 @@ import { ScheduleCommentsPage } from './pages/ScheduleCommentsPage';
 import { TrainingOverviewPage } from './pages/TrainingOverviewPage';
 import { TrainingAssessmentsPage } from './pages/TrainingAssessmentsPage';
 import { TrainingRecordFormPage } from './pages/TrainingRecordFormPage';
+import { TrainingRecordDetailPage } from './pages/TrainingRecordDetailPage';
 import { TrainingAssessmentFormPage } from './pages/TrainingAssessmentFormPage';
 import { TrainingAssessmentDetailPage } from './pages/TrainingAssessmentDetailPage';
 
@@ -141,7 +142,7 @@ export const App: React.FC = () => {
                               <Route path="/training/assessments/:id" element={<TrainingAssessmentDetailPage />} />
                               <Route path="/training/assessments/:id/edit" element={<TrainingAssessmentFormPage />} />
                               <Route path="/training/records/new" element={<TrainingRecordFormPage />} />
-                              <Route path="/training/records/:id" element={<TrainingRecordFormPage />} />
+                              <Route path="/training/records/:id" element={<TrainingRecordDetailPage />} />
                             </Route>
                             <Route path="/reports" element={<ReportsPage />} />
                           </Route>

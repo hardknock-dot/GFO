@@ -80,6 +80,7 @@ class EngineerTrainingRecord(Base):
         nullable=True,
         index=True,
     )
+    trainer_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     training_status: Mapped[str] = mapped_column(
         String(30), nullable=False, default="NOT_STARTED"
     )

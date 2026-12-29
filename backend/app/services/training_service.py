@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.models.audit_log import AuditLog
 from app.models.company import Company
 from app.models.engineer import Engineer
 from app.models.training import (
@@ -205,7 +206,7 @@ def serialize_record(db: Session, r: EngineerTrainingRecord, include_sessions: b
         "training_program_id": r.training_program_id,
         "program_name": prog.name if prog else "Shift Training",
         "trainer_user_id": r.trainer_user_id,
-        "trainer_name": users.get(r.trainer_user_id) if r.trainer_user_id else None,
+        "trainer_name": r.trainer_name or (users.get(r.trainer_user_id) if r.trainer_user_id else None),
         "training_status": r.training_status,
         "start_date": r.start_date,
         "completion_date": r.completion_date,
@@ -368,6 +369,147 @@ def _apply_company_scope(stmt, model_col, company_ids: Optional[Union[UUID, List
     return stmt.where(model_col == company_ids)
 
 
+def list_authorized_trainers(
+    db: Session,
+    company_ids: Optional[Union[UUID, List[UUID]]] = None,
+) -> List[Dict[str, Any]]:
+    """Return active authorized management/trainer users scoped to the given company(ies)."""
+    allowed_roles = (
+        "Main Admin",
+        "Global Admin",
+        "Manager",
+        "Company Admin",
+        "Ops Executive",
+        "Resource Manager",
+        "Fab Manager",
+        "Trainer",
+    )
+    stmt = select(User).where(
+        User.is_active.isnot(False),
+        User.role.in_(allowed_roles),
+    )
+    users = list(db.scalars(stmt.order_by(User.full_name.asc())).all())
+
+    if company_ids is not None:
+        target_set = (
+            set(company_ids)
+            if isinstance(company_ids, (list, tuple, set))
+            else {company_ids}
+        )
+        filtered: List[User] = []
+        for u in users:
+            if u.role in ("Main Admin", "Global Admin"):
+                filtered.append(u)
+                continue
+            user_cids = {uc.company_id for uc in (u.user_companies or []) if uc.company_id}
+            if u.company_id:
+                user_cids.add(u.company_id)
+            if user_cids & target_set:
+                filtered.append(u)
+        users = filtered
+
+    return [
+        {
+            "user_id": u.user_id,
+            "full_name": u.full_name,
+            "email": u.email,
+            "role": u.role,
+        }
+        for u in users
+    ]
+
+
+def get_training_record_activity(
+    db: Session,
+    record: EngineerTrainingRecord,
+) -> List[Dict[str, Any]]:
+    """Return a unified chronological activity timeline for a training record."""
+    session_ids = [s.id for s in (record.sessions or [])]
+    assessments = list(
+        db.scalars(
+            select(TrainingAssessment).where(
+                TrainingAssessment.training_record_id == record.id
+            )
+        ).all()
+    )
+    assessment_ids = [a.id for a in assessments]
+
+    events: List[Dict[str, Any]] = []
+    user_ids: set = set()
+
+    # 1. Audit logs for training record and its sessions
+    audit_conditions = [
+        and_(
+            AuditLog.entity_type == "EngineerTrainingRecord",
+            AuditLog.entity_id == record.id,
+        )
+    ]
+    if session_ids:
+        audit_conditions.append(
+            and_(
+                AuditLog.entity_type == "TrainingSession",
+                AuditLog.entity_id.in_(session_ids),
+            )
+        )
+    audit_rows = list(
+        db.scalars(
+            select(AuditLog)
+            .where(or_(*audit_conditions))
+            .order_by(AuditLog.created_at.desc())
+        ).all()
+    )
+    for row in audit_rows:
+        if row.user_id:
+            user_ids.add(row.user_id)
+        events.append({
+            "id": row.audit_id,
+            "source": "SESSION" if row.entity_type == "TrainingSession" else "RECORD",
+            "action": row.action,
+            "description": row.description or row.action.replace("_", " ").title(),
+            "performed_by": row.user_id,
+            "reason": None,
+            "created_at": row.created_at or datetime.utcnow(),
+        })
+
+    # 2. Assessment history entries linked to this training record
+    if assessment_ids:
+        hist_rows = list(
+            db.scalars(
+                select(TrainingAssessmentHistory)
+                .where(TrainingAssessmentHistory.assessment_id.in_(assessment_ids))
+                .order_by(TrainingAssessmentHistory.created_at.desc())
+            ).all()
+        )
+        assessment_rev_map = {a.id: a.revision_number for a in assessments}
+        for h in hist_rows:
+            if h.performed_by:
+                user_ids.add(h.performed_by)
+            rev = assessment_rev_map.get(h.assessment_id, 1)
+            label = h.action.replace("_", " ").title()
+            desc_text = f"Assessment Rev {rev}: {label}"
+            if h.new_values and h.new_values.get("total_score") is not None:
+                score_val = h.new_values.get("total_score")
+                rag_val = h.new_values.get("rag_classification")
+                suffix = f" ({score_val}/70" + (f", {rag_val})" if rag_val else ")")
+                desc_text += suffix
+            events.append({
+                "id": h.id,
+                "source": "ASSESSMENT",
+                "action": h.action,
+                "description": desc_text,
+                "performed_by": h.performed_by,
+                "reason": h.reason,
+                "created_at": h.created_at,
+            })
+
+    users = _user_map(db, user_ids)
+    for ev in events:
+        ev["performed_by_name"] = users.get(ev["performed_by"]) if ev["performed_by"] else None
+
+    events.sort(key=lambda x: x["created_at"], reverse=True)
+    return events
+
+
 # --- Training Records ---
 def create_training_record(
     db: Session,
@@ -378,12 +520,14 @@ def create_training_record(
     if not eng:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer not found.")
 
+    clean_trainer_name = data.trainer_name.strip() if data.trainer_name and data.trainer_name.strip() else None
     rec = EngineerTrainingRecord(
         id=uuid.uuid4(),
         company_id=eng.company_id,
         engineer_id=eng.engineer_id,
         training_program_id=data.training_program_id,
-        trainer_user_id=data.trainer_user_id or current_user.user_id,
+        trainer_user_id=data.trainer_user_id if data.trainer_user_id is not None else (None if clean_trainer_name else current_user.user_id),
+        trainer_name=clean_trainer_name,
         training_status=data.training_status,
         start_date=data.start_date,
         completion_date=data.completion_date,
@@ -468,9 +612,12 @@ def update_training_record(
         "laptop_issue_date": record.laptop_issue_date,
     }
     fields = data.model_fields_set
-    for f in ("training_program_id", "trainer_user_id", "training_status", "start_date", "completion_date", "laptop_issue_date", "remarks"):
+    for f in ("training_program_id", "trainer_user_id", "trainer_name", "training_status", "start_date", "completion_date", "laptop_issue_date", "remarks"):
         if f in fields:
-            setattr(record, f, getattr(data, f))
+            val = getattr(data, f)
+            if f == "trainer_name" and isinstance(val, str):
+                val = val.strip() or None
+            setattr(record, f, val)
     record.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(record)
@@ -879,6 +1026,41 @@ def return_assessment(
         new_values={"assessment_status": "RETURNED"},
     )
     return assessment
+
+
+def delete_assessment(
+    db: Session,
+    assessment: TrainingAssessment,
+    current_user: User,
+) -> None:
+    """Delete an assessment and audit the removal."""
+    old_vals = {
+        "engineer_id": str(assessment.engineer_id),
+        "training_record_id": str(assessment.training_record_id),
+        "assessment_date": str(assessment.assessment_date),
+        "total_score": float(assessment.total_score) if assessment.total_score is not None else None,
+        "rag_classification": assessment.rag_classification,
+        "assessment_status": assessment.assessment_status,
+        "revision_number": assessment.revision_number,
+    }
+    company_id = assessment.company_id
+    assessment_id = assessment.id
+    rev = assessment.revision_number
+
+    db.delete(assessment)
+    db.commit()
+
+    log_audit(
+        db=db,
+        user_id=current_user.user_id,
+        company_id=company_id,
+        action="DELETE",
+        entity_type="TrainingAssessment",
+        entity_id=assessment_id,
+        description=f"Deleted shift training assessment (rev {rev})",
+        old_values=old_vals,
+        new_values=None,
+    )
 
 
 def list_assessments(
