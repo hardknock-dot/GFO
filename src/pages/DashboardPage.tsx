@@ -161,11 +161,11 @@ export const DashboardPage: React.FC = () => {
             onClick={() => navigate('/engineers')}
           />
           <StatCard
-            title="Upcoming Travel"
+            title="Upcoming Travel (This Month)"
             value={kpi.upcoming_travel_count}
-            change={`${kpi.upcoming_travel_count} Scheduled`}
+            change={`${kpi.upcoming_travel_count} This month`}
             changeType="neutral"
-            subtitle="Flights & assignments"
+            subtitle="Scheduled departures this month"
             icon={<Plane className="w-5 h-5" />}
             variant="sand"
             onClick={() => navigate('/travel')}
@@ -188,7 +188,7 @@ export const DashboardPage: React.FC = () => {
             subtitle={`${kpi.engineers_on_fabs_count ?? 0} ${(kpi.engineers_on_fabs_count ?? 0) === 1 ? 'person' : 'people'} working on these fabs`}
             icon={<Building2 className="w-5 h-5" />}
             variant="default"
-            onClick={() => navigate('/schedule')}
+            onClick={() => navigate('/fabs')}
           />
         </div>
       )}

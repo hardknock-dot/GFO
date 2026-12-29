@@ -258,8 +258,9 @@ export const DeleteRequestsPage: React.FC = () => {
 
       {/* Reject Modal */}
       {rejectingReqId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-[var(--color-card)] rounded-2xl shadow-2xl max-w-md w-full border border-[var(--color-border)] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[8px] p-4">
+          <div className="bg-[var(--color-surface-card,#FFFFFF)] rounded-2xl shadow-2xl max-w-md w-full border border-[var(--color-border)] overflow-hidden">
+            <div className="h-1 w-full" style={{ backgroundColor: 'var(--color-primary, #BE1727)' }} />
             <div className="px-6 py-4 border-b border-[var(--color-border)] bg-rose-50/80 flex items-center justify-between">
               <h3 className="text-sm font-bold text-rose-800">Reject Delete Request</h3>
               <button

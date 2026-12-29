@@ -51,9 +51,16 @@ export const DeleteRequestModal: React.FC<DeleteRequestModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-amber-50/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[8px] p-4">
+      <div
+        style={{ backgroundColor: 'var(--color-surface-card, #FFFFFF)', borderColor: 'var(--color-border, #E2E8F0)' }}
+        className="rounded-2xl shadow-2xl max-w-md w-full border overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+      >
+        <div className="h-1 w-full" style={{ backgroundColor: 'var(--color-primary, #BE1727)' }} />
+        <div
+          style={{ borderColor: 'var(--color-border, #E2E8F0)', backgroundColor: 'var(--color-surface-subtle, #F8F9FA)' }}
+          className="px-6 py-5 border-b flex items-center justify-between"
+        >
           <div className="flex items-center space-x-3">
             <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700">
               <AlertTriangle className="w-5 h-5" />

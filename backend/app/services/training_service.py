@@ -1063,6 +1063,53 @@ def delete_assessment(
     )
 
 
+def delete_training_record(
+    db: Session,
+    record: EngineerTrainingRecord,
+    current_user: User,
+) -> None:
+    """Delete a training record (and any linked sessions/assessments) and audit the removal."""
+    company_id = record.company_id
+    record_id = record.id
+    linked_assessments = list(
+        db.scalars(
+            select(TrainingAssessment).where(
+                TrainingAssessment.training_record_id == record.id
+            )
+        ).all()
+    )
+    old_vals = {
+        "engineer_id": str(record.engineer_id),
+        "training_status": record.training_status,
+        "start_date": str(record.start_date) if record.start_date else None,
+        "trainer_name": record.trainer_name,
+        "sessions_deleted": len(record.sessions or []),
+        "assessments_deleted": len(linked_assessments),
+    }
+
+    for a in linked_assessments:
+        db.delete(a)
+    db.flush()
+
+    db.delete(record)
+    db.commit()
+
+    log_audit(
+        db=db,
+        user_id=current_user.user_id,
+        company_id=company_id,
+        action="DELETE",
+        entity_type="EngineerTrainingRecord",
+        entity_id=record_id,
+        description=(
+            f"Deleted shift training record "
+            f"(removed {old_vals['sessions_deleted']} session(s), {old_vals['assessments_deleted']} assessment(s))"
+        ),
+        old_values=old_vals,
+        new_values=None,
+    )
+
+
 def list_assessments(
     db: Session,
     company_ids: Optional[Union[UUID, List[UUID]]] = None,

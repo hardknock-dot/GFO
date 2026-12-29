@@ -195,6 +195,18 @@ def update_training_record(
     return training_service.serialize_record(db, updated, include_sessions=True)
 
 
+@router.delete("/records/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_training_record(
+    record_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    training_service.enforce_trainer_or_management_write(current_user)
+    rec = _get_record_or_404(db, record_id, current_user)
+    training_service.delete_training_record(db, rec, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/records/{record_id}/complete", response_model=TrainingRecordResponse)
 def complete_training_record(
     record_id: UUID,

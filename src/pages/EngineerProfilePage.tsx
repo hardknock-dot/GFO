@@ -38,6 +38,7 @@ import { CardSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { useAuth } from '../context/AuthContext';
+import { useCompany } from '../context/CompanyContext';
 import { useSite } from '../context/SiteContext';
 import { getSiteCapabilities, type FabWaferCapability } from '../services/sites';
 import { EngineerTrainingTab } from '../components/training/EngineerTrainingTab';
@@ -105,10 +106,22 @@ export const EngineerProfilePage: React.FC = () => {
   const engineer = isEngineerUser && meEngineer ? meEngineer : engineerData;
   const targetReportEngineerId = engineer?.id || engineerId;
 
+  const { currentCompany, companies } = useCompany();
   const isIonEngineer = (engineer?.company_id || (engineer as any)?.companyId) === ION_COMPANY_ID;
   const isVishayEngineer =
     isVishay ||
     (engineer?.company_id || (engineer as any)?.companyId) === '34d51cd0-fb63-4684-96a3-662477298678';
+  const engineerCompanyId = engineer?.company_id || (engineer as any)?.companyId;
+  const engineerCompany = engineerCompanyId
+    ? companies.find((c) => c.company_id === engineerCompanyId || c.id === engineerCompanyId)
+    : undefined;
+  const isLamEngineer = (() => {
+    if (isVishayEngineer || isIonEngineer) return false;
+    const key = engineerCompany
+      ? `${engineerCompany.code || ''} ${engineerCompany.name || ''}`.toLowerCase()
+      : `${currentCompany.code || ''} ${currentCompany.name || ''}`.toLowerCase();
+    return key.includes('lam');
+  })();
 
   const tabParam = searchParams.get('tab') as any;
   const initialTab = tabParam && ['profile', 'ion-skills', 'skills', 'schedule', 'travel', 'visa', 'performance', 'leaves', 'reports', 'training'].includes(tabParam)
@@ -1477,7 +1490,7 @@ export const EngineerProfilePage: React.FC = () => {
     { key: 'country', header: 'Country', sortable: true },
     { key: 'fabCity', header: 'FAB City', sortable: true },
     { key: 'fabSite', header: 'FAB Site / Customer', sortable: true },
-    { key: 'travelInsuranceEndDate', header: 'Travel Insurance End', sortable: true, render: (s) => <span>{s.travelInsuranceEndDate || '—'}</span> },
+    ...(!isLamEngineer ? [{ key: 'travelInsuranceEndDate' as keyof Schedule, header: 'Travel Insurance End', sortable: true, render: (s: Schedule) => <span>{s.travelInsuranceEndDate || '—'}</span> }] : []),
     { key: 'startDate', header: 'Start Date', sortable: true },
     { key: 'endDate', header: 'End Date', sortable: true, render: (s) => <span>{s.endDate || 'Ongoing'}</span> },
     {
@@ -1960,12 +1973,6 @@ export const EngineerProfilePage: React.FC = () => {
                   <span className="text-slate-400 font-medium">Join Date</span>
                   <p className="font-bold text-slate-900 dark:text-white text-sm">
                     {engineer.joinDate || 'N/A'}
-                  </p>
-                </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-                  <span className="text-slate-400 font-medium">Active Projects</span>
-                  <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                    {engineer.activeProjectsCount} Projects
                   </p>
                 </div>
               </div>
@@ -2532,6 +2539,10 @@ export const EngineerProfilePage: React.FC = () => {
               value={scheduleFormData.endDate}
               onChange={(e) => {
                 const nextEndDate = e.target.value;
+                if (isLamEngineer) {
+                  setScheduleFormData({ ...scheduleFormData, endDate: nextEndDate });
+                  return;
+                }
                 const insuranceFollowsEndDate = !scheduleFormData.travelInsuranceEndDate || scheduleFormData.travelInsuranceEndDate === scheduleFormData.endDate;
                 if (selectedSchedule && insuranceFollowsEndDate && nextEndDate !== scheduleFormData.endDate) {
                   const updateInsurance = window.confirm('Travel insurance currently follows the deployment end date. Update it to the new end date?');
@@ -2543,11 +2554,13 @@ export const EngineerProfilePage: React.FC = () => {
               }}
               error={scheduleFormErrors.endDate}
             />
-            <DatePicker
-              label="Travel Insurance End Date"
-              value={scheduleFormData.travelInsuranceEndDate}
-              onChange={(e) => setScheduleFormData({ ...scheduleFormData, travelInsuranceEndDate: e.target.value })}
-            />
+            {!isLamEngineer && (
+              <DatePicker
+                label="Travel Insurance End Date"
+                value={scheduleFormData.travelInsuranceEndDate}
+                onChange={(e) => setScheduleFormData({ ...scheduleFormData, travelInsuranceEndDate: e.target.value })}
+              />
+            )}
           </div>
 
           <div className="w-full flex flex-col space-y-1.5">

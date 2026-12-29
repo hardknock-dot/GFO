@@ -52,3 +52,26 @@ class DashboardMetricsResponse(BaseModel):
     action_checklist: List[ActionChecklistItem]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class FabSummaryItem(BaseModel):
+    fab_key: str
+    fab_name: str
+    country: Optional[str] = None
+    fab_city: Optional[str] = None
+    total_deployments: int
+    active_deployments: int
+    distinct_engineers: int
+    active_distinct_engineers: int
+    is_active: bool
+
+
+class ActiveFabsSummaryResponse(BaseModel):
+    total_fabs: int
+    active_fabs: int
+    total_deployments: int
+    active_deployments: int
+    total_distinct_engineers: int
+    fabs: List[FabSummaryItem]
+
+    model_config = ConfigDict(from_attributes=True)

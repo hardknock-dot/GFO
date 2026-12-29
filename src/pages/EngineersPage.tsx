@@ -1126,7 +1126,12 @@ export const EngineersPage: React.FC = () => {
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-700 dark:text-slate-200 focus:outline-none"
+              style={{
+                backgroundColor: 'var(--color-surface-card, #FFFFFF)',
+                borderColor: 'var(--color-border, #E2E8F0)',
+                color: 'var(--color-text-primary, #27343A)',
+              }}
+              className="px-2.5 py-1 border rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-[var(--color-primary,#BE1727)]/20 cursor-pointer"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>

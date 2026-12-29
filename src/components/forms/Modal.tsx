@@ -45,39 +45,70 @@ export const Modal: React.FC<ModalProps> = ({
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-          {/* Backdrop */}
+          {/* Backdrop (40% dimmed + blurred background) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            style={{ backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+            className="fixed inset-0 bg-slate-900/40"
           />
 
-          {/* Modal Container */}
+          {/* Modal Container (follows active company theme tokens) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 z-10 overflow-hidden`}
+            style={{
+              backgroundColor: 'var(--color-surface-card, #FFFFFF)',
+              borderColor: 'var(--color-border, #E2E8F0)',
+            }}
+            className={`relative w-full ${maxWidthClasses[maxWidth]} rounded-2xl shadow-2xl border z-10 overflow-hidden`}
           >
+            {/* Company Accent Top Bar */}
+            <div
+              className="h-1 w-full"
+              style={{ backgroundColor: 'var(--color-primary, #BE1727)' }}
+            />
+
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+            <div
+              style={{
+                borderColor: 'var(--color-border, #E2E8F0)',
+                backgroundColor: 'var(--color-surface-subtle, #F8F9FA)',
+              }}
+              className="flex items-center justify-between px-6 py-4 border-b"
+            >
               <div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
-                {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+                <h3
+                  style={{ color: 'var(--color-text-primary, #27343A)' }}
+                  className="text-base font-semibold"
+                >
+                  {title}
+                </h3>
+                {subtitle && (
+                  <p
+                    style={{ color: 'var(--color-text-secondary, #737D83)' }}
+                    className="text-xs mt-0.5"
+                  >
+                    {subtitle}
+                  </p>
+                )}
               </div>
               <button
                 onClick={onClose}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors"
+                style={{ color: 'var(--color-text-secondary, #737D83)' }}
+                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Content Body */}
-            <div className="p-6">{children}</div>
+            <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
           </motion.div>
         </div>
       )}

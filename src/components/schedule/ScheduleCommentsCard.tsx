@@ -198,8 +198,13 @@ export const ScheduleCommentsCard: React.FC<ScheduleCommentsCardProps> = ({
 
       {/* Pending Comment Details Modal */}
       {selectedPendingComment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FEFADC] border border-[#E8DEC8] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[8px] flex items-center justify-center p-4">
+          <div
+            style={{ backgroundColor: 'var(--color-surface-card, #FFFFFF)', borderColor: 'var(--color-border, #E2E8F0)' }}
+            className="border rounded-2xl overflow-hidden max-w-lg w-full shadow-2xl"
+          >
+            <div className="h-1 w-full" style={{ backgroundColor: 'var(--color-primary, #BE1727)' }} />
+            <div className="p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E8DEC8]">
               <h3 className="text-base font-bold text-stone-900 flex items-center space-x-2">
                 <MessageSquare className="w-5 h-5 text-amber-500" />
@@ -284,6 +289,7 @@ export const ScheduleCommentsCard: React.FC<ScheduleCommentsCardProps> = ({
                   Close
                 </button>
               </div>
+            </div>
             </div>
           </div>
         </div>

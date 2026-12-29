@@ -192,6 +192,10 @@ export const updateTrainingRecord = async (id: string, data: Partial<TrainingRec
   return res.data;
 };
 
+export const deleteTrainingRecord = async (id: string): Promise<void> => {
+  await api.delete(`/training/records/${id}`);
+};
+
 export const completeTrainingRecord = async (id: string, data?: { completion_date?: string; remarks?: string }): Promise<TrainingRecord> => {
   const res = await api.post<TrainingRecord>(`/training/records/${id}/complete`, data || {});
   return res.data;

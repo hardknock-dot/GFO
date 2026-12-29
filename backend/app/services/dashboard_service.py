@@ -1,4 +1,4 @@
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 from uuid import UUID
 from datetime import date, datetime, timedelta
 import calendar
@@ -18,7 +18,9 @@ from app.schemas.dashboard import (
     StatusDistributionItem,
     CountryDistributionItem,
     RecentActivityItem,
-    ActionChecklistItem
+    ActionChecklistItem,
+    ActiveFabsSummaryResponse,
+    FabSummaryItem,
 )
 
 def get_dashboard_metrics(
@@ -108,7 +110,15 @@ def get_dashboard_metrics(
         cs = get_or_create_company_settings(db, target_cids[0])
         visa_days = cs.visa_expiration_days
 
-    upcoming_travel_count = sum(1 for t in travels if t.travel_date is None or t.travel_date >= today)
+    month_end = date(
+        today.year + (1 if today.month == 12 else 0),
+        1 if today.month == 12 else today.month + 1,
+        1,
+    ) - timedelta(days=1)
+    upcoming_travel_count = sum(
+        1 for t in travels
+        if t.travel_date is not None and today <= t.travel_date <= month_end
+    )
     
     visa_threshold_date = today + timedelta(days=visa_days)
     expiring_visas_count = sum(
@@ -315,7 +325,7 @@ def get_dashboard_metrics(
             ))
 
     for t in travels:
-        if t.travel_date is None or t.travel_date >= today:
+        if t.travel_date is not None and today <= t.travel_date <= month_end:
             travel_str = t.travel_date.strftime("%b %d, %Y") if t.travel_date else "Upcoming"
             action_checklist.append(ActionChecklistItem(
                 id=f"travel-{t.travel_id}",
@@ -333,4 +343,146 @@ def get_dashboard_metrics(
         country_distribution=country_distribution,
         recent_activity=recent_activity,
         action_checklist=action_checklist
+    )
+
+
+def get_active_fabs_summary(
+    db: Session,
+    company_ids: Optional[List[UUID]] = None,
+    site_ids: Optional[List[UUID]] = None,
+    include_unassigned_vishay: bool = False,
+) -> ActiveFabsSummaryResponse:
+    """
+    Aggregate all distinct fabs from schedules (respecting company/site scope),
+    including total vs active deployments and distinct engineers per fab.
+    """
+    today = date.today()
+    s_stmt = select(Schedule)
+
+    if company_ids is not None:
+        if len(company_ids) == 0:
+            return ActiveFabsSummaryResponse(
+                total_fabs=0,
+                active_fabs=0,
+                total_deployments=0,
+                active_deployments=0,
+                total_distinct_engineers=0,
+                fabs=[],
+            )
+        s_stmt = s_stmt.where(Schedule.company_id.in_(company_ids))
+        vishay_cids = get_vishay_company_ids(db, company_ids)
+        if vishay_cids:
+            if not site_ids:
+                s_stmt = s_stmt.where(Schedule.company_id.notin_(vishay_cids))
+            else:
+                if include_unassigned_vishay:
+                    vishay_cond = and_(
+                        Schedule.company_id.in_(vishay_cids),
+                        or_(Schedule.site_id.in_(site_ids), Schedule.site_id.is_(None)),
+                    )
+                else:
+                    vishay_cond = and_(
+                        Schedule.company_id.in_(vishay_cids),
+                        Schedule.site_id.in_(site_ids),
+                    )
+                s_stmt = s_stmt.where(
+                    or_(Schedule.company_id.notin_(vishay_cids), vishay_cond)
+                )
+
+    schedules = list(db.scalars(s_stmt).all())
+    ignored_fab_values = {'', 'n/a', 'na', 'none', '-', 'tbd', 'unknown', 'null'}
+
+    def is_pto_schedule(s) -> bool:
+        stype = (s.support_type or '').strip().lower()
+        remarks = (s.remarks or '').strip().lower()
+        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
+
+    fab_buckets: Dict[str, Dict[str, Any]] = {}
+    all_distinct_engineers = set()
+    total_deployments = 0
+    active_deployments_total = 0
+
+    for s in schedules:
+        if is_pto_schedule(s):
+            continue
+        if (s.schedule_status or '').strip().lower() == 'cancelled':
+            continue
+
+        raw_fab_display = (s.fab_site or '').strip()
+        raw_fab = raw_fab_display.lower()
+        raw_city_display = (s.fab_city or '').strip()
+        raw_city = raw_city_display.lower()
+
+        if raw_fab and raw_fab not in ignored_fab_values:
+            fab_key = f"fab_site:{raw_fab}"
+            fab_name = raw_fab_display
+        elif getattr(s, 'site_id', None) is not None:
+            fab_key = f"site_id:{s.site_id}"
+            fab_name = raw_fab_display or raw_city_display or f"Site {str(s.site_id)[:8]}"
+        elif raw_city and raw_city not in ignored_fab_values:
+            fab_key = f"fab_city:{raw_city}"
+            fab_name = raw_city_display
+        else:
+            continue
+
+        is_active = (
+            s.schedule_status in ('Active Assignment', 'Active')
+            or (
+                s.start_date is not None
+                and s.start_date <= today
+                and (s.end_date is None or s.end_date >= today)
+            )
+        )
+
+        if fab_key not in fab_buckets:
+            fab_buckets[fab_key] = {
+                "fab_key": fab_key,
+                "fab_name": fab_name,
+                "country": (s.country or '').strip() or None,
+                "fab_city": raw_city_display or None,
+                "total_deployments": 0,
+                "active_deployments": 0,
+                "engineers": set(),
+                "active_engineers": set(),
+            }
+
+        bucket = fab_buckets[fab_key]
+        if not bucket["country"] and s.country:
+            bucket["country"] = s.country.strip()
+        if not bucket["fab_city"] and raw_city_display:
+            bucket["fab_city"] = raw_city_display
+
+        bucket["total_deployments"] += 1
+        bucket["engineers"].add(s.engineer_id)
+        all_distinct_engineers.add(s.engineer_id)
+        total_deployments += 1
+
+        if is_active:
+            bucket["active_deployments"] += 1
+            bucket["active_engineers"].add(s.engineer_id)
+            active_deployments_total += 1
+
+    fab_items = [
+        FabSummaryItem(
+            fab_key=b["fab_key"],
+            fab_name=b["fab_name"],
+            country=b["country"],
+            fab_city=b["fab_city"],
+            total_deployments=b["total_deployments"],
+            active_deployments=b["active_deployments"],
+            distinct_engineers=len(b["engineers"]),
+            active_distinct_engineers=len(b["active_engineers"]),
+            is_active=b["active_deployments"] > 0,
+        )
+        for b in fab_buckets.values()
+    ]
+    fab_items.sort(key=lambda x: (not x.is_active, -x.active_deployments, -x.total_deployments, x.fab_name.lower()))
+
+    return ActiveFabsSummaryResponse(
+        total_fabs=len(fab_items),
+        active_fabs=sum(1 for f in fab_items if f.is_active),
+        total_deployments=total_deployments,
+        active_deployments=active_deployments_total,
+        total_distinct_engineers=len(all_distinct_engineers),
+        fabs=fab_items,
     )

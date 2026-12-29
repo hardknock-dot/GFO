@@ -31,7 +31,8 @@ export const TrainingAssessmentsPage: React.FC = () => {
   const [recordsPage, setRecordsPage] = useState(1);
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<TrainingAssessment | null>(null);
-  const { deleteAssessment } = useTrainingMutations();
+  const [deleteRecordTarget, setDeleteRecordTarget] = useState<TrainingRecord | null>(null);
+  const { deleteAssessment, deleteRecord } = useTrainingMutations();
 
   const {
     data: recordsData,
@@ -95,6 +96,15 @@ export const TrainingAssessmentsPage: React.FC = () => {
             onClick={(e) => { e.stopPropagation(); navigate(`/training/assessments/new?recordId=${r.id}`); }}
           >
             Assess
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-[#BE1727] border-red-200 hover:bg-red-50"
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            onClick={(e) => { e.stopPropagation(); setDeleteRecordTarget(r); }}
+          >
+            Delete
           </Button>
         </div>
       ),
@@ -311,6 +321,37 @@ export const TrainingAssessmentsPage: React.FC = () => {
                 if (!deleteTarget) return;
                 await deleteAssessment.mutateAsync(deleteTarget.id);
                 setDeleteTarget(null);
+              }}
+            >
+              Confirm Delete
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(deleteRecordTarget)}
+        onClose={() => setDeleteRecordTarget(null)}
+        title="Delete Training Record"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-[#27343A]">
+            Permanently delete the training record for{' '}
+            <strong>{deleteRecordTarget?.engineer_name || 'this engineer'}</strong>?
+            {deleteRecordTarget && (deleteRecordTarget.sessions_count || 0) > 0
+              ? ` This will also remove ${deleteRecordTarget.sessions_count} logged session(s) and any linked assessments.`
+              : ' Any linked assessments will also be removed.'}{' '}
+            This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDeleteRecordTarget(null)}>Cancel</Button>
+            <Button
+              size="sm"
+              loading={deleteRecord.isPending}
+              onClick={async () => {
+                if (!deleteRecordTarget) return;
+                await deleteRecord.mutateAsync(deleteRecordTarget.id);
+                setDeleteRecordTarget(null);
               }}
             >
               Confirm Delete

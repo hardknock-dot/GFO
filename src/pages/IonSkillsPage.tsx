@@ -38,6 +38,7 @@ import { DeleteRequestModal } from '../components/common/DeleteRequestModal';
 export const IonSkillsPage: React.FC = () => {
   const { canEdit, user } = useAuth();
   const isOpsExecutive = user?.role === 'Ops Executive';
+  const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const { currentCompany } = useCompany();
 
   // Tenant Verification Check
@@ -440,7 +441,7 @@ export const IonSkillsPage: React.FC = () => {
           setIsDetailDrawerOpen(false);
           handleOpenEdit(exp);
         }}
-        onDelete={(exp) => setDeletingExperience(exp)}
+        onDelete={isEngineerUser ? undefined : (exp) => setDeletingExperience(exp)}
         canEdit={canEdit}
       />
 
@@ -485,8 +486,13 @@ export const IonSkillsPage: React.FC = () => {
           }}
         />
       ) : deletingExperience && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-[8px] flex items-center justify-center p-4">
+          <div
+            style={{ backgroundColor: 'var(--color-surface-card, #FFFFFF)', borderColor: 'var(--color-border, #E2E8F0)' }}
+            className="rounded-3xl max-w-md w-full border overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150"
+          >
+            <div className="h-1 w-full" style={{ backgroundColor: 'var(--color-primary, #BE1727)' }} />
+            <div className="p-6 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <AlertCircle className="w-6 h-6" />
             </div>
@@ -516,6 +522,7 @@ export const IonSkillsPage: React.FC = () => {
               >
                 {deleteMutation.isPending ? 'Deleting...' : 'Confirm Delete'}
               </button>
+            </div>
             </div>
           </div>
         </div>
