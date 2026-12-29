@@ -30,13 +30,36 @@ const RAG_COLORS: Record<string, string> = {
 export const TrainingOverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentCompany } = useCompany();
-  const { data, isLoading, isError, refetch } = useTrainingOverview();
+  const { data, isLoading, isError, error, refetch } = useTrainingOverview();
 
   if (isError) {
+    const errAny = error as any;
+    const status = errAny?.response?.status as number | undefined;
+    const serverDetail = errAny?.response?.data?.detail as string | undefined;
+
+    let errorTitle = 'Training Overview Unavailable';
+    let errorMessage = serverDetail || 'Unable to load training metrics. Please try again.';
+
+    if (!errAny?.response) {
+      errorTitle = 'Network Error';
+      errorMessage = 'Unable to reach the server. Check your connection and try again.';
+    } else if (status === 401) {
+      errorTitle = 'Authentication Required';
+      errorMessage = 'Your session has expired or is invalid. Please sign in again.';
+    } else if (status === 403) {
+      errorTitle = 'Access Denied';
+      errorMessage =
+        serverDetail || 'Your account does not have permission to view management training metrics.';
+    } else if (status && status >= 500) {
+      errorTitle = 'Server Error (HTTP ' + status + ')';
+      errorMessage =
+        serverDetail || 'The server encountered an internal error while loading training metrics.';
+    }
+
     return (
       <ErrorState
-        title="Training Overview Unavailable"
-        message="Unable to load training metrics. Ensure your role has management training access."
+        title={errorTitle}
+        message={errorMessage}
         onRetry={() => refetch()}
       />
     );
