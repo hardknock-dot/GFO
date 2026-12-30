@@ -145,7 +145,7 @@ export const DashboardPage: React.FC = () => {
             title="Total Engineers"
             value={kpi.total_engineers}
             change={`${kpi.total_engineers} Certified`}
-            subtitle={`${currentCompany.code} certified personnel`}
+            subtitle="Engineers"
             icon={<Users className="w-5 h-5" />}
             variant="cream"
             onClick={() => navigate('/engineers')}
@@ -158,7 +158,7 @@ export const DashboardPage: React.FC = () => {
             subtitle="On customer Fab sites"
             icon={<CheckCircle2 className="w-5 h-5" />}
             variant="ice"
-            onClick={() => navigate('/engineers')}
+            onClick={() => navigate('/schedule?status=Ongoing')}
           />
           <StatCard
             title="Upcoming Travel (Next 2 Months)"

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSchedule, useCreateSchedule, useUpdateSchedule, useDeleteSchedule } from '../hooks/useSchedule';
 import {
   useMissedSchedules,
@@ -56,8 +56,17 @@ export const SchedulePage: React.FC = () => {
   const isEngineerUser = user?.role === 'Field Engineer' || user?.role === 'Engineer';
   const companyId = currentCompany.id === 'all-data' ? undefined : (currentCompany.company_id || currentCompany.id);
 
+  const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'All');
+
+  useEffect(() => {
+    const paramStatus = searchParams.get('status');
+    if (paramStatus) {
+      setStatusFilter(paramStatus);
+      setPage(1);
+    }
+  }, [searchParams]);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);

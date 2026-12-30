@@ -36,7 +36,7 @@ def is_smtp_configured() -> bool:
 def _is_pto_schedule(s: Schedule) -> bool:
     stype = (s.support_type or "").strip().lower()
     remarks = (s.remarks or "").strip().lower()
-    return any(k in stype for k in ("pto", "loa", "leave", "time off")) or "pto" in remarks
+    return any(k in stype for k in ("pto", "loa", "leave", "time off")) or "pto" in remarks or "loa" in remarks
 
 
 def get_upcoming_deployments(

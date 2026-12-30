@@ -91,14 +91,23 @@ def get_dashboard_metrics(
 
     # 3. KPI Computations
     total_engineers = len(engineers)
-    
-    # Active schedule engineer IDs
+
+    def is_pto_schedule(s) -> bool:
+        stype = (s.support_type or '').strip().lower()
+        remarks = (s.remarks or '').strip().lower()
+        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks or 'loa' in remarks
+
+    # Active non-PTO / non-LOA / non-cancelled deployment engineer IDs
     active_sched_eng_ids = set()
     for s in schedules:
-        if s.start_date <= today and (s.end_date is None or s.end_date >= today):
+        if (s.schedule_status or '').strip().lower() == 'cancelled':
+            continue
+        if is_pto_schedule(s):
+            continue
+        if s.start_date is not None and s.start_date <= today and (s.end_date is None or s.end_date >= today):
             active_sched_eng_ids.add(s.engineer_id)
 
-    deployed_engineers = sum(1 for e in engineers if e.status == 'Deployed' or e.engineer_id in active_sched_eng_ids)
+    deployed_engineers = sum(1 for e in engineers if e.engineer_id in active_sched_eng_ids)
     utilization_rate = round((deployed_engineers / total_engineers * 100), 1) if total_engineers > 0 else 0.0
 
     from app.services.company_settings_service import get_or_create_company_settings
@@ -109,11 +118,6 @@ def get_dashboard_metrics(
     elif target_cids and len(target_cids) == 1:
         cs = get_or_create_company_settings(db, target_cids[0])
         visa_days = cs.visa_expiration_days
-
-    def is_pto_schedule(s) -> bool:
-        stype = (s.support_type or '').strip().lower()
-        remarks = (s.remarks or '').strip().lower()
-        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
 
     # Upcoming Travel: connect directly to schedules starting within the next 2 months (60 days), excluding PTO & Cancelled
     two_months_ahead = today + timedelta(days=60)
@@ -138,11 +142,14 @@ def get_dashboard_metrics(
     ignored_fab_values = {'', 'n/a', 'na', 'none', '-', 'tbd', 'unknown', 'null'}
 
     for s in schedules:
+        if (s.schedule_status or '').strip().lower() == 'cancelled':
+            continue
         if is_pto_schedule(s):
             continue
         is_active = (
-            s.schedule_status in ('Active Assignment', 'Active')
-            or (s.start_date <= today and (s.end_date is None or s.end_date >= today))
+            s.start_date is not None
+            and s.start_date <= today
+            and (s.end_date is None or s.end_date >= today)
         )
         if not is_active:
             continue
