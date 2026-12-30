@@ -33,7 +33,6 @@ import {
   Trash2,
   CalendarX,
   MessageSquare,
-  Info,
   Star,
   UserCheck,
   ShieldCheck,
@@ -44,7 +43,7 @@ import { notifyScheduleCommentAdded } from '../utils/notifications';
 import { AddPerformanceModal } from '../components/common/AddPerformanceModal';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { FindEngineerMatchDrawer } from '../components/engineers/FindEngineerMatchDrawer';
-import { getScheduleReadiness, getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
+import { getShiftTypeLabel, SCHEDULE_SHIFT_TYPES } from '../services/schedule';
 import type { ScheduleReadinessData } from '../services/schedule';
 
 
@@ -89,24 +88,8 @@ export const SchedulePage: React.FC = () => {
   // Schedule Readiness & Mobility Inspection State
   const [readinessModalSchedule, setReadinessModalSchedule] = useState<Schedule | null>(null);
   const [readinessDetails, setReadinessDetails] = useState<ScheduleReadinessData | null>(null);
-  const [isLoadingReadiness, setIsLoadingReadiness] = useState(false);
+  const [isLoadingReadiness] = useState(false);
   const [readinessError, setReadinessError] = useState<string | null>(null);
-
-  const handleOpenReadinessModal = async (s: Schedule) => {
-    setReadinessModalSchedule(s);
-    setIsLoadingReadiness(true);
-    setReadinessDetails(null);
-    setReadinessError(null);
-    try {
-      const data = await getScheduleReadiness(s.id);
-      setReadinessDetails(data);
-    } catch (e) {
-      console.error('Failed to fetch schedule readiness:', e);
-      setReadinessError('Operational readiness could not be evaluated. Please try again.');
-    } finally {
-      setIsLoadingReadiness(false);
-    }
-  };
 
   // Mutations
   const createScheduleMutation = useCreateSchedule();
@@ -588,72 +571,6 @@ export const SchedulePage: React.FC = () => {
       },
     },
     {
-      key: 'readiness',
-      header: 'Operational Readiness',
-      render: (s) => {
-        const eng = engineersList.find((e) => e.id === s.engineerId);
-        const isTraining = eng?.status === 'Training' || eng?.ready_for_primary_role === false;
-
-        const engLeaves = leavesRes?.data?.filter((l) => l.engineerId === s.engineerId) || [];
-        const ptoOverlap = engLeaves.find((l) => {
-          if (!l.requestedDate || !s.startDate) return false;
-          return l.requestedDate >= s.startDate && (!s.endDate || l.requestedDate <= s.endDate);
-        });
-
-        const engVisas = visaRes?.data?.filter((v) => v.engineerId === s.engineerId) || [];
-        const hasVisa = engVisas.some(
-          (v) => (v.country || '').toLowerCase() === (s.country || '').toLowerCase() && v.status !== 'Expired'
-        );
-        const requiresVisa = Boolean(s.country && s.country.trim().toLowerCase() !== (eng?.country || '').trim().toLowerCase());
-
-        const isFullyCleared = !isTraining && (!requiresVisa || hasVisa) && !ptoOverlap;
-
-        return (
-          <div
-            className="flex flex-col gap-1 cursor-pointer group"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleOpenReadinessModal(s);
-            }}
-            title="Click to inspect full readiness & mobility report"
-          >
-            {isFullyCleared ? (
-              <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 group-hover:ring-2 group-hover:ring-emerald-400/40 transition-all">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                <span>Full Clearance</span>
-              </span>
-            ) : (
-              <div className="flex flex-wrap gap-1">
-                {isTraining && (
-                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                    <AlertTriangle className="w-3 h-3 text-amber-600" />
-                    <span>In Training</span>
-                  </span>
-                )}
-                {requiresVisa && !hasVisa && (
-                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
-                    <AlertCircle className="w-3 h-3 text-rose-600" />
-                    <span>No Visa</span>
-                  </span>
-                )}
-                {ptoOverlap && (
-                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
-                    <Info className="w-3 h-3 text-sky-600" />
-                    <span>PTO Conflict</span>
-                  </span>
-                )}
-                {requiresVisa && hasVisa && !isTraining && (
-                  <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span>Visa Ready</span>
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       key: 'missedCount',
       header: 'Missed Log',
       render: (s) => {
@@ -1008,8 +925,8 @@ export const SchedulePage: React.FC = () => {
                     <span>Pre-Deployment Readiness Check</span>
                   </span>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${!isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
                     }`}>
                     {!isEngTraining && (!needsVisa || hasCountryVisa) && !ptoConflict ? 'Ready for Deployment' : 'Action / Review Required'}
                   </span>
@@ -1360,8 +1277,8 @@ export const SchedulePage: React.FC = () => {
             <>
               {/* Overall Status Banner */}
               <div className={`p-4 rounded-xl border flex items-center justify-between ${readinessDetails?.is_ready
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
                 }`}>
                 <div className="flex items-center space-x-3">
                   <ShieldCheck className={`w-6 h-6 ${readinessDetails?.is_ready ? 'text-emerald-600' : 'text-amber-600'}`} />
@@ -1377,8 +1294,8 @@ export const SchedulePage: React.FC = () => {
                   </div>
                 </div>
                 <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${readinessDetails?.is_ready
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-800'
                   }`}>
                   {readinessDetails?.is_ready ? 'CLEARED' : 'NEEDS ATTENTION'}
                 </span>

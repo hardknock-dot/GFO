@@ -34,7 +34,7 @@ import { Dropdown } from '../components/forms/Dropdown';
 import { DatePicker } from '../components/forms/DatePicker';
 import { Modal } from '../components/forms/Modal';
 import { SearchableDropdown } from '../components/forms/SearchableDropdown';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
+import { PageDetailSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 import { ScheduleCommentsCard } from '../components/schedule/ScheduleCommentsCard';
 import { useAuth } from '../context/AuthContext';
@@ -584,7 +584,7 @@ export const EngineerProfilePage: React.FC = () => {
     return () => { active = false; };
   }, [isVishay, scheduleFormData.siteId]);
 
-  if (isLoading) return <CardSkeleton />;
+  if (isLoading) return <PageDetailSkeleton />;
   if (isError || !engineer) return <ErrorState onRetry={refetch} message="Engineer profile could not be retrieved." />;
 
   // Skill logic functions

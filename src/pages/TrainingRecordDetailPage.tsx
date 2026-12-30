@@ -24,13 +24,12 @@ import {
   useTrainingMutations,
   useTrainingRecord,
   useTrainingRecordActivity,
-  useTrainingTrainers,
 } from '../hooks/useTraining';
-import type { TrainingAssessment, TrainingSession, TrainingStage, TrainingStatus } from '../services/training';
+import type { TrainingAssessment, TrainingSession, TrainingStatus } from '../services/training';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Modal } from '../components/forms/Modal';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
+import { CardSkeleton, PageDetailSkeleton } from '../components/common/LoadingSkeleton';
 import {
   AssessmentStatusBadge,
   RagBadge,
@@ -51,12 +50,10 @@ export const TrainingRecordDetailPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
-  const [stageFilter, setStageFilter] = useState<'ALL' | TrainingStage>('ALL');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const { data: record, isLoading, isError } = useTrainingRecord(id || '');
-  const { data: trainers = [] } = useTrainingTrainers(record?.company_id);
   const { data: engineerSummary, isLoading: loadingAssessments } = useEngineerTrainingSummary(
     record?.engineer_id,
     Boolean(record?.engineer_id),
@@ -70,9 +67,8 @@ export const TrainingRecordDetailPage: React.FC = () => {
 
   // Add Session form state
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [sessionStage, setSessionStage] = useState<TrainingStage>('PRE_LAPTOP');
   const [sessionTopic, setSessionTopic] = useState('');
-  const [sessionTrainerId, setSessionTrainerId] = useState('');
+  const [sessionTrainerName, setSessionTrainerName] = useState('');
   const [sessionDuration, setSessionDuration] = useState('');
   const [sessionRemarks, setSessionRemarks] = useState('');
 
@@ -87,19 +83,14 @@ export const TrainingRecordDetailPage: React.FC = () => {
   // Edit Session Modal state
   const [editingSession, setEditingSession] = useState<TrainingSession | null>(null);
   const [esDate, setEsDate] = useState('');
-  const [esStage, setEsStage] = useState<TrainingStage>('PRE_LAPTOP');
   const [esTopic, setEsTopic] = useState('');
-  const [esTrainerId, setEsTrainerId] = useState('');
+  const [esTrainerName, setEsTrainerName] = useState('');
   const [esDuration, setEsDuration] = useState('');
   const [esRemarks, setEsRemarks] = useState('');
 
   const sessions = record?.sessions || [];
   const preCount = useMemo(() => sessions.filter((s) => s.training_stage === 'PRE_LAPTOP').length, [sessions]);
   const postCount = useMemo(() => sessions.filter((s) => s.training_stage === 'POST_LAPTOP').length, [sessions]);
-  const filteredSessions = useMemo(
-    () => (stageFilter === 'ALL' ? sessions : sessions.filter((s) => s.training_stage === stageFilter)),
-    [sessions, stageFilter],
-  );
 
   // All independent assessments for this engineer (newest first)
   const assessments = engineerSummary?.assessments || [];
@@ -163,17 +154,17 @@ export const TrainingRecordDetailPage: React.FC = () => {
         recordId: id,
         data: {
           session_date: sessionDate,
-          training_stage: sessionStage,
           topic: sessionTopic.trim(),
-          trainer_user_id: sessionTrainerId || record?.trainer_user_id || undefined,
+          trainer_name: sessionTrainerName.trim() || record?.trainer_name || undefined,
           duration: sessionDuration.trim() || undefined,
           remarks: sessionRemarks.trim() || undefined,
         },
       });
       setSessionTopic('');
+      setSessionTrainerName('');
       setSessionDuration('');
       setSessionRemarks('');
-      setSuccess(`${sessionStage} training session added.`);
+      setSuccess('Training session added.');
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'Failed to add training session.');
     }
@@ -182,9 +173,8 @@ export const TrainingRecordDetailPage: React.FC = () => {
   const openEditSession = (s: TrainingSession) => {
     setEditingSession(s);
     setEsDate(s.session_date);
-    setEsStage(s.training_stage);
     setEsTopic(s.topic);
-    setEsTrainerId(s.trainer_user_id || '');
+    setEsTrainerName(s.trainer_name || '');
     setEsDuration(s.duration || '');
     setEsRemarks(s.remarks || '');
   };
@@ -199,9 +189,8 @@ export const TrainingRecordDetailPage: React.FC = () => {
         sessionId: editingSession.id,
         data: {
           session_date: esDate,
-          training_stage: esStage,
           topic: esTopic.trim(),
-          trainer_user_id: esTrainerId || undefined,
+          trainer_name: esTrainerName.trim() || null,
           duration: esDuration.trim() || undefined,
           remarks: esRemarks.trim() || undefined,
         },
@@ -213,7 +202,7 @@ export const TrainingRecordDetailPage: React.FC = () => {
     }
   };
 
-  if (isLoading) return <CardSkeleton />;
+  if (isLoading) return <PageDetailSkeleton />;
 
   if (isError || !record) {
     return (
@@ -459,7 +448,7 @@ export const TrainingRecordDetailPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-[#27343A]">Add Training Session</h3>
                 <p className="text-[11px] text-[#737D83]">
-                  Log unlimited PRE_LAPTOP and POST_LAPTOP sessions for this engineer.
+                  Log unlimited training sessions for this engineer.
                 </p>
               </div>
             </div>
@@ -475,18 +464,7 @@ export const TrainingRecordDetailPage: React.FC = () => {
                   className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)] bg-white"
                 />
               </div>
-              <div>
-                <label className="block font-medium text-[#27343A] mb-1">Training Stage *</label>
-                <select
-                  value={sessionStage}
-                  onChange={(e) => setSessionStage(e.target.value as TrainingStage)}
-                  className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)] bg-white"
-                >
-                  <option value="PRE_LAPTOP">PRE_LAPTOP</option>
-                  <option value="POST_LAPTOP">POST_LAPTOP</option>
-                </select>
-              </div>
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-3">
                 <label className="block font-medium text-[#27343A] mb-1">Training Topic *</label>
                 <input
                   type="text"
@@ -508,19 +486,15 @@ export const TrainingRecordDetailPage: React.FC = () => {
                 />
               </div>
               <div className="md:col-span-1 lg:col-span-2">
-                <label className="block font-medium text-[#27343A] mb-1">Trainer</label>
-                <select
-                  value={sessionTrainerId}
-                  onChange={(e) => setSessionTrainerId(e.target.value)}
+                <label className="block font-medium text-[#27343A] mb-1">Trainer Name</label>
+                <input
+                  type="text"
+                  value={sessionTrainerName}
+                  onChange={(e) => setSessionTrainerName(e.target.value)}
+                  placeholder={record.trainer_name ? `Default: ${record.trainer_name}` : 'Enter trainer name'}
+                  maxLength={150}
                   className="w-full h-9 px-2.5 rounded-lg border border-[var(--color-border)] bg-white"
-                >
-                  <option value="">Default ({record.trainer_name || 'Current user'})</option>
-                  {trainers.map((t) => (
-                    <option key={t.user_id} value={t.user_id}>
-                      {t.full_name} ({t.role})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <div className="md:col-span-1 lg:col-span-2">
                 <label className="block font-medium text-[#27343A] mb-1">Remarks</label>
@@ -544,37 +518,21 @@ export const TrainingRecordDetailPage: React.FC = () => {
           <div className="p-5 bg-white border border-[var(--color-border)] rounded-xl shadow-[var(--shadow-card)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[#27343A]">
-                Logged Sessions ({filteredSessions.length})
+                Logged Sessions ({sessions.length})
               </h3>
-              <div className="inline-flex rounded-lg border border-[var(--color-border)] p-0.5 bg-[#F8F9FA] text-[11px]">
-                {(['ALL', 'PRE_LAPTOP', 'POST_LAPTOP'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStageFilter(st)}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                      stageFilter === st
-                        ? 'bg-white text-[#27343A] shadow-sm'
-                        : 'text-[#737D83] hover:text-[#27343A]'
-                    }`}
-                  >
-                    {st === 'ALL' ? `All (${sessions.length})` : st === 'PRE_LAPTOP' ? `PRE_LAPTOP (${preCount})` : `POST_LAPTOP (${postCount})`}
-                  </button>
-                ))}
-              </div>
             </div>
 
-            {filteredSessions.length === 0 ? (
+            {sessions.length === 0 ? (
               <div className="py-8 text-center rounded-lg border border-dashed border-[var(--color-border)] bg-[#F8F9FA]">
                 <Layers className="w-6 h-6 text-[#8FAABD] mx-auto mb-2" />
                 <p className="text-xs font-medium text-[#27343A]">No training sessions logged yet</p>
                 <p className="text-[11px] text-[#737D83] mt-0.5">
-                  Use the form above to record PRE_LAPTOP or POST_LAPTOP sessions.
+                  Use the form above to record training sessions.
                 </p>
               </div>
             ) : (
               <div className="space-y-2.5">
-                {filteredSessions.map((s) => (
+                {sessions.map((s) => (
                   <div
                     key={s.id}
                     className="p-3.5 rounded-lg border border-[var(--color-border)] bg-[#F8F9FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
@@ -582,15 +540,6 @@ export const TrainingRecordDetailPage: React.FC = () => {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-[#27343A]">{s.topic}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                            s.training_stage === 'PRE_LAPTOP'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-sky-50 text-sky-700 border-sky-200'
-                          }`}
-                        >
-                          {s.training_stage}
-                        </span>
                       </div>
                       {s.remarks && <p className="text-[#737D83]">{s.remarks}</p>}
                     </div>
@@ -851,28 +800,15 @@ export const TrainingRecordDetailPage: React.FC = () => {
         title="Edit Training Session"
       >
         <form onSubmit={handleSaveSessionEdit} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-medium text-[#27343A] mb-1">Session Date *</label>
-              <input
-                type="date"
-                required
-                value={esDate}
-                onChange={(e) => setEsDate(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)]"
-              />
-            </div>
-            <div>
-              <label className="block font-medium text-[#27343A] mb-1">Training Stage *</label>
-              <select
-                value={esStage}
-                onChange={(e) => setEsStage(e.target.value as TrainingStage)}
-                className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white"
-              >
-                <option value="PRE_LAPTOP">PRE_LAPTOP</option>
-                <option value="POST_LAPTOP">POST_LAPTOP</option>
-              </select>
-            </div>
+          <div>
+            <label className="block font-medium text-[#27343A] mb-1">Session Date *</label>
+            <input
+              type="date"
+              required
+              value={esDate}
+              onChange={(e) => setEsDate(e.target.value)}
+              className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)]"
+            />
           </div>
           <div>
             <label className="block font-medium text-[#27343A] mb-1">Topic *</label>
@@ -886,19 +822,15 @@ export const TrainingRecordDetailPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-[#27343A] mb-1">Trainer</label>
-              <select
-                value={esTrainerId}
-                onChange={(e) => setEsTrainerId(e.target.value)}
+              <label className="block font-medium text-[#27343A] mb-1">Trainer Name</label>
+              <input
+                type="text"
+                value={esTrainerName}
+                onChange={(e) => setEsTrainerName(e.target.value)}
+                placeholder="Enter trainer name"
+                maxLength={150}
                 className="w-full h-9 px-3 rounded-lg border border-[var(--color-border)] bg-white"
-              >
-                <option value="">Keep current</option>
-                {trainers.map((t) => (
-                  <option key={t.user_id} value={t.user_id}>
-                    {t.full_name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div>
               <label className="block font-medium text-[#27343A] mb-1">Duration</label>

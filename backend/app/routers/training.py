@@ -28,6 +28,7 @@ from app.schemas.training import (
     TrainingOverviewResponse,
     TrainingProgramResponse,
     TrainingActivityItem,
+    TrainingRecordBulkCreate,
     TrainingRecordCompleteRequest,
     TrainingRecordCreate,
     TrainingRecordResponse,
@@ -169,6 +170,29 @@ def create_training_record(
     enforce_company_isolation(db, current_user, eng.company_id)
     rec = training_service.create_training_record(db, data, current_user)
     return training_service.serialize_record(db, rec)
+
+
+@router.post("/records/bulk", response_model=List[TrainingRecordResponse], status_code=status.HTTP_201_CREATED)
+def create_training_records_bulk(
+    data: TrainingRecordBulkCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    training_service.enforce_trainer_or_management_write(current_user)
+    unique_ids = list(dict.fromkeys(data.engineer_ids))
+    if not unique_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Select at least one engineer.")
+
+    engineers: List[Engineer] = []
+    for eid in unique_ids:
+        eng = db.get(Engineer, eid)
+        if not eng:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Engineer {eid} not found.")
+        enforce_company_isolation(db, current_user, eng.company_id)
+        engineers.append(eng)
+
+    records = training_service.create_training_records_bulk(db, engineers, data, current_user)
+    return [training_service.serialize_record(db, r) for r in records]
 
 
 @router.get("/records/{record_id}", response_model=TrainingRecordResponse)

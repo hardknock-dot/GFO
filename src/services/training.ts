@@ -187,6 +187,18 @@ export const createTrainingRecord = async (data: Partial<TrainingRecord>): Promi
   return res.data;
 };
 
+export const createTrainingRecordsBulk = async (data: {
+  engineer_ids: string[];
+  program_name?: string;
+  trainer_name?: string;
+  training_status?: TrainingStatus;
+  start_date?: string;
+  remarks?: string;
+}): Promise<TrainingRecord[]> => {
+  const res = await api.post<TrainingRecord[]>('/training/records/bulk', data);
+  return res.data;
+};
+
 export const updateTrainingRecord = async (id: string, data: Partial<TrainingRecord>): Promise<TrainingRecord> => {
   const res = await api.put<TrainingRecord>(`/training/records/${id}`, data);
   return res.data;

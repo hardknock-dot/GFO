@@ -22,7 +22,7 @@ import { getShiftTypeLabel } from '../services/schedule';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Modal } from '../components/forms/Modal';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
+import { CardSkeleton, PageDetailSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 
 export const ScheduleDetailPage: React.FC = () => {
@@ -84,14 +84,7 @@ export const ScheduleDetailPage: React.FC = () => {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <CardSkeleton />
-        <CardSkeleton />
-      </div>
-    );
-  }
+  if (isLoading) return <PageDetailSkeleton />;
 
   if (isError || !schedule) {
     return (

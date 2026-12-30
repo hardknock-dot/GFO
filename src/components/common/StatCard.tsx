@@ -8,7 +8,7 @@ export interface StatCardProps {
   change?: string;
   changeType?: 'positive' | 'negative' | 'neutral';
   icon: React.ReactNode;
-  variant?: 'default' | 'ice' | 'sand' | 'orange' | 'cream';
+  variant?: 'default' | 'ice' | 'sand' | 'orange' | 'cream' | 'green' | 'amber' | 'red';
   onClick?: () => void;
 }
 
@@ -41,6 +41,21 @@ export const StatCard: React.FC<StatCardProps> = ({
       bg: 'bg-[var(--color-stat-4-bg)]',
       textColor: 'text-[var(--color-stat-4-text)]',
       border: 'border-transparent',
+    },
+    green: {
+      bg: 'bg-emerald-50',
+      textColor: 'text-emerald-900',
+      border: 'border-emerald-200',
+    },
+    amber: {
+      bg: 'bg-amber-50',
+      textColor: 'text-amber-900',
+      border: 'border-amber-200',
+    },
+    red: {
+      bg: 'bg-red-50',
+      textColor: 'text-red-900',
+      border: 'border-red-200',
     },
     default: {
       bg: 'bg-[var(--color-card)]',

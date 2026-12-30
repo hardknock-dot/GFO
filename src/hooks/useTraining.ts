@@ -6,6 +6,7 @@ import {
   completeTrainingRecord,
   createTrainingAssessment,
   createTrainingRecord,
+  createTrainingRecordsBulk,
   deleteTrainingAssessment,
   deleteTrainingRecord,
   getEngineerTrainingSummary,
@@ -122,6 +123,7 @@ export const useTrainingMutations = () => {
 
   return {
     createRecord: useMutation({ mutationFn: createTrainingRecord, onSuccess: invalidateAll }),
+    createRecordsBulk: useMutation({ mutationFn: createTrainingRecordsBulk, onSuccess: invalidateAll }),
     updateRecord: useMutation({
       mutationFn: ({ id, data }: { id: string; data: any }) => updateTrainingRecord(id, data),
       onSuccess: invalidateAll,

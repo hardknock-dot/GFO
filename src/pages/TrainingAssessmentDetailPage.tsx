@@ -6,7 +6,7 @@ import { useTrainingAssessment, useTrainingMutations, useTrainingRecord } from '
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Modal } from '../components/forms/Modal';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
+import { PageDetailSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
 import { AssessmentStatusBadge, RagBadge, TrainingStatusBadge } from '../components/training/TrainingBadges';
 
@@ -25,7 +25,7 @@ export const TrainingAssessmentDetailPage: React.FC = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (isLoading) return <CardSkeleton />;
+  if (isLoading) return <PageDetailSkeleton />;
   if (isError || !a) {
     return <ErrorState title="Assessment Not Found" message="Unable to load assessment details." onRetry={() => refetch()} />;
   }

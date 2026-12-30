@@ -139,6 +139,7 @@ class TrainingSession(Base):
         ForeignKey("users.user_id", ondelete="SET NULL"),
         nullable=True,
     )
+    trainer_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     duration: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     remarks: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

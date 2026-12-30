@@ -67,9 +67,10 @@ class TrainingActivityItem(BaseModel):
 # --- Training Sessions ---
 class TrainingSessionCreate(BaseModel):
     session_date: date
-    training_stage: str
+    training_stage: str = "PRE_LAPTOP"
     topic: str = Field(..., min_length=1, max_length=255)
     trainer_user_id: Optional[UUID] = None
+    trainer_name: Optional[str] = Field(None, max_length=150)
     duration: Optional[str] = Field(None, max_length=50)
     remarks: Optional[str] = None
 
@@ -87,6 +88,7 @@ class TrainingSessionUpdate(BaseModel):
     training_stage: Optional[str] = None
     topic: Optional[str] = Field(None, min_length=1, max_length=255)
     trainer_user_id: Optional[UUID] = None
+    trainer_name: Optional[str] = Field(None, max_length=150)
     duration: Optional[str] = Field(None, max_length=50)
     remarks: Optional[str] = None
 
@@ -119,6 +121,7 @@ class TrainingSessionResponse(BaseModel):
 class TrainingRecordCreate(BaseModel):
     engineer_id: UUID
     training_program_id: Optional[UUID] = None
+    program_name: Optional[str] = Field(None, max_length=150)
     trainer_user_id: Optional[UUID] = None
     trainer_name: Optional[str] = Field(None, max_length=150)
     training_status: str = "NOT_STARTED"
@@ -136,8 +139,28 @@ class TrainingRecordCreate(BaseModel):
         return val
 
 
+class TrainingRecordBulkCreate(BaseModel):
+    engineer_ids: List[UUID] = Field(..., min_length=1)
+    training_program_id: Optional[UUID] = None
+    program_name: Optional[str] = Field(None, max_length=150)
+    trainer_user_id: Optional[UUID] = None
+    trainer_name: Optional[str] = Field(None, max_length=150)
+    training_status: str = "NOT_STARTED"
+    start_date: Optional[date] = None
+    remarks: Optional[str] = None
+
+    @field_validator("training_status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        val = v.strip().upper()
+        if val not in TRAINING_STATUSES:
+            raise ValueError(f"training_status must be one of {TRAINING_STATUSES}")
+        return val
+
+
 class TrainingRecordUpdate(BaseModel):
     training_program_id: Optional[UUID] = None
+    program_name: Optional[str] = Field(None, max_length=150)
     trainer_user_id: Optional[UUID] = None
     trainer_name: Optional[str] = Field(None, max_length=150)
     training_status: Optional[str] = None

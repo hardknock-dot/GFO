@@ -241,11 +241,17 @@ export const ActiveFabsPage: React.FC = () => {
               className="divide-y"
             >
               {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs" style={{ color: 'var(--color-text-secondary, #737D83)' }}>
-                    Loading distinct fabs...
-                  </td>
-                </tr>
+                Array.from({ length: 6 }).map((_, rIdx) => (
+                  <tr key={`fab-skel-${rIdx}`} className="animate-pulse">
+                    <td className="py-3 px-4"><div className="h-4 w-36 bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                    <td className="py-3 px-4"><div className="h-4 w-28 bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                    <td className="py-3 px-4"><div className="h-5 w-16 bg-slate-200/80 dark:bg-slate-800 rounded-full" /></td>
+                    <td className="py-3 px-4 text-right"><div className="h-4 w-10 ml-auto bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                    <td className="py-3 px-4 text-right"><div className="h-4 w-10 ml-auto bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                    <td className="py-3 px-4 text-right"><div className="h-4 w-10 ml-auto bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                    <td className="py-3 px-4 text-right"><div className="h-4 w-10 ml-auto bg-slate-200/80 dark:bg-slate-800 rounded" /></td>
+                  </tr>
+                ))
               ) : filteredFabs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center">

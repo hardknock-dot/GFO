@@ -99,9 +99,9 @@ export const TrainingOverviewPage: React.FC = () => {
           <StatCard title="Training Completed" value={data?.training_completed ?? 0} subtitle="Completed records" icon={<CheckCircle2 className="w-4 h-4" />} variant="sand" />
           <StatCard title="Awaiting Review" value={data?.assessments_awaiting_review ?? 0} change={`${data?.assessments_draft ?? 0} Drafts`} subtitle="Submitted assessments" icon={<ClipboardCheck className="w-4 h-4" />} variant="orange" onClick={() => navigate('/training/assessments?status=SUBMITTED')} />
           <StatCard title="Avg Approved Score" value={data?.average_approved_score != null ? `${data.average_approved_score}/70` : '—'} subtitle="Latest approved per engineer" icon={<TrendingUp className="w-4 h-4" />} variant="default" />
-          <StatCard title="Green Engineers" value={data?.green_engineers ?? 0} subtitle="Score 62–70 (Approved)" icon={<CheckCircle2 className="w-4 h-4" />} variant="ice" onClick={() => navigate('/training/assessments?rag=GREEN')} />
-          <StatCard title="Amber Engineers" value={data?.amber_engineers ?? 0} subtitle="Score 55–61 (Approved)" icon={<AlertTriangle className="w-4 h-4" />} variant="sand" onClick={() => navigate('/training/assessments?rag=AMBER')} />
-          <StatCard title="Red Engineers" value={data?.red_engineers ?? 0} subtitle="Score 0–54 (Approved)" icon={<AlertTriangle className="w-4 h-4" />} variant="orange" onClick={() => navigate('/training/assessments?rag=RED')} />
+          <StatCard title="Green Engineers" value={data?.green_engineers ?? 0} subtitle="Score 62–70 (Approved)" icon={<CheckCircle2 className="w-4 h-4" />} variant="green" onClick={() => navigate('/training/assessments?rag=GREEN')} />
+          <StatCard title="Amber Engineers" value={data?.amber_engineers ?? 0} subtitle="Score 55–61 (Approved)" icon={<AlertTriangle className="w-4 h-4" />} variant="amber" onClick={() => navigate('/training/assessments?rag=AMBER')} />
+          <StatCard title="Red Engineers" value={data?.red_engineers ?? 0} subtitle="Score 0–54 (Approved)" icon={<AlertTriangle className="w-4 h-4" />} variant="red" onClick={() => navigate('/training/assessments?rag=RED')} />
         </div>
       )}
 

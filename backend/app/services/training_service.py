@@ -29,6 +29,7 @@ from app.schemas.training import (
     AssessmentScoreInput,
     TrainingAssessmentCreate,
     TrainingAssessmentUpdate,
+    TrainingRecordBulkCreate,
     TrainingRecordCompleteRequest,
     TrainingRecordCreate,
     TrainingRecordUpdate,
@@ -180,11 +181,35 @@ def serialize_session(s: TrainingSession, users: Dict[UUID, str]) -> Dict[str, A
         "training_stage": s.training_stage,
         "topic": s.topic,
         "trainer_user_id": s.trainer_user_id,
-        "trainer_name": users.get(s.trainer_user_id) if s.trainer_user_id else None,
+        "trainer_name": s.trainer_name or (users.get(s.trainer_user_id) if s.trainer_user_id else None),
         "duration": s.duration,
         "remarks": s.remarks,
         "created_at": s.created_at,
     }
+
+
+def _compute_training_status(
+    start_date: Optional[date],
+    has_assessment: bool,
+    stored_status: Optional[str] = None,
+) -> str:
+    """
+    Auto-derive training_status from start_date and assessment state:
+      - Manual ON_HOLD is preserved
+      - Once assessed (or explicitly COMPLETED) -> COMPLETED
+      - No start_date -> NOT_STARTED
+      - start_date > today -> SCHEDULED
+      - start_date <= today -> IN_PROGRESS
+    """
+    if stored_status == "ON_HOLD":
+        return "ON_HOLD"
+    if has_assessment or stored_status == "COMPLETED":
+        return "COMPLETED"
+    if start_date is None:
+        return "NOT_STARTED"
+    if start_date > date.today():
+        return "SCHEDULED"
+    return "IN_PROGRESS"
 
 
 def serialize_record(db: Session, r: EngineerTrainingRecord, include_sessions: bool = True) -> Dict[str, Any]:
@@ -192,6 +217,12 @@ def serialize_record(db: Session, r: EngineerTrainingRecord, include_sessions: b
     comp = db.get(Company, r.company_id)
     prog = db.get(TrainingProgram, r.training_program_id) if r.training_program_id else None
     sessions = list(r.sessions or [])
+    has_assessment = bool(r.assessments)
+    effective_status = _compute_training_status(
+        start_date=r.start_date,
+        has_assessment=has_assessment,
+        stored_status=r.training_status,
+    )
     uids = {r.trainer_user_id} | {s.trainer_user_id for s in sessions}
     users = _user_map(db, uids)
 
@@ -207,7 +238,7 @@ def serialize_record(db: Session, r: EngineerTrainingRecord, include_sessions: b
         "program_name": prog.name if prog else "Shift Training",
         "trainer_user_id": r.trainer_user_id,
         "trainer_name": r.trainer_name or (users.get(r.trainer_user_id) if r.trainer_user_id else None),
-        "training_status": r.training_status,
+        "training_status": effective_status,
         "start_date": r.start_date,
         "completion_date": r.completion_date,
         "laptop_issue_date": r.laptop_issue_date,
@@ -510,6 +541,39 @@ def get_training_record_activity(
     return events
 
 
+def _resolve_or_create_program(
+    db: Session,
+    company_id: UUID,
+    program_name: Optional[str],
+    fallback_program_id: Optional[UUID] = None,
+) -> Optional[UUID]:
+    clean = (program_name or "").strip()
+    if not clean:
+        return fallback_program_id
+    existing = db.scalars(
+        select(TrainingProgram).where(
+            func.lower(TrainingProgram.name) == clean.lower(),
+            or_(
+                TrainingProgram.company_id == company_id,
+                TrainingProgram.company_id.is_(None),
+            ),
+        )
+    ).first()
+    if existing:
+        return existing.id
+    prog = TrainingProgram(
+        id=uuid.uuid4(),
+        company_id=company_id,
+        name=clean,
+        is_active=True,
+        created_at=datetime.utcnow(),
+        updated_at=datetime.utcnow(),
+    )
+    db.add(prog)
+    db.flush()
+    return prog.id
+
+
 # --- Training Records ---
 def create_training_record(
     db: Session,
@@ -520,15 +584,27 @@ def create_training_record(
     if not eng:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Engineer not found.")
 
+    resolved_program_id = _resolve_or_create_program(
+        db=db,
+        company_id=eng.company_id,
+        program_name=data.program_name,
+        fallback_program_id=data.training_program_id,
+    )
+
     clean_trainer_name = data.trainer_name.strip() if data.trainer_name and data.trainer_name.strip() else None
+    auto_status = _compute_training_status(
+        start_date=data.start_date,
+        has_assessment=False,
+        stored_status="ON_HOLD" if data.training_status == "ON_HOLD" else None,
+    )
     rec = EngineerTrainingRecord(
         id=uuid.uuid4(),
         company_id=eng.company_id,
         engineer_id=eng.engineer_id,
-        training_program_id=data.training_program_id,
+        training_program_id=resolved_program_id,
         trainer_user_id=data.trainer_user_id if data.trainer_user_id is not None else (None if clean_trainer_name else current_user.user_id),
         trainer_name=clean_trainer_name,
-        training_status=data.training_status,
+        training_status=auto_status,
         start_date=data.start_date,
         completion_date=data.completion_date,
         laptop_issue_date=data.laptop_issue_date,
@@ -552,6 +628,69 @@ def create_training_record(
         new_values={"training_status": rec.training_status, "start_date": rec.start_date},
     )
     return rec
+
+
+def create_training_records_bulk(
+    db: Session,
+    engineers: List[Engineer],
+    data: TrainingRecordBulkCreate,
+    current_user: User,
+) -> List[EngineerTrainingRecord]:
+    """Create one independent EngineerTrainingRecord per selected engineer."""
+    clean_trainer_name = data.trainer_name.strip() if data.trainer_name and data.trainer_name.strip() else None
+    auto_status = _compute_training_status(
+        start_date=data.start_date,
+        has_assessment=False,
+        stored_status="ON_HOLD" if data.training_status == "ON_HOLD" else None,
+    )
+    program_cache: Dict[UUID, Optional[UUID]] = {}
+    created: List[EngineerTrainingRecord] = []
+
+    for eng in engineers:
+        if eng.company_id not in program_cache:
+            program_cache[eng.company_id] = _resolve_or_create_program(
+                db=db,
+                company_id=eng.company_id,
+                program_name=data.program_name,
+                fallback_program_id=data.training_program_id,
+            )
+        rec = EngineerTrainingRecord(
+            id=uuid.uuid4(),
+            company_id=eng.company_id,
+            engineer_id=eng.engineer_id,
+            training_program_id=program_cache[eng.company_id],
+            trainer_user_id=data.trainer_user_id if data.trainer_user_id is not None else (None if clean_trainer_name else current_user.user_id),
+            trainer_name=clean_trainer_name,
+            training_status=auto_status,
+            start_date=data.start_date,
+            remarks=data.remarks,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        db.add(rec)
+        created.append(rec)
+
+    db.commit()
+    for rec in created:
+        db.refresh(rec)
+
+    eng_map = {e.engineer_id: e for e in engineers}
+    for rec in created:
+        eng = eng_map.get(rec.engineer_id)
+        log_audit(
+            db=db,
+            user_id=current_user.user_id,
+            company_id=rec.company_id,
+            action="CREATE",
+            entity_type="EngineerTrainingRecord",
+            entity_id=rec.id,
+            description=(
+                f"Bulk training record created for {eng.engineer_name if eng else rec.engineer_id}"
+            ),
+            old_values=None,
+            new_values={"training_status": rec.training_status, "start_date": rec.start_date},
+        )
+    return created
 
 
 def list_training_records(
@@ -612,12 +751,27 @@ def update_training_record(
         "laptop_issue_date": record.laptop_issue_date,
     }
     fields = data.model_fields_set
+    if "program_name" in fields and data.program_name is not None:
+        record.training_program_id = _resolve_or_create_program(
+            db=db,
+            company_id=record.company_id,
+            program_name=data.program_name,
+            fallback_program_id=record.training_program_id,
+        )
     for f in ("training_program_id", "trainer_user_id", "trainer_name", "training_status", "start_date", "completion_date", "laptop_issue_date", "remarks"):
         if f in fields:
             val = getattr(data, f)
             if f == "trainer_name" and isinstance(val, str):
                 val = val.strip() or None
             setattr(record, f, val)
+    # Re-evaluate auto status unless explicitly set to ON_HOLD or COMPLETED
+    explicit_status = data.training_status if "training_status" in fields else None
+    if explicit_status not in ("ON_HOLD", "COMPLETED"):
+        record.training_status = _compute_training_status(
+            start_date=record.start_date,
+            has_assessment=bool(record.assessments),
+            stored_status=None if explicit_status else record.training_status,
+        )
     record.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(record)
@@ -678,13 +832,15 @@ def add_training_session(
     data: TrainingSessionCreate,
     current_user: User,
 ) -> TrainingSession:
+    clean_trainer_name = data.trainer_name.strip() if data.trainer_name and data.trainer_name.strip() else None
     session = TrainingSession(
         id=uuid.uuid4(),
         training_record_id=record.id,
         session_date=data.session_date,
-        training_stage=data.training_stage,
+        training_stage=data.training_stage or "PRE_LAPTOP",
         topic=data.topic.strip(),
-        trainer_user_id=data.trainer_user_id or current_user.user_id,
+        trainer_user_id=data.trainer_user_id if data.trainer_user_id is not None else (None if clean_trainer_name else current_user.user_id),
+        trainer_name=clean_trainer_name,
         duration=data.duration,
         remarks=data.remarks,
         created_at=datetime.utcnow(),
@@ -721,9 +877,13 @@ def update_training_session(
 ) -> TrainingSession:
     old_vals = {"session_date": session.session_date, "training_stage": session.training_stage, "topic": session.topic}
     fields = data.model_fields_set
-    for f in ("session_date", "training_stage", "topic", "trainer_user_id", "duration", "remarks"):
-        if f in fields and getattr(data, f) is not None:
-            setattr(session, f, getattr(data, f))
+    for f in ("session_date", "training_stage", "topic", "trainer_user_id", "trainer_name", "duration", "remarks"):
+        if f in fields:
+            val = getattr(data, f)
+            if f == "trainer_name" and isinstance(val, str):
+                val = val.strip() or None
+            if val is not None or f == "trainer_name":
+                setattr(session, f, val)
     record.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(session)
@@ -787,6 +947,11 @@ def create_assessment(
         updated_at=datetime.utcnow(),
     )
     db.add(assessment)
+    # Automatically mark training record COMPLETED once assessed
+    record.training_status = "COMPLETED"
+    if not record.completion_date:
+        record.completion_date = data.assessment_date
+    record.updated_at = datetime.utcnow()
     db.flush()
 
     _record_history(
@@ -909,6 +1074,13 @@ def submit_assessment(
     assessment.assessment_status = "SUBMITTED"
     assessment.submitted_at = datetime.utcnow()
     assessment.updated_at = datetime.utcnow()
+
+    parent_rec = db.get(EngineerTrainingRecord, assessment.training_record_id)
+    if parent_rec and parent_rec.training_status != "COMPLETED":
+        parent_rec.training_status = "COMPLETED"
+        if not parent_rec.completion_date:
+            parent_rec.completion_date = assessment.assessment_date
+        parent_rec.updated_at = datetime.utcnow()
 
     _record_history(
         db=db,

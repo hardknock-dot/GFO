@@ -6,7 +6,7 @@ import { useTrainingAssessment, useTrainingMutations, useTrainingRecord } from '
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/forms/Button';
 import { Modal } from '../components/forms/Modal';
-import { CardSkeleton } from '../components/common/LoadingSkeleton';
+import { PageDetailSkeleton } from '../components/common/LoadingSkeleton';
 import { RagBadge } from '../components/training/TrainingBadges';
 
 const previewRag = (total: number, allFilled: boolean): 'GREEN' | 'AMBER' | 'RED' | null => {
@@ -164,7 +164,7 @@ export const TrainingAssessmentFormPage: React.FC = () => {
     }
   };
 
-  if (!isNew && isLoading) return <CardSkeleton />;
+  if (!isNew && isLoading) return <PageDetailSkeleton />;
 
   return (
     <div className="space-y-5">
