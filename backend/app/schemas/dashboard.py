@@ -75,3 +75,42 @@ class ActiveFabsSummaryResponse(BaseModel):
     fabs: List[FabSummaryItem]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UpcomingDeploymentTravelItem(BaseModel):
+    schedule_id: str
+    engineer_id: str
+    engineer_name: str
+    orbit_id: Optional[str] = None
+    country: Optional[str] = None
+    fab_city: Optional[str] = None
+    fab_site: Optional[str] = None
+    support_type: Optional[str] = None
+    start_date: str
+    end_date: Optional[str] = None
+    days_until: int
+    schedule_status: Optional[str] = None
+    remarks: Optional[str] = None
+
+
+class UpcomingTravelResponse(BaseModel):
+    window_days: int = 60
+    total_count: int
+    smtp_configured: bool
+    email_subject_preview: str
+    email_body_preview: str
+    deployments: List[UpcomingDeploymentTravelItem]
+
+
+class SendUpcomingTravelEmailRequest(BaseModel):
+    recipients: List[str]
+    custom_note: Optional[str] = None
+    company_id: Optional[str] = None
+
+
+class SendUpcomingTravelEmailResponse(BaseModel):
+    sent: bool
+    message: str
+    recipient_count: int
+    deployment_count: int
+    recipients: List[str]

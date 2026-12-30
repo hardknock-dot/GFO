@@ -110,26 +110,27 @@ def get_dashboard_metrics(
         cs = get_or_create_company_settings(db, target_cids[0])
         visa_days = cs.visa_expiration_days
 
-    month_end = date(
-        today.year + (1 if today.month == 12 else 0),
-        1 if today.month == 12 else today.month + 1,
-        1,
-    ) - timedelta(days=1)
-    upcoming_travel_count = sum(
-        1 for t in travels
-        if t.travel_date is not None and today <= t.travel_date <= month_end
-    )
+    def is_pto_schedule(s) -> bool:
+        stype = (s.support_type or '').strip().lower()
+        remarks = (s.remarks or '').strip().lower()
+        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
+
+    # Upcoming Travel: connect directly to schedules starting within the next 2 months (60 days), excluding PTO & Cancelled
+    two_months_ahead = today + timedelta(days=60)
+    upcoming_travel_schedules = [
+        s for s in schedules
+        if not is_pto_schedule(s)
+        and (s.schedule_status or '').strip().lower() != 'cancelled'
+        and s.start_date is not None
+        and today <= s.start_date <= two_months_ahead
+    ]
+    upcoming_travel_count = len(upcoming_travel_schedules)
     
     visa_threshold_date = today + timedelta(days=visa_days)
     expiring_visas_count = sum(
         1 for v in visas 
         if v.visa_end_date is not None and (today <= v.visa_end_date <= visa_threshold_date or v.visa_end_date < today)
     )
-
-    def is_pto_schedule(s) -> bool:
-        stype = (s.support_type or '').strip().lower()
-        remarks = (s.remarks or '').strip().lower()
-        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
 
     active_projects_count = 0
     active_fab_keys = set()
@@ -324,17 +325,20 @@ def get_dashboard_metrics(
                 targetRoute="/visa"
             ))
 
-    for t in travels:
-        if t.travel_date is not None and today <= t.travel_date <= month_end:
-            travel_str = t.travel_date.strftime("%b %d, %Y") if t.travel_date else "Upcoming"
-            action_checklist.append(ActionChecklistItem(
-                id=f"travel-{t.travel_id}",
-                type="travel",
-                title=f"Confirm Travel & Booking: {t.purpose or 'Field Assignment'}",
-                subtitle=f"Departure: {travel_str}",
-                actionText="Confirm",
-                targetRoute="/travel"
-            ))
+    eng_map = {e.engineer_id: e for e in engineers}
+    for s in sorted(upcoming_travel_schedules, key=lambda x: x.start_date)[:10]:
+        dest = ", ".join(p for p in [s.fab_site, s.fab_city, s.country] if p) or "Field Assignment"
+        days_away = (s.start_date - today).days
+        eng_obj = eng_map.get(s.engineer_id)
+        eng_name = eng_obj.engineer_name if eng_obj else "Engineer"
+        action_checklist.append(ActionChecklistItem(
+            id=f"travel-sch-{s.schedule_id}",
+            type="travel",
+            title=f"Upcoming Deployment: {eng_name} → {dest}",
+            subtitle=f"Starts {s.start_date.strftime('%b %d, %Y')} ({days_away}d away) • Check documents",
+            actionText="Review",
+            targetRoute="/travel-upcoming"
+        ))
 
     return DashboardMetricsResponse(
         kpi=kpi,

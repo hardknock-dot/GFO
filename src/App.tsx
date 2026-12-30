@@ -14,6 +14,7 @@ import { PortalSelectionPage } from './pages/PortalSelectionPage';
 import { CompanySelectionPage } from './pages/CompanySelectionPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ActiveFabsPage } from './pages/ActiveFabsPage';
+import { UpcomingTravelPage } from './pages/UpcomingTravelPage';
 import { AllDataPage } from './pages/AllDataPage';
 import { EngineersPage } from './pages/EngineersPage';
 import { EngineerProfilePage } from './pages/EngineerProfilePage';
@@ -129,6 +130,7 @@ export const App: React.FC = () => {
                             <Route path="/ion-skills" element={<IonSkillsPage />} />
 
                             <Route path="/travel" element={<TravelPage />} />
+                            <Route path="/travel-upcoming" element={<UpcomingTravelPage />} />
                             <Route path="/visa" element={<VisaPage />} />
                             <Route path="/performance" element={<PerformancePage />} />
                             <Route path="/leaves" element={<LeavesPage />} />
