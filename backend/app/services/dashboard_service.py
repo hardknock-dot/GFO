@@ -95,7 +95,7 @@ def get_dashboard_metrics(
     def is_pto_schedule(s) -> bool:
         stype = (s.support_type or '').strip().lower()
         remarks = (s.remarks or '').strip().lower()
-        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks or 'loa' in remarks
+        return 'pto' in stype or 'loa' in stype or 'pto' in remarks or 'loa' in remarks
 
     # Active non-PTO / non-LOA / non-cancelled deployment engineer IDs
     active_sched_eng_ids = set()
@@ -407,7 +407,7 @@ def get_active_fabs_summary(
     def is_pto_schedule(s) -> bool:
         stype = (s.support_type or '').strip().lower()
         remarks = (s.remarks or '').strip().lower()
-        return any(k in stype for k in ('pto', 'loa', 'leave', 'time off')) or 'pto' in remarks
+        return 'pto' in stype or 'loa' in stype or 'pto' in remarks or 'loa' in remarks
 
     fab_buckets: Dict[str, Dict[str, Any]] = {}
     all_distinct_engineers = set()

@@ -33,6 +33,7 @@ export const useSchedule = (params?: any) => {
   const pageSize = params?.pageSize || params?.page_size || 20;
   const search = params?.search || '';
   const status = params?.status || params?.schedule_status || '';
+  const category = params?.category || params?.schedule_category || '';
   const hasComments = params?.hasComments !== undefined ? params.hasComments : (params?.has_comments !== undefined ? params.has_comments : undefined);
   const commentAdressal = params?.commentAdressal !== undefined ? params.commentAdressal : (params?.comment_adressal !== undefined ? params.comment_adressal : undefined);
 
@@ -41,6 +42,7 @@ export const useSchedule = (params?: any) => {
     page_size: pageSize,
     search: search || undefined,
     schedule_status: status || undefined,
+    schedule_category: category || undefined,
     company_id: targetCompanyId,
     engineer_id: engineerId,
     site_id: siteId || undefined,
@@ -49,7 +51,7 @@ export const useSchedule = (params?: any) => {
   };
 
   const query = useQuery({
-    queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage, pageSize, search, status, hasComments, commentAdressal],
+    queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage, pageSize, search, status, category, hasComments, commentAdressal],
     queryFn: () => getSchedules(queryParams),
     placeholderData: keepPreviousData,
     staleTime: 0,
@@ -59,12 +61,12 @@ export const useSchedule = (params?: any) => {
     if (query.data && currentPage < query.data.totalPages) {
       const nextPageParams = { ...queryParams, page: currentPage + 1 };
       queryClient.prefetchQuery({
-        queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage + 1, pageSize, search, status],
+        queryKey: ['schedules', targetCompanyId, engineerId, siteId, currentPage + 1, pageSize, search, status, category],
         queryFn: () => getSchedules(nextPageParams),
         staleTime: 1000 * 60 * 5,
       });
     }
-  }, [query.data?.totalPages, currentPage, targetCompanyId, engineerId, siteId, pageSize, search, status, queryClient]);
+  }, [query.data?.totalPages, currentPage, targetCompanyId, engineerId, siteId, pageSize, search, status, category, queryClient]);
 
   return query;
 };

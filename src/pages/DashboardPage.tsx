@@ -158,7 +158,7 @@ export const DashboardPage: React.FC = () => {
             subtitle="On customer Fab sites"
             icon={<CheckCircle2 className="w-5 h-5" />}
             variant="ice"
-            onClick={() => navigate('/schedule?status=Ongoing')}
+            onClick={() => navigate('/schedule?status=Ongoing&category=Deployment')}
           />
           <StatCard
             title="Upcoming Travel (Next 2 Months)"

@@ -23,6 +23,7 @@ def get_schedules_paginated(
     site_id: Optional[UUID] = None,
     search: Optional[str] = None,
     schedule_status: Optional[str] = None,
+    schedule_category: Optional[str] = None,
     comment_status: Optional[str] = None,
     has_comments: Optional[bool] = None,
     comment_adressal: Optional[bool] = None,
@@ -119,6 +120,23 @@ def get_schedules_paginated(
             )
         else:
             conditions.append(Schedule.schedule_status == schedule_status)
+
+    if schedule_category and schedule_category.strip().lower() != "all":
+        cat = schedule_category.strip().lower()
+        pto_cond = or_(
+            func.coalesce(Schedule.support_type, "").ilike("%pto%"),
+            func.coalesce(Schedule.remarks, "").ilike("%pto%"),
+        )
+        loa_cond = or_(
+            func.coalesce(Schedule.support_type, "").ilike("%loa%"),
+            func.coalesce(Schedule.remarks, "").ilike("%loa%"),
+        )
+        if cat == "pto":
+            conditions.append(pto_cond)
+        elif cat == "loa":
+            conditions.append(loa_cond)
+        elif cat == "deployment":
+            conditions.append(~or_(pto_cond, loa_cond))
 
     if comment_adressal is False:
         conditions.append(

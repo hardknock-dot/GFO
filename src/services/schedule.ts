@@ -107,10 +107,13 @@ export const getSchedules = async (params?: any): Promise<PaginatedResponse<Sche
   };
   const compId = params?.companyId || params?.company_id;
   if (compId && compId !== 'all-data') queryParams.company_id = compId;
-  if (params?.engineerId) queryParams.engineer_id = params.engineerId;
+  if (params?.engineerId || params?.engineer_id) queryParams.engineer_id = params.engineerId || params.engineer_id;
   if (params?.siteId || params?.site_id) queryParams.site_id = params.siteId || params.site_id;
   if (params?.search) queryParams.search = params.search;
-  if (params?.status && params.status !== 'All') queryParams.schedule_status = params.status;
+  const statusVal = params?.status || params?.schedule_status;
+  if (statusVal && statusVal !== 'All') queryParams.schedule_status = statusVal;
+  const catVal = params?.category || params?.schedule_category;
+  if (catVal && catVal !== 'All') queryParams.schedule_category = catVal;
   if (params?.hasComments !== undefined || params?.has_comments !== undefined) {
     queryParams.has_comments = params.hasComments ?? params.has_comments;
   }

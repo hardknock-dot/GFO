@@ -59,11 +59,17 @@ export const SchedulePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'All');
+  const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || 'All');
 
   useEffect(() => {
     const paramStatus = searchParams.get('status');
+    const paramCategory = searchParams.get('category');
     if (paramStatus) {
       setStatusFilter(paramStatus);
+      setPage(1);
+    }
+    if (paramCategory) {
+      setCategoryFilter(paramCategory);
       setPage(1);
     }
   }, [searchParams]);
@@ -75,6 +81,7 @@ export const SchedulePage: React.FC = () => {
   const { data: res, isLoading, isError, refetch } = useSchedule({
     search,
     status: statusFilter,
+    category: categoryFilter,
     companyId,
     siteScoped: isVishay,
     page,
@@ -682,15 +689,27 @@ export const SchedulePage: React.FC = () => {
 
       <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <GlobalSearch onSearch={(q) => setSearch(q)} placeholder="Search by project code, engineer, customer fab..." />
-        <div className="w-full sm:w-48">
-          <Dropdown
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            options={['All', 'Ongoing', 'Upcoming', 'Completed', 'Confirmed', 'Cancelled']}
-          />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+          <div className="w-full sm:w-44">
+            <Dropdown
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
+              options={['All', 'Deployment', 'PTO', 'LOA']}
+            />
+          </div>
+          <div className="w-full sm:w-44">
+            <Dropdown
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              options={['All', 'Ongoing', 'Upcoming', 'Completed', 'Confirmed', 'Cancelled']}
+            />
+          </div>
         </div>
       </div>
 
