@@ -211,12 +211,17 @@ def get_dashboard_metrics(
         on_leave_cnt = 0
 
         for s in schedules:
+            if (s.schedule_status or '').strip().lower() == 'cancelled':
+                continue
+            if s.start_date is None:
+                continue
             if s.start_date <= m_end and (s.end_date is None or s.end_date >= m_start):
                 stype = (s.support_type or '').lower()
-                if 'deployment' in stype or 'install' in stype or 'support' in stype:
-                    deployed_cnt += 1
-                elif 'pto' in stype or 'loa' in stype or 'leave' in stype:
+                remarks_l = (s.remarks or '').lower()
+                if is_pto_schedule(s) or 'leave' in stype or 'leave' in remarks_l:
                     on_leave_cnt += 1
+                elif 'deployment' in stype or 'install' in stype or 'support' in stype:
+                    deployed_cnt += 1
                 else:
                     active_cnt += 1
 
